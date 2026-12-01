@@ -1,9 +1,40 @@
+import csv
+import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.search import rag_pipeline
-from src.reasoning.medicine_rules import Finding, RuleAnswer
+from src.normalize.normalizer import MedicineRecord, MedicineResolver
+from src.reasoning.medicine_rules import Finding, MedicineRules, RuleAnswer
+
+
+RULE_TRIPLE_COLUMNS = [
+    "subject",
+    "subject_type",
+    "relation",
+    "object",
+    "object_type",
+    "source_file",
+    "authority_level",
+    "collected_on",
+    "passage",
+]
+
+
+def rule_triple(subject, relation, object_):
+    return [
+        subject,
+        "entity",
+        relation,
+        object_,
+        "entity",
+        "rules.txt",
+        "3",
+        "",
+        f"Evidence for {subject} {relation} {object_}.",
+    ]
 
 
 class RAGPipelineTests(unittest.TestCase):
@@ -171,6 +202,121 @@ class RAGPipelineTests(unittest.TestCase):
         )
         load_brand_aliases.assert_called_once()
         self.assertEqual(answers, [rules.check_interaction.return_value])
+
+
+class RAGMultiHopQuestionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.temp_dir = tempfile.TemporaryDirectory()
+        triples_path = Path(cls.temp_dir.name) / "triples.csv"
+        rows = [
+            rule_triple(
+                "medicament_adfen",
+                "brand_of",
+                "active_ingredient_ibuprofene",
+            ),
+            rule_triple(
+                "medicament_aspegic",
+                "brand_of",
+                "active_ingredient_aspirine",
+            ),
+            rule_triple(
+                "active_ingredient_ibuprofene",
+                "belongs_to",
+                "therapeutic_class_ains",
+            ),
+            rule_triple(
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "active_ingredient_spironolactone",
+            ),
+            rule_triple(
+                "active_ingredient_aspirine",
+                "interacts_with:PE",
+                "active_ingredient_ibuprofene",
+            ),
+        ]
+        with triples_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(RULE_TRIPLE_COLUMNS)
+            writer.writerows(rows)
+
+        resolver = MedicineResolver([
+            MedicineRecord(dci="ibuprofene", brand="Adfen"),
+            MedicineRecord(dci="aspirine", brand="Aspegic"),
+            MedicineRecord(dci="spironolactone"),
+        ])
+        cls.rules = MedicineRules(resolver, triples_path)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp_dir.cleanup()
+
+    def infer(self, question):
+        with (
+            patch.object(
+                rag_pipeline,
+                "_load_medicine_rules",
+                return_value=self.rules,
+            ),
+            patch.object(
+                rag_pipeline,
+                "_load_nomenclature_brand_aliases",
+                return_value={},
+            ),
+        ):
+            return rag_pipeline._infer_rule_answers(question)
+
+    def test_two_hop_question_returns_the_supported_class_interaction(self):
+        answers = self.infer(
+            "Peut-on associer l'ibuprofene et la spironolactone ?"
+        )
+
+        self.assertEqual(len(answers), 1)
+        answer = answers[0]
+        self.assertEqual(answer.status, "found")
+        self.assertEqual(len(answer.findings), 1)
+        self.assertEqual(answer.findings[0].level, "AD")
+        self.assertTrue(answer.findings[0].class_level)
+        self.assertEqual(
+            answer.findings[0].path,
+            (
+                "active_ingredient_ibuprofene",
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "active_ingredient_spironolactone",
+            ),
+        )
+
+    def test_brand_question_resolves_before_following_class_chain(self):
+        answers = self.infer(
+            "Peut-on associer l'Adfen et la spironolactone ?"
+        )
+
+        self.assertEqual(len(answers), 1)
+        answer = answers[0]
+        self.assertEqual(answer.status, "found")
+        self.assertEqual(len(answer.findings), 1)
+        self.assertEqual(answer.findings[0].level, "AD")
+        self.assertTrue(answer.findings[0].class_level)
+        self.assertEqual(
+            answer.findings[0].path,
+            (
+                "active_ingredient_ibuprofene",
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "active_ingredient_spironolactone",
+            ),
+        )
+
+    def test_question_without_supported_chain_does_not_invent_interaction(self):
+        answers = self.infer(
+            "Peut-on associer l'Aspegic et la spironolactone ?"
+        )
+
+        self.assertEqual(len(answers), 1)
+        self.assertEqual(answers[0].status, "not_found_in_sources")
+        self.assertEqual(answers[0].findings, ())
 
 
 if __name__ == "__main__":
