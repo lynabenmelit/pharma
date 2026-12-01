@@ -644,10 +644,21 @@ For each non-empty question, the app:
 2. tokenizes the question with lowercase and accent removal;
 3. retrieves matches using the configured retrieval mode;
 4. selects up to four distinct source documents;
-5. limits the combined model context to 12,000 characters;
-6. asks Groq to answer only from the supplied local excerpts;
-7. tells the model to disclose missing information instead of inventing it;
-8. displays the answer and deduplicated official URLs.
+5. limits retrieved excerpts to 12,000 characters, then detects recognized
+   medicine names in interaction and contraindication questions and evaluates
+   the corresponding local graph rules;
+6. sends retrieved passages and structured rule findings to Groq together;
+7. preserves graph severity labels and cites only retrieved or rule-backed
+   source files;
+8. tells the model to disclose missing information instead of inventing it;
+9. displays the answer and deduplicated official URLs.
+
+Graph-backed safety findings are generated from
+`data/graph/triples_merged.csv`. A missing interaction record is explicitly
+reported as “not found in sources”; it is not presented as evidence that a
+combination is safe. Questions that do not identify exactly two recognized
+medicines for an interaction check receive a clarification instead of an
+inferred safety conclusion.
 
 The BM25 index is built in memory and cached for the process lifetime. Semantic
 retrieval uses the checked-in vector artifacts in `data/vector_db/`, built with

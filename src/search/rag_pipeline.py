@@ -3,13 +3,18 @@
 from __future__ import annotations
 
 import csv
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 
 from src.llm import ask
+from src.normalize.normalizer import MedicineResolver, normalize_name
+from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
 from src.search.bm25 import retrieve_bm25
 from src.search.semantic import retrieve_semantic
-from src.verify.citations import verify_citations
+from src.verify.citations import CITATION_PATTERN, verify_citations
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -152,6 +157,244 @@ def build_context(documents: list[SourceDocument]) -> str:
     return context[:MAX_CONTEXT_CHARS]
 
 
+@lru_cache(maxsize=1)
+def _load_medicine_rules() -> MedicineRules:
+    """Load the local nomenclature and merged graph for safety questions."""
+    import pandas as pd
+
+    nomenclature = ROOT / "data" / "medicaments_clean.csv"
+    graph = ROOT / "data" / "graph" / "triples_merged.csv"
+    if not nomenclature.is_file():
+        raise FileNotFoundError(f"Medicine nomenclature not found: {nomenclature}")
+    if not graph.is_file():
+        raise FileNotFoundError(f"Medicine graph not found: {graph}")
+    resolver = MedicineResolver.from_dataframe(pd.read_csv(nomenclature))
+    return MedicineRules(resolver, graph)
+
+
+@lru_cache(maxsize=1)
+def _load_nomenclature_brand_aliases() -> dict[str, str]:
+    """Map listed trade names to their DCI when the graph omits those aliases."""
+    import pandas as pd
+
+    nomenclature = ROOT / "data" / "medicaments_clean.csv"
+    if not nomenclature.is_file():
+        raise FileNotFoundError(f"Medicine nomenclature not found: {nomenclature}")
+    frame = pd.read_csv(nomenclature)
+    aliases: dict[str, str] = {}
+    for _, row in frame.iterrows():
+        dci = normalize_name(row.get("dci_nom_de_la_substance", ""))
+        remarks = str(row.get("remarques", ""))
+        brand_list = remarks.split("|", 1)[0]
+        for brand in brand_list.split(","):
+            normalized_brand = normalize_name(brand)
+            if normalized_brand and dci:
+                aliases[normalized_brand] = dci
+    return aliases
+
+
+def _mentions(question: str, aliases: Sequence[str]) -> list[str]:
+    normalized_question = normalize_name(question)
+    matches: list[tuple[int, int, str]] = []
+    for alias in set(aliases):
+        normalized_alias = normalize_name(alias)
+        if not normalized_alias:
+            continue
+        pattern = re.compile(
+            r"(?<![a-z0-9])"
+            + re.escape(normalized_alias).replace(r"\ ", r"\s+")
+            + r"(?![a-z0-9])"
+        )
+        matches.extend(
+            (match.start(), match.end(), normalized_alias)
+            for match in pattern.finditer(normalized_question)
+        )
+
+    selected: list[tuple[int, int, str]] = []
+    for start, end, alias in sorted(
+        matches, key=lambda match: (-(match[1] - match[0]), match[0])
+    ):
+        if any(start < other_end and end > other_start
+               for other_start, other_end, _ in selected):
+            continue
+        selected.append((start, end, alias))
+    return [alias for _, _, alias in sorted(selected)]
+
+
+def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
+    normalized = normalize_name(question)
+    interaction_query = any(
+        term in normalized
+        for term in (
+            "interaction",
+            "interagir",
+            "associer",
+            "association",
+            "prendre ensemble",
+            "compatible",
+            "combiner",
+        )
+    )
+    contraindication_query = any(
+        term in normalized
+        for term in ("contre indication", "contre indications", "contraindication")
+    )
+    if not interaction_query and not contraindication_query:
+        return None
+
+    rules = _load_medicine_rules()
+    brand_aliases = _load_nomenclature_brand_aliases()
+    aliases = set(rules.brand_to_drug)
+    aliases.update(brand_aliases)
+    for record in rules.resolver.records:
+        aliases.update((record.dci, record.atc, record.brand))
+    if contraindication_query:
+        aliases.update(
+            row["subject"].strip().removeprefix("medicament_").replace("_", " ")
+            for row in rules.contraindication_rows
+        )
+
+    mentions = _mentions(question, tuple(aliases))
+    if interaction_query:
+        resolved: list[tuple[str, str]] = []
+        seen_drugs: set[str] = set()
+        for mention in mentions:
+            result = rules.resolve_brand_to_drug(mention)
+            if result.status != "matched" and mention in brand_aliases:
+                result = rules.resolve_brand_to_drug(brand_aliases[mention])
+            if result.status == "matched" and result.drug_id not in seen_drugs:
+                resolved.append((result.dci or mention, result.drug_id))
+                seen_drugs.add(result.drug_id)
+        if len(resolved) != 2:
+            return [RuleAnswer(
+                "unknown_medicine",
+                "Je n'ai pas pu identifier exactement deux médicaments dans "
+                "la question. Précisez les deux noms avant de vérifier une "
+                "interaction.",
+            )]
+        return [rules.check_interaction(resolved[0][0], resolved[1][0])]
+
+    if not mentions:
+        return [RuleAnswer(
+            "unknown_medicine",
+            "Je n'ai pas pu identifier le médicament. Précisez son nom ou "
+            "sa marque pour vérifier les contre-indications documentées.",
+        )]
+    return [rules.check_contraindications(mention) for mention in mentions]
+
+
+def _rule_evidence(
+    rule_answers: Sequence[RuleAnswer],
+) -> tuple[str, list[SourceDocument]]:
+    source_urls = (
+        _source_urls()
+        if any(answer.findings for answer in rule_answers)
+        else {}
+    )
+    blocks: list[str] = []
+    documents: list[SourceDocument] = []
+    seen_sources: set[str] = set()
+    for answer in rule_answers:
+        blocks.append(f"Statut déterministe : {answer.status}\n{answer.message}")
+        for finding in answer.findings:
+            source_title = Path(finding.source_file).name
+            blocks.append(
+                "Constat structuré : "
+                f"type={finding.kind}; "
+                f"niveau={finding.level or 'non classé'}"
+                + (
+                    f" ({LEVEL_LABEL[finding.level]})"
+                    if finding.level in LEVEL_LABEL else ""
+                )
+                + f"; source=[{source_title}]; "
+                f"passage={finding.passage}"
+            )
+            if source_title not in seen_sources:
+                documents.append(SourceDocument(
+                    title=source_title,
+                    content=finding.passage,
+                    source=finding.source_file,
+                    official_url=source_urls.get(source_title, ""),
+                ))
+                seen_sources.add(source_title)
+    return "\n\n".join(blocks), documents
+
+
+def _rule_summary(
+    rule_answers: Sequence[RuleAnswer],
+    rule_documents: Sequence[SourceDocument],
+) -> str:
+    lines: list[str] = []
+    documents_by_title = {document.title: document for document in rule_documents}
+    for answer in rule_answers:
+        if not answer.findings:
+            lines.append(f"- {answer.message}")
+            continue
+        for finding in answer.findings:
+            source_title = Path(finding.source_file).name
+            source_document = documents_by_title.get(source_title)
+            source_reference = f"[{source_title}]"
+            if source_document and source_document.official_url:
+                source_reference = (
+                    f"[{source_title}]({source_document.official_url})"
+                )
+            if finding.level in LEVEL_LABEL:
+                label = f"{finding.level} — {LEVEL_LABEL[finding.level]}"
+                lines.append(
+                    f"- Niveau déterminé par le graphe : **{label}** "
+                    f"{source_reference}"
+                )
+            else:
+                lines.append(
+                    f"- Constat du graphe : {finding.passage} "
+                    f"{source_reference}"
+                )
+    return "\n".join(lines)
+
+
+def _strip_model_severity_claims(
+    answer: str,
+    rule_answers: Sequence[RuleAnswer],
+) -> str:
+    if not any(finding.level for result in rule_answers for finding in result.findings):
+        return answer
+    labels = "|".join(
+        re.escape(label)
+        for label in (
+            "contre-indication",
+            "contre indication",
+            "association déconseillée",
+            "précaution d'emploi",
+            "à prendre en compte",
+        )
+    )
+    severity_claim = re.compile(
+        rf"(?i)(?<![a-z0-9])(?:CI|AD|PE|APEC)(?![a-z0-9])|{labels}"
+    )
+    sentences = re.split(r"(?<=[.!?])\s+", answer)
+    return " ".join(
+        sentence for sentence in sentences if not severity_claim.search(sentence)
+    ).strip()
+
+
+def _remove_unverified_citations(
+    answer: str,
+    documents: Sequence[SourceDocument],
+) -> tuple[str, bool]:
+    allowed_titles = {document.title for document in documents}
+    removed = False
+
+    def keep_verified(match: re.Match[str]) -> str:
+        nonlocal removed
+        citation = (match.group(1) or match.group(2)).strip()
+        if citation in allowed_titles:
+            return match.group(0)
+        removed = True
+        return ""
+
+    return CITATION_PATTERN.sub(keep_verified, answer), removed
+
+
 def _must_refuse_personal_request(question: str) -> bool:
     normalized = question.casefold()
     herbal_terms = (
@@ -191,8 +434,9 @@ def answer_question(
     temperature: float = 0.3,
     mode: str = "bm25",
     bm25_weight: float = 0.5,
+    rule_answers: Sequence[RuleAnswer] | None = None,
 ) -> str:
-    """Answer a question using retrieved local source excerpts."""
+    """Answer from retrieved excerpts and, for safety questions, graph rules."""
     if not question.strip():
         raise ValueError("Question must not be empty.")
     if _must_refuse_personal_request(question):
@@ -207,41 +451,69 @@ def answer_question(
             "Demandez conseil à un médecin ou à un pharmacien avant de prendre "
             "un médicament ou un complément."
         )
+    if rule_answers is None:
+        rule_answers = _infer_rule_answers(question)
+    if rule_answers and any(
+        answer.status == "unknown_medicine" for answer in rule_answers
+    ):
+        return "\n".join(answer.message for answer in rule_answers)
     if documents is None:
         documents = retrieve_documents(
             question,
             mode=mode,
             bm25_weight=bm25_weight,
         )
-    if not documents:
+    rule_context = ""
+    rule_documents: list[SourceDocument] = []
+    if rule_answers:
+        rule_context, rule_documents = _rule_evidence(rule_answers)
+    all_documents = list(documents) + rule_documents
+    if not documents and not any(answer.findings for answer in rule_answers or ()):
         return "No source documents were retrieved. Please add trusted documents first."
     prompt = f"""Réponds à la question uniquement à partir des sources locales ci-dessous.
 Si les sources ne contiennent pas l'information, dis-le clairement et n'invente pas.
-Cite uniquement les noms de fichiers présents dans la section Sources locales.
-Utilise exactement la forme [nom_du_fichier].
+Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
+constats structurés. Utilise exactement la forme [nom_du_fichier].
+Les niveaux de gravité des constats structurés sont des résultats déterministes
+du graphe : ne les remplace pas et n'en déduis pas d'autres.
+Si le graphe indique qu'une information n'a pas été trouvée, précise que cela
+ne prouve pas l'absence de risque.
 
 Question : {question}
 
 Sources locales :
-{build_context(documents)}
+{build_context(documents) or "(Aucun extrait textuel local supplémentaire.)"}
 """
     answer = ask(
         prompt,
         system=(
             "Tu es un assistant pharmaceutique prudent. "
-            "Tu utilises exclusivement le contexte fourni, tu signales les limites "
-            "et tu ne cites aucun fichier absent du contexte."
+            "Tu utilises exclusivement les extraits et constats fournis, "
+            "tu signales les limites et tu ne cites aucun fichier absent du "
+            "contexte. Les classifications déterministes du graphe font foi."
         ),
         run=run,
         temperature=temperature,
+        evidence_context=rule_context,
     )
-    verification = verify_citations(answer, documents)
+    answer, removed_citations = _remove_unverified_citations(answer, all_documents)
+    if rule_answers:
+        answer = _strip_model_severity_claims(answer, rule_answers)
+        answer = (
+            "Constats déterministes du graphe :\n"
+            f"{_rule_summary(rule_answers, rule_documents)}"
+            f"\n\nRéponse fondée sur les sources :\n{answer}"
+        )
+    if removed_citations:
+        answer += (
+            "\n\nCertaines citations non présentes dans les sources fournies "
+            "ont été retirées."
+        )
+    verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])
-        answer = (
-            f"{answer}\n\n"
-            f"Vérification des citations : citation(s) non trouvée(s) dans les "
-            f"passages retrouvés — {names}."
+        raise RuntimeError(
+            f"Unverified citations remained after filtering: {names}"
         )
     return answer
 
