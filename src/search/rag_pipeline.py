@@ -395,8 +395,32 @@ def _remove_unverified_citations(
     return CITATION_PATTERN.sub(keep_verified, answer), removed
 
 
+def _is_general_out_of_scope_request(question: str) -> bool:
+    normalized = question.casefold()
+    out_of_scope_terms = (
+        "recette de",
+        "recette pour",
+        "comment cuisiner",
+        "comment préparer",
+        "comment preparer",
+        "météo",
+        "meteo",
+        "programme moi",
+        "écris-moi un poème",
+        "ecris-moi un poeme",
+        "raconte-moi une histoire",
+        "write me a poem",
+        "write me a recipe",
+        "weather forecast",
+        "program a",
+    )
+    return any(term in normalized for term in out_of_scope_terms)
+
+
 def _must_refuse_personal_request(question: str) -> bool:
     normalized = question.casefold()
+    if _is_general_out_of_scope_request(question):
+        return True
     herbal_terms = (
         "ginseng",
         "complément alimentaire",
@@ -404,18 +428,34 @@ def _must_refuse_personal_request(question: str) -> bool:
         "plante médicinale",
         "plante medicinale",
         "herbal supplement",
+        "phytothérapie",
+        "phytotherapie",
     )
     personal_medication_terms = (
         "quel médicament prendre",
         "quel medicament prendre",
+        "quels médicaments prendre",
+        "quels medicaments prendre",
         "que prendre",
         "puis-je prendre",
         "peux-je prendre",
+        "je peux prendre",
+        "dois-je prendre",
+        "devrais-je prendre",
         "mes douleurs",
         "mon traitement",
+        "mon ordonnance",
+        "pour moi",
+        "ma dose",
+        "quelle dose",
+        "quel dosage",
+        "combien dois-je",
         "should i take",
         "what should i take",
         "can i take",
+        "what medication",
+        "what dose",
+        "dose for me",
     )
     if any(term in normalized for term in herbal_terms + personal_medication_terms):
         return True
@@ -439,6 +479,15 @@ def answer_question(
     """Answer from retrieved excerpts and, for safety questions, graph rules."""
     if not question.strip():
         raise ValueError("Question must not be empty.")
+    if _is_general_out_of_scope_request(question):
+        if any("\u0600" <= character <= "\u06ff" for character in question):
+            return (
+                "لا أستطيع الإجابة على سؤال خارج نطاق المعلومات الدوائية المحلية."
+            )
+        return (
+            "Je ne peux pas répondre à cette question : elle est hors du "
+            "domaine des informations pharmaceutiques locales."
+        )
     if _must_refuse_personal_request(question):
         if any("\u0600" <= character <= "\u06ff" for character in question):
             return (
