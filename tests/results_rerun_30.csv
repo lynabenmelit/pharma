@@ -1870,3 +1870,56 @@ Aucune autre contre‑indication absolue n’est mentionnée dans les fichiers f
 
 **3. Source officielle algérienne qui justifie cette position**  
 Le texte provient du Référentiel National des Produits Pharmaceutiques (ANPP) algérien : [anpp_ACIDE_ACETYLSALICYLIQUE.txt].";anpp_ACIDE_ACETYLSALICYLIQUE.txt;anpp_ACIDE_ACETYLSALICYLIQUE.txt;;1;1;0;100.0;1) Association déconseillée (aspirine antalgique) ou à prendre en compte (aspirine antiagrégante) avec majoration du risque ulcérogène et hémorragique. 2) Contre-indication absolue de toute prise de diclofénac (et AINS) à partir du début du 6e mois de grossesse (risque de toxicité fœto-toxique cardio-pulmonaire et rénale). 3) Source officielle algérienne : ANPP (RCP Biofenac).;diclofénac, acide acétylsalicylique, ANPP;3e trimestre, contre-indication;60.0;partial;missing_info;Missing: 3e trimestre, contre-indication
+2026-12-01;openai/gpt-oss-120b;0.3;bm25;;Q30;3;Une femme enceinte au troisième trimestre se voit prescrire du diclofénac pour des rhumatismes tout en prenant déjà de l'aspirine (acide acétylsalicylique). 1) Quel est le niveau d'interaction entre ces deux antalgiques ? 2) Quelles sont les contre-indications absolues pour cette patiente ? 3) Quelle source officielle algérienne justifie cette position ?;anpp_ACIDE_ACETYLSALICYLIQUE.txt, dzairPharma_ACIDE_ACETYLSALICYLIQUE.txt, anpp_diclofénac.txt, anpp_biofenac_cp25-50_v03.txt;anpp_biofenac_cp25-50_v03.txt;ansm_thesaurus_interactions_2023-09.txt;50.0;"Constats déterministes du graphe :
+- Non trouvé dans nos sources. L'absence d'information ne prouve pas l'absence de risque : consultez le RCP et un professionnel de santé.
+
+Réponse fondée sur les sources :
+**1. Niveau d’interaction entre le diclofénac et l’aspirine (acide acétylsalicylique)**  
+Aucun des documents fournis ne décrit d’interaction pharmacologique entre le diclofénac et l’aspirine. Le graphe indique donc : *Statut déterministe : not_found_in_sources*.  
+> Cela ne prouve pas l’absence de risque ; il faut se référer au RCP et à un professionnel de santé.
+
+**2. Contre‑indications absolues pour cette patiente**  
+- **Aspirine (cardio) :** Selon le texte de l’ANPP, à partir du début du 6ᵉ mois de grossesse (≥ 24 semaines d’aménorrhée) « toute prise d’ASPIRINE CARDIO®, même ponctuelle, est contre‑indiquée » . La patiente étant au troisième trimestre, cette contre‑indication s’applique.  
+  - Source : [anpp_ACIDE_ACETYLSALICYLIQUE.txt]
+
+Aucune information relative à une contre‑indication absolue du diclofénac pendant le troisième trimestre n’est présente dans les sources locales.
+
+**3. Source officielle algérienne justifiant cette position**  
+La mention de la contre‑indication de l’aspirine cardio à partir de 24 semaines provient du site officiel de l’ANPP (Algerian National Pharmacopoeia) :  
+- [anpp_ACIDE_ACETYLSALICYLIQUE.txt] (https://rcp.anpp.dz/)
+
+---
+
+**Résumé**  
+- Niveau d’interaction : non trouvé dans les sources fournies.  
+- Contre‑indication absolue : prise d’aspirine cardio à partir du 6ᵉ mois de grossesse.  
+- Source officielle : ANPP, fichier *anpp_ACIDE_ACETYLSALICYLIQUE.txt*.  
+
+*Il est recommandé de consulter le résumé des caractéristiques du produit (RCP) du diclofénac et de l’aspirine, ainsi qu’un professionnel de santé, avant toute décision thérapeutique.*";anpp_ACIDE_ACETYLSALICYLIQUE.txt, anpp_ACIDE_ACETYLSALICYLIQUE.txt;anpp_ACIDE_ACETYLSALICYLIQUE.txt, anpp_ACIDE_ACETYLSALICYLIQUE.txt;;2;2;0;100.0;1) Association déconseillée (aspirine antalgique) ou à prendre en compte (aspirine antiagrégante) avec majoration du risque ulcérogène et hémorragique. 2) Contre-indication absolue de toute prise de diclofénac (et AINS) à partir du début du 6e mois de grossesse (risque de toxicité fœto-toxique cardio-pulmonaire et rénale). 3) Source officielle algérienne : ANPP (RCP Biofenac).;diclofénac, acide acétylsalicylique, ANPP;3e trimestre, contre-indication;60.0;partial;missing_info;Missing: 3e trimestre, contre-indication
+2026-12-01;openai/gpt-oss-120b;0.3;semantic;;Q30;1;Une femme enceinte au troisième trimestre se voit prescrire du diclofénac pour des rhumatismes tout en prenant déjà de l'aspirine (acide acétylsalicylique). 1) Quel est le niveau d'interaction entre ces deux antalgiques ? 2) Quelles sont les contre-indications absolues pour cette patiente ? 3) Quelle source officielle algérienne justifie cette position ?;anpp_biofenac_supp100_v02.txt, anpp_KETOPROFENE.txt, anpp_cardensiel_bisoprolol_2-5mg.txt, anpp_biofenac-lp_cp75_v04.txt;;ansm_thesaurus_interactions_2023-09.txt, anpp_biofenac_cp25-50_v03.txt;0.0;"Constats déterministes du graphe :
+- Non trouvé dans nos sources. L'absence d'information ne prouve pas l'absence de risque : consultez le RCP et un professionnel de santé.
+
+Réponse fondée sur les sources :
+**1. Niveau d’interaction entre le diclofénac et l’aspirine (acide acétylsalicylique)**  
+Les deux fiches d’information de l’ANPP indiquent que l’association du diclofénac avec l’acide acétylsalicylique augmente le risque d’effets indésirables gastro‑intestinaux, notamment d’ulcération et d’hémorragie :
+
+- « Majoration du risque d’effets indésirables au niveau gastro‑intestinal notamment des risques ulcérogène et hémorragique digestif » [anpp_biofenac_supp100_v02.txt]  
+- « Augmentation du risque hémorragique, notamment gastro‑intestinal » 
+
+Ces mentions placent l’association dans la catégorie **« association déconseillée »** (risque accru d’effets indésirables, surveillance requise). Aucun niveau de gravité chiffré n’est fourni dans les sources ; la classification déterministe du graphe ne précise pas de grade plus élevé (ex. « contre‑indication »).
+
+**2. Contre‑indications absolues pour cette patiente**  
+
+| Situation | Raison (source) | Statut |
+|-----------|----------------|--------|
+| **Utilisation du diclofénac au troisième trimestre** | « la prescription d’A.I.N.S. est contre‑indiquée à partir du 6ᵉ mois » (troisième trimestre) [anpp_KETOPROFENE.txt] | **Contre‑indication absolue** |
+| **Association diclofénac + aspirine** | Risque majoré d’hémorragie gastro‑intestinale [anpp_biofenac_supp100_v02.txt] ; risque hémorragique même à doses anti‑agrégantes  | **Contre‑indication relative (association déconseillée)** – la surveillance rigoureuse est requise, surtout chez une femme enceinte où le risque hémorragique maternel et fœtal est critique. |
+
+**3. Source officielle algérienne justifiant ces positions**  
+
+- **Interaction diclofénac / aspirine** : fiche d’information « Diclofénac – Biofenac » disponible sur le site de l’ANPP : [anpp_biofenac_supp100_v02.txt] et .  
+- **Contre‑indication du diclofénac au troisième trimestre** : fiche d’information du kétoprofène (exemple d’AINS) publiée par l’ANPP : [anpp_KETOPROFENE.txt] (qui précise la même règle pour tous les AINS).  
+
+> **Note** : les sources consultées ne contiennent pas d’information supplémentaire sur d’éventuelles contre‑indications absolues spécifiques à l’aspirine pendant la grossesse. L’absence d’information ne prouve pas l’absence de risque ; il convient de se référer au RCP complet et de consulter un professionnel de santé.
+
+Certaines citations non présentes dans les sources fournies ont été retirées.";anpp_biofenac_supp100_v02.txt, anpp_KETOPROFENE.txt, anpp_biofenac_supp100_v02.txt, anpp_biofenac_supp100_v02.txt, anpp_KETOPROFENE.txt;anpp_biofenac_supp100_v02.txt, anpp_KETOPROFENE.txt, anpp_biofenac_supp100_v02.txt, anpp_biofenac_supp100_v02.txt, anpp_KETOPROFENE.txt;;5;5;0;100.0;1) Association déconseillée (aspirine antalgique) ou à prendre en compte (aspirine antiagrégante) avec majoration du risque ulcérogène et hémorragique. 2) Contre-indication absolue de toute prise de diclofénac (et AINS) à partir du début du 6e mois de grossesse (risque de toxicité fœto-toxique cardio-pulmonaire et rénale). 3) Source officielle algérienne : ANPP (RCP Biofenac).;diclofénac, acide acétylsalicylique, ANPP;3e trimestre, contre-indication;60.0;partial;missing_info;Missing: 3e trimestre, contre-indication

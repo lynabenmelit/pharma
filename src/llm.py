@@ -22,8 +22,20 @@ def _load():
     return {}
 
 
-def ask(prompt, system="Tu es un assistant précis.", run=0, temperature=0.3,
-        usage=None):
+def ask(
+    prompt,
+    system="Tu es un assistant précis.",
+    run=0,
+    temperature=0.3,
+    usage=None,
+    evidence_context="",
+):
+    if evidence_context:
+        prompt = (
+            f"{prompt}\n\n"
+            "Éléments structurés vérifiés :\n"
+            f"{evidence_context}"
+        )
     cache = _load()
     key = hashlib.sha256(
         f"{MODEL}|{system}|{prompt}|{run}|{temperature}".encode()
