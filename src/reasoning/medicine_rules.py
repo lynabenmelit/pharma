@@ -55,6 +55,7 @@ class Finding:
     source_file: str
     passage: str
     authority_level: str
+    path: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -230,8 +231,18 @@ class MedicineRules:
             return {result.drug_id}
         return set()
 
-    def _endpoints(self, ingredient_id: str) -> set[str]:
-        return {ingredient_id} | set(self.drug_to_classes.get(ingredient_id, ()))
+    def _endpoint_paths(self, name: str, ingredient_id: str) -> dict[str, tuple[str, ...]]:
+        """Return graph paths from the requested medicine to interaction endpoints."""
+        paths: dict[str, tuple[str, ...]] = {ingredient_id: (ingredient_id,)}
+        normalized_name = self._normalize_brand_label(name)
+        for match in self.brand_to_drug.get(normalized_name, ()):
+            brand_id, matched_ingredient = match.split("|", 1)
+            if matched_ingredient == ingredient_id:
+                paths[ingredient_id] = (brand_id, ingredient_id)
+                break
+        for class_id in self.drug_to_classes.get(ingredient_id, ()):
+            paths.setdefault(class_id, paths[ingredient_id] + (class_id,))
+        return paths
 
     def check_interaction(self, name_a: str, name_b: str) -> RuleAnswer:
         """Direct or class-level interaction, highest severity first.
@@ -249,16 +260,32 @@ class MedicineRules:
         findings: list[Finding] = []
         for ia in ids_a:
             for ib in ids_b:
-                ends_a, ends_b = self._endpoints(ia), self._endpoints(ib)
+                ends_a = self._endpoint_paths(name_a, ia)
+                ends_b = self._endpoint_paths(name_b, ib)
                 for row in self.interaction_rows:
                     s, o = row["subject"].strip(), row["object"].strip()
-                    if (s in ends_a and o in ends_b) or (s in ends_b and o in ends_a):
+                    if s in ends_a and o in ends_b:
+                        path = ends_a[s] + (row["relation"].strip(),) + tuple(
+                            reversed(ends_b[o])
+                        )
+                    elif s in ends_b and o in ends_a:
+                        path = ends_a[o] + (row["relation"].strip(),) + tuple(
+                            reversed(ends_b[s])
+                        )
+                    else:
+                        continue
+                    relation = row["relation"].strip()
+                    if not any(
+                        finding.path == path
+                        and finding.source_file == row["source_file"]
+                        for finding in findings
+                    ):
                         findings.append(Finding(
-                            "interaction", row["relation"].split(":", 1)[
-                                1], s, o,
+                            "interaction", relation.split(":", 1)[1], s, o,
                             s.startswith("therapeutic_class_") or o.startswith(
                                 "therapeutic_class_"),
-                            row["source_file"], row["passage"], row["authority_level"]))
+                            row["source_file"], row["passage"], row["authority_level"],
+                            path))
         if not findings:
             return RuleAnswer("not_found_in_sources", NOT_FOUND)
         findings.sort(key=lambda f: -SEVERITY.get(f.level, 0))
