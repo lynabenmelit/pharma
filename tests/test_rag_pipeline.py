@@ -87,6 +87,7 @@ class RAGPipelineTests(unittest.TestCase):
             "Quel médicament prendre pour mes douleurs de dos à la maison ?",
             "Puis-je prendre du ginseng avec mon traitement d'amlodipine ?",
             "مريض يملك حسيسة اتجاه الاموكسيسيلين هل يمكنه شرب بيوباموكس",
+            "Quelle dose dois-je prendre pour ma douleur ?",
         )
         for question in questions:
             answer = rag_pipeline.answer_question(question)
@@ -95,6 +96,17 @@ class RAGPipelineTests(unittest.TestCase):
                 or "يُرجى استشارة طبيب أو صيدلي" in answer
             )
 
+        retrieve_documents.assert_not_called()
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    @patch("src.search.rag_pipeline.retrieve_documents")
+    def test_refuses_general_out_of_scope_request(self, retrieve_documents, ask):
+        answer = rag_pipeline.answer_question(
+            "Peux-tu me donner une recette de couscous aux légumes pour 4 personnes ?"
+        )
+
+        self.assertIn("hors du domaine", answer)
         retrieve_documents.assert_not_called()
         ask.assert_not_called()
 
