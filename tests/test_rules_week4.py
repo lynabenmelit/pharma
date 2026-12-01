@@ -53,7 +53,7 @@ class TestWeek4Rules(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def test_class_level_interaction(self):
+    def test_three_hop_class_interaction_from_brand(self):
         a = self.rules.check_interaction("adfen", "spironolactone")
         self.assertEqual(a.status, "found")
         self.assertTrue(a.findings[0].class_level)
@@ -69,13 +69,29 @@ class TestWeek4Rules(unittest.TestCase):
             ),
         )
 
+    def test_two_hop_class_interaction_from_ingredient(self):
+        a = self.rules.check_interaction("ibuprofene", "spironolactone")
+        self.assertEqual(a.status, "found")
+        self.assertTrue(a.findings[0].class_level)
+        self.assertEqual(a.findings[0].level, "AD")
+        self.assertEqual(
+            a.findings[0].path,
+            (
+                "active_ingredient_ibuprofene",
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "active_ingredient_spironolactone",
+            ),
+        )
+
     def test_highest_severity_first(self):
         a = self.rules.check_interaction("aspegic", "adfen")
         self.assertEqual(a.findings[0].level, "CI")
 
-    def test_missing_path_never_says_safe(self):
+    def test_interactions_are_not_inferred_through_intermediate_drug(self):
         a = self.rules.check_interaction("aspegic", "spironolactone")
         self.assertEqual(a.status, "not_found_in_sources")
+        self.assertEqual(a.findings, ())
         self.assertIn("Non trouvé", a.message)
         self.assertNotIn("sûr", a.message.lower())
 
