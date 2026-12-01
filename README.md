@@ -340,6 +340,17 @@ Outputs include `data/graph/pharma_knowledge_graph.graphml`,
 `reports/week3_graph_report.md`. The report summarizes merge counts,
 validation, and graph-coverage limitations.
 
+### Multi-hop interaction traversal
+
+The reasoning layer preserves the route used to match an interaction. For a
+brand query, the route can be `medicament -> active_ingredient ->
+therapeutic_class -> interacts_with:<level> -> active_ingredient` (or a
+class-level endpoint). The returned finding includes this path and its source
+passage, so class-level ANSM statements are not presented as unsupported
+product-level claims. Product contraindications remain separate and are only
+looked up for the named product/form; they are never generalized through the
+active-ingredient or therapeutic-class links.
+
 ## Requirements
 
 - Python 3.10 or newer is recommended.

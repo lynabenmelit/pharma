@@ -58,6 +58,16 @@ class TestWeek4Rules(unittest.TestCase):
         self.assertEqual(a.status, "found")
         self.assertTrue(a.findings[0].class_level)
         self.assertEqual(a.findings[0].level, "AD")
+        self.assertEqual(
+            a.findings[0].path,
+            (
+                "medicament_adfen",
+                "active_ingredient_ibuprofene",
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "active_ingredient_spironolactone",
+            ),
+        )
 
     def test_highest_severity_first(self):
         a = self.rules.check_interaction("aspegic", "adfen")
