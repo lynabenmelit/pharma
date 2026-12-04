@@ -4,6 +4,8 @@
 
 Merged P2 nomenclature, P3 ANSM interaction, and P4 ANPP contraindication triples. The older `triples_step3.csv` extraction was excluded because it is a separate, unverified dataset.
 
+The broader working nomenclature file, `triples_template.csv`, contains 318 triples covering 40 medicine records; it is not merged wholesale in P5. The focused `triples_p2.csv` input contains 89 rows for 10 active ingredients. Of these, 81 rows match the template exactly, while 8 additional `belongs_to` class links are sourced from ANSM. P5 combines the focused P2 input with P3 and P4, so the 318 and 89 counts describe different scopes rather than missing rows.
+
 ## Merge and validation
 
 | Input | Triples |

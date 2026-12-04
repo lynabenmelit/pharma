@@ -5,7 +5,7 @@
     "rejected": 2
   },
   "unique_document_names": {
-    "provenance": 117,
+    "provenance": 118,
     "accepted_clean_docs": 127,
     "clean_text_files": 129
   },
@@ -33,20 +33,17 @@
     "dailymed_céfixime.txt",
     "dailymed_hydrochlrothiazide25mg.txt",
     "dailymed_meloxicam15mg.txt",
-    "dzairpharma_ ceftriaxone.txt",
     "dzairpharma_bisoprolol.txt",
     "dzairpharma_clarithromycine_250mg.txt",
     "dzairpharma_clarithromycine_500mg.txt",
     "dzairpharma_diclofenac.txt",
     "nomenclature_bisoprolol.txt",
     "nomenclature_diclofenac.txt",
-    "nomenclature_gentamicine.txt",
     "nomenclature_nefopam.txt"
   ],
   "provenance_without_accepted_document": [
     "biprotens.txt",
     "dzairpharma_ariclare_500mg.txt",
-    "dzairpharma_ceftriaxone.txt",
     "dzairpharma_claridar_250mg.txt"
   ],
   "accepted_without_clean_text": [],
@@ -57,7 +54,5 @@
   "duplicate_provenance_paths": {
     "data/text/dailymed/dailymed_paracetamol.txt": 2
   },
-  "provenance_rows_without_text_path": [
-    "nomenclature_gentamicine"
-  ]
+  "provenance_rows_without_text_path": []
 }
