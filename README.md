@@ -2,9 +2,10 @@
 
 DawaCheck is a local-first medicine-information assistant. It builds a
 searchable corpus from pharmaceutical documents, cleans and annotates the
-corpus, retrieves relevant passages with BM25, semantic similarity, or a
-hybrid ranker, and asks a language model to
-answer only from those passages.
+corpus, and retrieves relevant passages with BM25, semantic similarity, or a
+hybrid ranker. For medicine safety questions, it also applies sourced
+knowledge-graph rules; Groq generates evidence-grounded answers from the
+retrieved passages and structured graph findings.
 
 The project is intended for document retrieval, experimentation, and
 evaluation. It is **not** a diagnostic tool and must not replace a doctor,
@@ -22,9 +23,14 @@ The complete workflow is:
 5. Normalize medicine names, doses, forms, and ATC identifiers.
 6. Split cleaned documents into bounded overlapping chunks.
 7. Retrieve relevant chunks with BM25, semantic similarity, or hybrid search.
-8. Send only the selected local context to Groq.
-9. Display the answer and the official URLs associated with the sources.
-10. Evaluate answers against a fixed set of expected facts.
+8. For interaction and contraindication questions, resolve medicine names and
+   check the local graph without generalizing product-specific evidence.
+9. Refuse configured out-of-scope and personal-treatment requests before
+   retrieval or model generation.
+10. Send selected local passages and applicable graph evidence to Groq.
+11. Display the answer with citations and official source URLs.
+12. Evaluate retrieval, citations, answer facts, and refusal behavior against
+    fixed test cases.
 
 The language model is used after local retrieval; it is not used as the
 primary search index and does not receive the expected evaluation answers.
@@ -117,13 +123,18 @@ pharma/
 │   ├── test_chunk_documents.py
 │   ├── test_normalizer.py
 │   ├── test_rag_pipeline.py
+│   ├── test_rules_week4.py     # graph reasoning and multi-hop interactions
+│   ├── test_rules_real_graph.py # rules checked against the merged graph
 │   ├── run_eval.py             # model evaluation script
+│   ├── run_retrieval_eval.py   # source-hit evaluation (no LLM calls)
 │   ├── test_graph_candidate_extraction.py # graph evidence extraction checks
 │   ├── test_graph_validator.py # graph vocabulary and triple checks
-│   ├── results_week1.csv       # generated evaluation results
-│   └── results_week1.xlsx      # previous spreadsheet evaluation results
+│   ├── results_rerun_30.csv    # resumable 30-question evaluation results
+│   └── results_refusal_regression_20261201.csv # refusal regression results
 ├── reports/
-│   └── week2_comparison.xlsx   # BM25, semantic, and hybrid comparison
+│   ├── rerun_30_comparison.xlsx # evaluation summary and citation audit
+│   ├── refusal_regression_20261201.xlsx # refusal regression report
+│   └── retrieval_only_30.csv   # retrieval-only source-hit results
 └── notebooks/                  # exploratory notebook workspace
 ```
 
@@ -180,11 +191,23 @@ safety and that the product-specific RCP should also be consulted. Accordingly,
 the graph must report a missing path as “not found in our sources,” never as
 “safe.”
 
-The working nomenclature graph contains 318 triples covering 40 medicine
-records. It includes brand-to-active-ingredient mappings, ATC codes,
-therapeutic classes, strengths, and dosage forms. Strength and form attributes
-are associated with active ingredients rather than individual brands because
-the nomenclature records them at ingredient level.
+The broad working nomenclature file, `data/graph/triples_template.csv`,
+contains 318 triples covering 40 medicine records. It includes
+brand-to-active-ingredient mappings, ATC codes, therapeutic classes, strengths,
+and dosage forms. Strength and form attributes are associated with active
+ingredients rather than individual brands because the nomenclature records
+them at ingredient level.
+
+The Week 3 P5 graph does not merge all 318 template triples. Its focused
+`triples_p2.csv` input contains 89 rows covering 10 active ingredients: 81 rows
+match the template exactly, and 8 additional `belongs_to` class links are
+sourced from ANSM. P5 then combines those 89 rows with 4 P3 interaction rows
+and 49 P4 contraindication rows, producing the 142-row merged graph. The 318
+and 89 counts describe different scopes, not 229 missing rows; see
+`reports/week3_graph_report.md`.
+The 30-triple manual-review sample is prepared, but human relation-support and
+clinical-correctness judgments are still pending; see
+`reports/graph_triples_manual_review.md`.
 
 `data/graph/triples_sample.csv` demonstrates the CSV contract with 10 sample
 triples. `data/graph/evidence_candidates.csv` contains automatically extracted
@@ -351,6 +374,13 @@ product-level claims. Product contraindications remain separate and are only
 looked up for the named product/form; they are never generalized through the
 active-ingredient or therapeutic-class links.
 
+When multiple supported interaction paths are found, the highest documented
+severity is reported first (`CI`, `AD`, `PE`, then `APEC`). A missing path is
+reported as “not found in our sources,” never as “safe.” Unknown or ambiguous
+medicine names and interaction questions that do not identify exactly two
+medicines stop for clarification rather than producing a graph-based
+conclusion.
+
 ## Requirements
 
 - Python 3.10 or newer is recommended.
@@ -413,10 +443,12 @@ Current model and API behavior:
 - Model: `openai/gpt-oss-120b`.
 - Temperature used by the app: `0.3`.
 - Request timeout: 60 seconds.
-- HTTP 429 responses are retried up to three attempts with a 10-second delay.
+- Network errors, HTTP 429, and server errors are retried up to five attempts.
+  HTTP retry delays honor `Retry-After` when supplied and are capped by a
+  60-second cumulative wait budget.
 - Successful responses are cached in `cache/llm_cache.json`.
-- Cache keys include the model, system prompt, user prompt, run number, and
-  temperature.
+- Cache keys include the model, system prompt, user prompt (including
+  structured graph evidence), run number, and temperature.
 
 The data-preparation defaults are:
 
@@ -544,15 +576,21 @@ contains multiple strengths or concentration units.
 | Full rerun | 270 | 30 questions × 3 retrieval modes × 3 runs |
 
 These are row counts, not a one-to-one accounting equation. Comparing unique
-file names found 14 accepted documents without a provenance entry and 4
-provenance entries without an accepted document. One provenance file is
-duplicated and one row has no `text_path`; all accepted rows have a cleaned
-text file. Run
+file names found 12 accepted documents without a provenance entry and 3
+provenance entries without an accepted document. One missing `text_path` was
+filled and one mismatched path was corrected using existing records and files;
+all provenance rows now have a `text_path`, and all accepted rows have a
+cleaned text file. One DailyMed `text_path` remains duplicated: both records
+point to the same raw file and hash but have different recorded dates, so the
+correct collection date needs review. Run
 `.\.venv\Scripts\python.exe -m src.reconcile.provenance` to regenerate the
 details in `reports/provenance_reconciliation.json`.
 
 ### Source collection and terms
 
+- The source-by-source evidence gaps are tracked in [`docs/sources.md`](docs/sources.md).
+  No dated terms snapshots are currently checked in, and no reuse permission is
+  claimed.
 - **ANPP (18 entries):** the source documents were manually downloaded. The
   provenance file does not record that terms of use were checked, so this
   report does not claim that they were.
@@ -568,9 +606,9 @@ details in `reports/provenance_reconciliation.json`.
   returned 404, and no explicit content reuse license was found.
   Terms/redistribution permission therefore remain unverified.
 - **DailyMed (35 provenance entries, 39 accepted clean rows), ANSM (2 and 2),
-  and the public medicines database (3 and 3):** these are publicly accessible
-  reference sources in the local corpus. Their precise acquisition methods and
-  terms reviews are not recorded in the provenance file.
+  and the public medicines database (3 and 3):** the local corpus contains
+  documents from these sources. Their precise acquisition methods and terms
+  reviews are not recorded in the provenance file.
 - **MIPH/nomenclature (9 MIPH provenance entries, 12 accepted rows labeled
   `nomenclature`):** the provenance URLs identify the public national
   nomenclature source. The precise acquisition method and terms review are
@@ -579,6 +617,9 @@ details in `reports/provenance_reconciliation.json`.
 The reconciliation also shows differing source labels between the provenance
 and cleaning files (including `MIPH` and `nomenclature`); see the JSON report
 before attributing every cleaned document to a provenance source.
+When source metadata has no collection date, `data/clean_docs.csv` may use the
+input file's modification time; do not treat that fallback as a verified
+collection date.
 
 ### 4. Normalize nomenclature
 
@@ -660,6 +701,36 @@ combination is safe. Questions that do not identify exactly two recognized
 medicines for an interaction check receive a clarification instead of an
 inferred safety conclusion.
 
+### Three-question graph comparison
+
+Run a controlled comparison of retrieval-only answers and answers augmented
+with graph findings:
+
+```powershell
+.\.venv\Scripts\python.exe tests\run_graph_comparison.py
+```
+
+For each question, the runner retrieves BM25 documents once and reuses the
+same excerpts in both conditions. The current three cases cover
+product-specific contraindications; they demonstrate graph integration but
+are not a manual clinical audit or an interaction-traversal evaluation.
+Results are saved in
+`reports/graph_vs_retrieval_3_questions.csv`, with a summary in
+`reports/graph_vs_retrieval_3_questions.md`.
+
+Configured general non-medical requests, personal medication
+recommendations, personal allergy or treatment decisions, and herbal
+supplement requests are refused before retrieval and LLM calls. The refusal
+regression set includes French and Arabic requests. Unknown or ambiguous
+medicine names also stop before LLM generation for graph safety checks.
+
+Hybrid retrieval combines independently ranked BM25 and semantic candidates.
+Each score list is min-max normalized, then combined with
+`hybrid_score = bm25_weight * bm25_score + (1 - bm25_weight) * semantic_score`;
+the default `bm25_weight` is `0.5`. Candidates missing from one list receive
+zero for that list. The pipeline retrieves five times the requested number of
+candidates, then returns up to four distinct source documents by default.
+
 The BM25 index is built in memory and cached for the process lifetime. Semantic
 retrieval uses the checked-in vector artifacts in `data/vector_db/`, built with
 `intfloat/multilingual-e5-small` (384-dimensional normalized vectors, with
@@ -731,76 +802,26 @@ Verdicts are:
 The expected answer and expected facts are grader-only data. They are not
 passed into the retrieval prompt.
 
-### Historical subset (not a mode conclusion)
+### Refusal regression results
 
-This part adds two more retrieval modes next to BM25, lets the pipeline switch between them, and compares them with the existing evaluation script.
+The checked-in regression run evaluates four refusal/control questions (Q14,
+Q16, Q27, and Q28) three times each in all three retrieval modes: 36 answers
+total. All 36 were graded correct (12/12 per mode) in the December 1, 2026
+run using `openai/gpt-oss-120b` at temperature `0.3`. Q16 is a general
+out-of-scope control; the other cases cover personal allergy, treatment, and
+herbal supplement requests. These results validate those cases only and do
+not establish overall answer quality.
 
-Goals
-rag_pipeline.py accepts mode="bm25" | "semantic" | "hybrid".
-A hybrid mode fuses BM25 scores and cosine similarity.
-The results are integrated into the existing run_eval.py.
-A final comparison table is written to reports/week2_comparison.xlsx.
-
-All four goals are implemented.
-
-What was done
-
-1. Retrieval modes (src/search/rag_pipeline.py)
-
-retrieve_documents() and answer_question() take mode (default "bm25") and bm25_weight (default 0.5). An unknown mode or a weight outside [0, 1] raises ValueError.
-bm25 calls retrieve_bm25() (keyword search, src/search/bm25.py).
-semantic calls retrieve_semantic() (embedding similarity, src/search/semantic.py). Embedding model: intfloat/multilingual-e5-small (384-dimensional normalized vectors, with query: and passage: prefixes).
-hybrid retrieves candidates from both, then fuses them:
-min-max normalize the BM25 scores and the cosine scores to [0, 1] (all scores equal to 1.0 if the range is 0);
-hybrid_score = bm25_weight * bm25_norm + (1 - bm25_weight) * cosine_norm (a candidate missing from one list gets 0 for that list);
-sort by hybrid_score, descending.
-Each mode retrieves top_k * 5 candidates. Results are then deduplicated by source file and cut to top_k = 4 distinct documents.
-The answer prompt restricts answers to retrieved sources and asks for citations
-using retrieved filenames. Citations are checked against the selected source
-documents. Personal medication/allergy decisions and herbal-supplement
-questions in the configured out-of-scope set are refused before generation.
-
-2. Tests (tests/test_rag_pipeline.py)
-
-unknown mode is rejected;
-invalid bm25_weight is rejected;
-hybrid fusion produces the expected order and scores on mocked retrievers;
-each mode calls the right retriever with top_k * 5 candidates.
-
-3. Evaluation (`tests/run_eval.py`)
-
-Runs every question in all three modes three times, with temperature `0.3`.
-Expected facts and refusal behavior are auto-graded; each result also records
-retrieved/expected source hits and citation counts. Citations in both regular
-and full-width square brackets are checked against retrieved filenames. The
-CSV is flushed after each answer and resumes without repeating completed
-question/mode/run keys. Its workbook includes per-question citation validity
-and answers with no citations.
-
-Run unit tests and the resumable evaluation:
+The source results are in `tests/results_refusal_regression_20261201.csv`;
+the workbook report is `reports/refusal_regression_20261201.xlsx`. Re-run the
+same cases with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
-.\.venv\Scripts\python.exe tests\run_eval.py --pause-seconds 20
+.\.venv\Scripts\python.exe tests\run_eval.py `
+  --question-ids Q14 Q16 Q27 Q28 `
+  --output tests\results_refusal_regression_20261201.csv `
+  --report reports\refusal_regression_20261201.xlsx
 ```
-
-Results
-
-Run of 2026-11-20: 10 questions (6 answer + 4 refusal/out-of-scope: Q14, Q16, Q27, Q28), 3 runs each, across 3 modes; model `openai/gpt-oss-120b`, temperature `0.3`, `bm25_weight = 0.5`, `top_k = 4`.
-
-Questions that expect an answer (Q01, Q02, Q09, Q10, Q11, Q23), 18 runs per mode:
-
-Mode	Mean fact coverage	Correct	Partial	Wrong
-bm25	83.3 %	10	8	0
-semantic	79.2 %	9	9	0
-hybrid	72.7 %	5	13	0
-
-This is a historical subset only. Do not conclude that BM25, semantic, or
-hybrid is better from these preliminary results; use the complete 30-question
-rerun and citation audit first.
-
-The old output is retained in `tests/results_week1.csv` and
-`reports/week2_comparison.xlsx`; it is not the complete or current evaluation.
 
 ## Tests
 
@@ -825,9 +846,13 @@ The tests cover:
 - exact, brand, ATC, typo, unknown, and ambiguous medicine resolution;
 - canonical medicine keys containing dose and form;
 - FAISS/NumPy vector-index construction and persistence;
-- retrieval-mode validation, hybrid score fusion, and retriever dispatch.
+- retrieval-mode validation, hybrid score fusion, and retriever dispatch;
 - provenance, accepted-document and rejected-row reconciliation;
-- citation extraction, retrieved-source validation, and refusal grading.
+- citation extraction, retrieved-source validation, and refusal grading;
+- graph interaction severity, two-hop and three-hop class traversal, unknown
+  medicines, explicit not-found responses, and product-specific
+  contraindications;
+- personal/out-of-scope request refusals and graph-evidence integration.
 
 ## Useful maintenance commands
 
@@ -871,6 +896,10 @@ DawaCheck can return incomplete, stale, incorrectly extracted, or
 misinterpreted information. BM25 is keyword-based and does not guarantee that
 the best clinical passage is retrieved. The model can also misunderstand
 retrieved text, even when it is instructed not to invent information.
+Hybrid retrieval combines normalized BM25 and semantic scores; it does not
+guarantee more accurate results than either method alone. Graph results are
+limited to the validated triples in the current local graph, and a missing
+interaction record is not proof of safety.
 
 Always verify important information against the current official product
 information and consult a qualified healthcare professional, especially for:

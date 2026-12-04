@@ -155,6 +155,24 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("[rules.txt]", answer)
         self.assertNotIn("non présentes dans les sources", answer)
 
+    @patch("src.search.rag_pipeline._infer_rule_answers")
+    @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée sur le texte.")
+    def test_empty_rule_answers_uses_a_retrieval_only_prompt(self, ask, infer):
+        documents = [
+            rag_pipeline.SourceDocument("retrieved.txt", "Texte récupéré.", "retrieved.txt")
+        ]
+
+        rag_pipeline.answer_question(
+            "Question de recherche",
+            documents,
+            rule_answers=(),
+        )
+
+        infer.assert_not_called()
+        self.assertEqual(ask.call_args.kwargs["evidence_context"], "")
+        self.assertNotIn("graphe", ask.call_args.args[0].lower())
+        self.assertNotIn("graphe", ask.call_args.kwargs["system"].lower())
+
     @patch(
         "src.search.rag_pipeline.ask",
         return_value="À vérifier [missing.txt], selon [retrieved.txt].",

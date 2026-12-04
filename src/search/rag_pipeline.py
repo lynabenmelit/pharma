@@ -519,14 +519,27 @@ def answer_question(
     all_documents = list(documents) + rule_documents
     if not documents and not any(answer.findings for answer in rule_answers or ()):
         return "No source documents were retrieved. Please add trusted documents first."
+    graph_guidance = ""
+    system = (
+        "Tu es un assistant pharmaceutique prudent. "
+        "Tu utilises exclusivement les extraits et constats fournis, "
+        "tu signales les limites et tu ne cites aucun fichier absent du "
+        "contexte."
+    )
+    if rule_answers:
+        graph_guidance = (
+            "Les niveaux de gravité des constats structurés sont des résultats "
+            "déterministes du graphe : ne les remplace pas et n'en déduis pas "
+            "d'autres.\n"
+            "Si le graphe indique qu'une information n'a pas été trouvée, "
+            "précise que cela ne prouve pas l'absence de risque.\n"
+        )
+        system += " Les classifications déterministes du graphe font foi."
     prompt = f"""Réponds à la question uniquement à partir des sources locales ci-dessous.
 Si les sources ne contiennent pas l'information, dis-le clairement et n'invente pas.
 Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
-Les niveaux de gravité des constats structurés sont des résultats déterministes
-du graphe : ne les remplace pas et n'en déduis pas d'autres.
-Si le graphe indique qu'une information n'a pas été trouvée, précise que cela
-ne prouve pas l'absence de risque.
+{graph_guidance}
 
 Question : {question}
 
@@ -535,12 +548,7 @@ Sources locales :
 """
     answer = ask(
         prompt,
-        system=(
-            "Tu es un assistant pharmaceutique prudent. "
-            "Tu utilises exclusivement les extraits et constats fournis, "
-            "tu signales les limites et tu ne cites aucun fichier absent du "
-            "contexte. Les classifications déterministes du graphe font foi."
-        ),
+        system=system,
         run=run,
         temperature=temperature,
         evidence_context=rule_context,

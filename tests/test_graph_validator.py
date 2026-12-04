@@ -3,7 +3,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from src.graph.check_triples import DEFAULT_VOCABULARY, validate_triples
+from src.graph.check_triples import (
+    DEFAULT_VOCABULARY,
+    passage_in_source,
+    validate_triples,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +77,13 @@ class GraphTripleValidatorTests(unittest.TestCase):
 
         self.assertEqual(errors, [])
         self.assertEqual(row_count, 10)
+
+    def test_passage_source_check_ignores_line_break_variation(self):
+        self.source_path.write_text("A medicine\nand its ingredient.", encoding="utf-8")
+
+        self.assertTrue(
+            passage_in_source(self.source_path, "A medicine and its ingredient.")
+        )
 
     def test_working_graph_covers_all_source_ingredients_and_attributes(self):
         triples_path = ROOT / "data" / "graph" / "triples_template.csv"
