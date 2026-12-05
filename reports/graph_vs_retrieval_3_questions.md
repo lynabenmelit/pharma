@@ -24,6 +24,25 @@ documents. The answer pipeline checked citations against the retrieved and
 graph-backed source files.
 
 This is a three-case demonstration of product-specific contraindication
-integration, not a manual clinical audit or an evaluation of interaction
-traversal. The extracted graph findings should still be reviewed by a domain
-expert before being treated as clinically validated.
+integration, not the requested ten-question comparison, a manual clinical
+audit, or an evaluation of interaction traversal. The current merged graph has
+four interaction triples: three class-to-oxybate relations and one
+potassium-sparing-diuretic class self-relation. The local medicine graph maps
+spironolactone into that class, but has no local medicine members for the
+opiate, barbiturate, or sedative classes. Consequently, the current evidence
+does not support five distinct, independently grounded multi-hop interaction
+questions. Adding such questions requires additional source-backed graph
+facts and domain review; repeating the same class path under different brand
+names would not be an independent evaluation.
+
+Per the selected scope, the current graph was retained and no unreviewed
+triples were added. The existing three-question comparison contains no
+multi-hop paths; it cannot be presented as the requested ten-question
+evaluation with five multi-hop cases.
+
+The 30-row random triple sample is prepared in
+`reports/graph_triples_manual_review_sample.csv`. An AI evidence pre-review
+found that the cited passages support the sampled relations in 30/30 rows;
+clinical correctness is marked `unclear` in all 30 pending a human domain
+review. Passage presence and textual support do not establish clinical
+correctness.
