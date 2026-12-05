@@ -589,30 +589,26 @@ details in `reports/provenance_reconciliation.json`.
 ### Source collection and terms
 
 - The source-by-source evidence gaps are tracked in [`docs/sources.md`](docs/sources.md).
-  No dated terms snapshots are currently checked in, and no reuse permission is
-  claimed.
-- **ANPP (18 entries):** the source documents were manually downloaded. The
-  provenance file does not record that terms of use were checked, so this
-  report does not claim that they were.
-- **dzair-pharma (52 provenance entries, 53 accepted clean rows):** the
-  repository contains locally stored source PDFs and extracted text, but does
-  not record whether the PDFs were manually saved or downloaded by a script.
-  `src/collect/scraper.py` is a
-  generic helper; there is no record that it collected these files. On
-  2026-11-25, the site's [`robots.txt`](https://www.dzair-pharma.net/robots.txt)
-  and [privacy page](https://www.dzair-pharma.net/privacy) were inspected. The
-  robots file permits generic paths but disallows several named crawlers; it
-  is not a reuse license. The tested `/terms` and `/mentions-legales` paths
-  returned 404, and no explicit content reuse license was found.
-  Terms/redistribution permission therefore remain unverified.
-- **DailyMed (35 provenance entries, 39 accepted clean rows), ANSM (2 and 2),
-  and the public medicines database (3 and 3):** the local corpus contains
-  documents from these sources. Their precise acquisition methods and terms
-  reviews are not recorded in the provenance file.
-- **MIPH/nomenclature (9 MIPH provenance entries, 12 accepted rows labeled
-  `nomenclature`):** the provenance URLs identify the public national
-  nomenclature source. The precise acquisition method and terms review are
-  not recorded. Do not treat public accessibility as a reuse license.
+  No dated terms snapshots are checked in. A source-level web check from
+  2026-12-05 is recorded in
+  [`reports/source_policy_audit_2026-12-05.md`](reports/source_policy_audit_2026-12-05.md);
+  it does not establish per-document authorization or legal compliance.
+  The dataset owner reported that collection was manual across the source
+  set, but the method is not recorded per document and does not resolve the
+  missing provenance rows.
+- The BDPM download page provides an explicit open-license reuse framework
+  for its downloadable data, conditioned on source and update-date
+  attribution, no alteration/misrepresentation, and no implied official
+  endorsement. Verify the actual data-version date in any reused output.
+- The ANSM legal notice describes prior written authorization for use outside
+  personal, educational, or non-commercial purposes. Confirm the scope of this
+  project and any redistribution before claiming permission.
+- For ANPP, DzairPharma, DailyMed, and MIPH, the online check did not establish
+  content-reuse permission. `robots.txt` and privacy notices are not reuse
+  licenses; public accessibility alone is not permission.
+- `terms_checked` remains blank in all 119 provenance rows. The source-level
+  findings must not be treated as per-document terms review or as a legal
+  conclusion.
 
 The reconciliation also shows differing source labels between the provenance
 and cleaning files (including `MIPH` and `nomenclature`); see the JSON report
