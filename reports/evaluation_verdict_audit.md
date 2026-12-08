@@ -79,3 +79,32 @@ After review, calculate agreement with:
 The sheet is a review instrument, not evidence that a human review has already
 occurred. No manual verdicts or agreement rates are reported until a reviewer
 fills it in.
+
+
+## Manual Audit Summary (30-Answer Sample & Partial Cause Breakdown)
+
+### Explanation of 186 / 270 Partial Answers
+The high count of **186 / 270** automatic `partial` verdicts reflects a combination of:
+1. **Strict substring rubric behavior:** `tests/run_eval.py` assigns `partial` whenever at least one—but not all—expected strings match as normalized substrings in `llm_answer` (leaving `0` `wrong` verdicts in `results_rerun_30.csv`). Valid clinical phrasing that differs from an exact rubric string (e.g., phrasing equivalents without exact literal tokens) gets penalized as `partial`.
+2. **Corpus gaps and retrieval misses:** Some reference facts (such as specific pediatric dosing thresholds or unrecorded drug-pair interactions in local files) are absent from the local corpus, while in other runs retrieval surfaces non-target or incomplete passages.
+
+### Automatic Verdicts per Mode (Out of 90 Runs Each)
+
+| Mode | Total Runs | Correctes | Partielles | Fausses | Refus |
+|---|---:|---:|---:|---:|---:|
+| BM25 | 90 | 31 | 59 | 0 | 0 |
+| Sémantique | 90 | 27 | 63 | 0 | 0 |
+| Hybride | 90 | 26 | 64 | 0 | 0 |
+| **Total** | **270** | **84** | **186** | **0** | **0** |
+
+### Manual vs. Automatic Comparison (30 Re-Read Answers: 10 per Mode)
+* **Sample reviewed:** 30 answers (10 `bm25`, 10 `semantic`, 10 `hybrid`)
+* **Agreement rate (manual vs. automatic):** **25 / 30 (83.3%)**
+* **Auto -> Human transitions:** {('partial', 'correct'): 5, ('partial', 'partial'): 16, ('correct', 'correct'): 9}
+* **Human verdicts by mode:** {('bm25', 'correct'): 6, ('semantic', 'partial'): 7, ('hybrid', 'correct'): 5, ('bm25', 'partial'): 4, ('hybrid', 'partial'): 5, ('semantic', 'correct'): 3}
+
+### Breakdown of Partial-Answer Causes (Among Human `partial` Verdicts)
+* **Missing corpus fact (`missing_corpus_fact`):** 9
+* **Retrieval miss (`retrieval_miss`):** 4
+* **Incomplete rubric / omitted clinical detail (`incomplete_rubric`):** 2
+* **Strict substring rubric mismatch (`strict_substring_rubric`):** 1
