@@ -1,7 +1,7 @@
 {
   "git": {
     "branch": "main",
-    "commit": "15e946c9cb90763aaa44a5b0af7e52dac08349f6",
+    "commit": "f6d3e6077e9c2bdfb45a5b610fb4af26d3d86f8a",
     "dirty": true,
     "allowed_for_updates": true
   },
@@ -16,7 +16,7 @@
   "resolution_rules": [
     "Prefer a higher-ranked official source over a lower-ranked commercial or international source.",
     "When authority is equal, prefer the latest verified published_on date; source_version is an auditable label. collected_on records collection time only and never determines version precedence.",
-    "When verified version metadata is missing or ambiguous, do not infer a source version; require dated manual review.",
+    "When official version metadata is missing or ambiguous, do not infer a source version; retain the verified local snapshot hash and require dated manual review.",
     "Never silently overwrite a conflicting value; retain evidence and add a dated manual-review record.",
     "Keep raw and text snapshots immutable; changes to cleaned data require a new commit."
   ],
@@ -24,6 +24,7 @@
     "total_sources": 134,
     "sources_with_published_on": 0,
     "sources_with_source_version": 0,
+    "sources_with_verified_snapshot_sha256": 130,
     "unversioned_sources": 134
   },
   "provenance_conflicts": [],

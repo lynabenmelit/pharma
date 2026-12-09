@@ -1,10 +1,13 @@
 import csv
+import hashlib
 import tempfile
 import unittest
 from pathlib import Path
 
 from src.reconcile.conflicts import (
     _conflict_id,
+    _read_version_index,
+    _version_for_source,
     apply_reviews,
     detect_provenance_conflicts,
     detect_triple_conflicts,
@@ -109,6 +112,49 @@ class ConflictResolutionTests(unittest.TestCase):
             self.assertEqual(
                 result["version_metadata"]["unversioned_sources"],
                 1,
+            )
+
+    def test_snapshot_hash_does_not_claim_official_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            text = root / "data" / "text" / "doc.txt"
+            text.parent.mkdir(parents=True)
+            text.write_text("Exact local source snapshot.", encoding="utf-8")
+            digest = hashlib.sha256(text.read_bytes()).hexdigest()
+            provenance = root / "data" / "provenance.csv"
+            provenance.write_text(
+                "doc_id,source,text_path,sha256,published_on,source_version\n"
+                f"doc,ANSM,data/text/doc.txt,{digest},,\n",
+                encoding="utf-8",
+            )
+            triples = root / "triples.csv"
+            triples.write_text(
+                "subject,subject_type,relation,object,object_type,source_file,"
+                "authority_level,collected_on,passage\n",
+                encoding="utf-8",
+            )
+
+            version = _version_for_source(
+                {"source_file": "data/text/doc.txt"},
+                _read_version_index(provenance),
+            )
+            result = reconcile(
+                provenance,
+                triples,
+                root / "reviews.csv",
+            )
+
+            self.assertEqual(version["version_status"], "snapshot_only")
+            self.assertEqual(version["snapshot_sha256"], digest)
+            self.assertEqual(
+                result["version_metadata"][
+                    "sources_with_verified_snapshot_sha256"
+                ],
+                1,
+            )
+            self.assertEqual(
+                result["version_metadata"]["sources_with_source_version"],
+                0,
             )
 
     def test_detects_contradictory_single_value_triples(self):

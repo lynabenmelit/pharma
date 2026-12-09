@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from collections import defaultdict
 from datetime import date
@@ -50,6 +51,29 @@ def _date_rank(row: Mapping[str, object]) -> int:
         raise ValueError(f"Invalid published_on date: {value!r}") from error
 
 
+def _verified_snapshot_sha256(
+    row: Mapping[str, object],
+    provenance_path: Path,
+) -> str:
+    expected = str(row.get("sha256") or "").strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", expected):
+        return ""
+
+    text_path = Path(str(row.get("text_path") or "").replace("\\", "/"))
+    if not text_path.is_absolute():
+        root = (
+            provenance_path.parent.parent
+            if provenance_path.parent.name.casefold() == "data"
+            else provenance_path.parent
+        )
+        text_path = root / text_path
+    if not text_path.is_file():
+        return ""
+
+    digest = hashlib.sha256(text_path.read_bytes()).hexdigest()
+    return expected if digest == expected else ""
+
+
 def _read_version_index(path: Path) -> dict[str, list[dict[str, str]]]:
     versions: dict[str, list[dict[str, str]]] = defaultdict(list)
     if not path.is_file():
@@ -64,6 +88,7 @@ def _read_version_index(path: Path) -> dict[str, list[dict[str, str]]]:
                 "source": (row.get("source") or "").strip(),
                 "source_version": (row.get("source_version") or "").strip(),
                 "published_on": published_on,
+                "sha256": _verified_snapshot_sha256(row, path),
             }
             for field in ("text_path", "raw_path"):
                 name = Path((row.get(field) or "").replace("\\", "/")).name
@@ -81,46 +106,66 @@ def _version_for_source(
         "source_version": (row.get("source_version") or "").strip(),
         "published_on": (row.get("published_on") or "").strip(),
     }
+    name = Path(source_file.replace("\\", "/")).name.casefold()
+    candidates = versions.get(name, [])
     if any(explicit.values()):
         _date_rank({"published_on": explicit["published_on"]})
+        matching = {
+            candidate["sha256"]
+            for candidate in candidates
+            if candidate["source_version"] == explicit["source_version"]
+            and candidate["published_on"] == explicit["published_on"]
+            and candidate["sha256"]
+        }
         return {
             **explicit,
+            "snapshot_sha256": next(iter(matching)) if len(matching) == 1 else "",
             "version_status": "versioned",
             "version_candidates": [],
         }
 
-    name = Path(source_file.replace("\\", "/")).name.casefold()
-    candidates = versions.get(name, [])
     unique = {
-        (candidate["source_version"], candidate["published_on"])
+        (
+            candidate["source_version"],
+            candidate["published_on"],
+            candidate["sha256"],
+        )
         for candidate in candidates
     }
     if len(unique) == 1:
-        source_version, published_on = next(iter(unique))
+        source_version, published_on, snapshot_sha256 = next(iter(unique))
+        if source_version or published_on:
+            version_status = "versioned"
+        elif snapshot_sha256:
+            version_status = "snapshot_only"
+        else:
+            version_status = "unversioned"
         return {
             "source_version": source_version,
             "published_on": published_on,
-            "version_status": (
-                "versioned" if source_version or published_on else "unversioned"
-            ),
+            "snapshot_sha256": snapshot_sha256,
+            "version_status": version_status,
             "version_candidates": [],
         }
     if len(unique) > 1:
         return {
             "source_version": "",
             "published_on": "",
+            "snapshot_sha256": "",
             "version_status": "ambiguous",
             "version_candidates": [
                 {
                     "source_version": source_version,
                     "published_on": published_on,
+                    "snapshot_sha256": snapshot_sha256,
                 }
-                for source_version, published_on in sorted(unique)
+                for source_version, published_on, snapshot_sha256 in sorted(unique)
             ],
         }
     return {
         "source_version": "",
         "published_on": "",
+        "snapshot_sha256": "",
         "version_status": "unversioned",
         "version_candidates": [],
     }
@@ -133,6 +178,7 @@ def _version_coverage(path: Path) -> dict[str, object]:
             "sources_with_published_on": 0,
             "sources_with_source_version": 0,
             "unversioned_sources": 0,
+            "sources_with_verified_snapshot_sha256": 0,
         }
 
     with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -145,10 +191,14 @@ def _version_coverage(path: Path) -> dict[str, object]:
     version_count = sum(
         bool((row.get("source_version") or "").strip()) for row in rows
     )
+    snapshot_count = sum(
+        bool(_verified_snapshot_sha256(row, path)) for row in rows
+    )
     return {
         "total_sources": len(rows),
         "sources_with_published_on": published_count,
         "sources_with_source_version": version_count,
+        "sources_with_verified_snapshot_sha256": snapshot_count,
         "unversioned_sources": sum(
             not (row.get("published_on") or "").strip()
             and not (row.get("source_version") or "").strip()
@@ -340,7 +390,7 @@ def detect_triple_conflicts(
 
     for (subject, relation, object_name), rows in sorted(by_evidence.items()):
         evidence = []
-        seen_evidence: set[tuple[str, str, str, str]] = set()
+        seen_evidence: set[tuple[str, str, str, str, str]] = set()
         for row in rows:
             version = _version_for_source(row, versions)
             item = (
@@ -348,6 +398,7 @@ def detect_triple_conflicts(
                 (row.get("passage") or "").strip(),
                 str(version["source_version"]),
                 str(version["published_on"]),
+                str(version["snapshot_sha256"]),
             )
             if item in seen_evidence:
                 continue
@@ -357,6 +408,7 @@ def detect_triple_conflicts(
                 "passage": item[1],
                 "source_version": item[2],
                 "published_on": item[3],
+                "snapshot_sha256": item[4],
                 "collected_on": row.get("collected_on", ""),
                 "version_status": version["version_status"],
                 "version_candidates": version["version_candidates"],
@@ -474,7 +526,7 @@ def reconcile(
         "resolution_rules": [
             "Prefer a higher-ranked official source over a lower-ranked commercial or international source.",
             "When authority is equal, prefer the latest verified published_on date; source_version is an auditable label. collected_on records collection time only and never determines version precedence.",
-            "When verified version metadata is missing or ambiguous, do not infer a source version; require dated manual review.",
+            "When official version metadata is missing or ambiguous, do not infer a source version; retain the verified local snapshot hash and require dated manual review.",
             "Never silently overwrite a conflicting value; retain evidence and add a dated manual-review record.",
             "Keep raw and text snapshots immutable; changes to cleaned data require a new commit.",
         ],
