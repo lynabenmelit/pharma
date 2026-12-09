@@ -166,6 +166,15 @@ def _render_answer(st, question: str, mode: str) -> None:
     answer = pipeline.answer_question(question, mode=mode, trace=trace)
     st.info(answer)
     with st.expander("Execution trace"):
+        if trace.tool_calls:
+            st.markdown("**Real tool calls**")
+            for tool_call in trace.tool_calls:
+                st.markdown(f"**{tool_call['tool']}**")
+                st.caption(f"Input: {tool_call['input']}")
+                st.caption(
+                    f"Output: {tool_call['output']} "
+                    f"(status: {tool_call['status']})"
+                )
         st.markdown("**Pipeline steps**")
         st.markdown(
             "\n".join(
@@ -220,6 +229,7 @@ def _render_answer(st, question: str, mode: str) -> None:
 def main() -> None:
     """Render the DawaCheck interface."""
     import streamlit as st
+    from src.tools.dose_checker import check_dose
 
     st.set_page_config(
         page_title="DawaCheck",
@@ -241,6 +251,52 @@ def main() -> None:
         """,
         unsafe_allow_html=True,
     )
+
+    with st.container(border=True):
+        st.subheader("Dose unit checker")
+        st.caption(
+            "Convert a mass dose between mg, g, µg and mcg. "
+            "This tool does not recommend a dose."
+        )
+        dose_column, unit_column, action_column = st.columns([1, 1, 1])
+        with dose_column:
+            dose_value = st.number_input(
+                "Dose value",
+                min_value=0.0,
+                value=0.0,
+                step=0.1,
+                format="%.4f",
+            )
+        with unit_column:
+            dose_unit = st.selectbox(
+                "Unit",
+                options=["mg", "g", "µg", "mcg"],
+            )
+        with action_column:
+            st.markdown("<div style='height: 1.8rem'></div>", unsafe_allow_html=True)
+            check_dose_submitted = st.button(
+                "Convert to mg",
+                use_container_width=True,
+            )
+
+        if check_dose_submitted:
+            dose_result = check_dose(dose_value, dose_unit)
+            if dose_result.status == "success":
+                st.success(dose_result.message)
+            else:
+                st.warning(dose_result.message)
+            with st.expander("Tool input and output"):
+                st.json({
+                    "tool": "dose_unit_checker",
+                    "input": {"value": dose_value, "unit": dose_unit},
+                    "output": {
+                        "status": dose_result.status,
+                        "value_mg": dose_result.normalized_value_mg,
+                    },
+                    "fallback": dose_result.message
+                    if dose_result.status == "fallback"
+                    else None,
+                })
 
     with st.container(border=True):
         st.subheader("Check a documented interaction")

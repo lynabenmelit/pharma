@@ -39,6 +39,7 @@ class ExecutionTrace:
     steps: list[str] = field(default_factory=list)
     retrieved_documents: list[SourceDocument] = field(default_factory=list)
     rule_answers: list[RuleAnswer] = field(default_factory=list)
+    tool_calls: list[dict[str, object]] = field(default_factory=list)
 
 
 def _source_urls() -> dict[str, str]:
@@ -502,6 +503,39 @@ def answer_question(
         raise ValueError("Question must not be empty.")
     if trace is not None:
         trace.steps.append("Question accepted for processing.")
+    dose_conversion = re.search(
+        r"(?i)\b(?:convert(?:ir)?|conversion|en)\b.*?"
+        r"(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|ug|µg)\b",
+        question,
+    )
+    if dose_conversion:
+        from src.tools.dose_checker import check_dose
+
+        raw_value, raw_unit = dose_conversion.groups()
+        tool_result = check_dose(
+            float(raw_value.replace(",", ".")),
+            raw_unit,
+        )
+        tool_output = {
+            "status": tool_result.status,
+            "input": f"{raw_value} {raw_unit}",
+            "output": tool_result.normalized_value_mg,
+            "message": tool_result.message,
+        }
+        if trace is not None:
+            trace.tool_calls.append({
+                "tool": "dose_unit_checker",
+                "input": tool_output["input"],
+                "output": tool_output["output"],
+                "status": tool_output["status"],
+            })
+            trace.steps.append("Dose unit conversion tool executed.")
+        if tool_result.status == "success":
+            return (
+                f"{tool_result.message}. "
+                "Cet outil effectue uniquement une conversion d'unités "
+                "et ne recommande aucune posologie."
+            )
     if _is_general_out_of_scope_request(question):
         if trace is not None:
             trace.steps.append("Request refused: outside the pharmaceutical scope.")
