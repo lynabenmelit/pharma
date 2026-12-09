@@ -345,6 +345,14 @@ class RAGPipelineTests(unittest.TestCase):
         load_brand_aliases.assert_called_once()
         self.assertEqual(answers, [rules.check_interaction.return_value])
 
+    def test_interaction_question_fuzzy_resolves_english_ibuprofen(self):
+        answers = rag_pipeline._infer_rule_answers(
+            "Peut-on associer ibuprofen et spironolactone ? "
+            "Quel est le niveau de l'interaction ?"
+        )
+        self.assertIsNotNone(answers)
+        self.assertNotEqual(answers[0].status, "unknown_medicine")
+
 
 class RAGMultiHopQuestionTests(unittest.TestCase):
     @classmethod
