@@ -14,6 +14,7 @@ from src.normalize.normalizer import MedicineResolver, normalize_name
 from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
 from src.search.bm25 import retrieve_bm25
 from src.search.semantic import retrieve_semantic
+from src.source_policy import source_priority
 from src.verify.citations import CITATION_PATTERN, verify_citations
 
 
@@ -155,6 +156,16 @@ def build_context(documents: list[SourceDocument]) -> str:
         for document in documents
     )
     return context[:MAX_CONTEXT_CHARS]
+
+
+def _source_priority(document: SourceDocument) -> int:
+    return source_priority(f"{document.source} {document.title}")
+
+
+def _prioritize_documents(
+    documents: Sequence[SourceDocument],
+) -> list[SourceDocument]:
+    return sorted(documents, key=_source_priority)
 
 
 @lru_cache(maxsize=1)
@@ -512,13 +523,14 @@ def answer_question(
             mode=mode,
             bm25_weight=bm25_weight,
         )
+    answer_documents = _prioritize_documents(documents)
     rule_context = ""
     rule_documents: list[SourceDocument] = []
     if rule_answers:
         rule_context, rule_documents = _rule_evidence(rule_answers)
     all_documents = list(documents) + rule_documents
     if not documents and not any(answer.findings for answer in rule_answers or ()):
-        return "No source documents were retrieved. Please add trusted documents first."
+        return "Je ne trouve pas cette information dans les sources locales fournies."
     graph_guidance = ""
     system = (
         "Tu es un assistant pharmaceutique prudent. "
@@ -536,15 +548,26 @@ def answer_question(
         )
         system += " Les classifications déterministes du graphe font foi."
     prompt = f"""Réponds à la question uniquement à partir des sources locales ci-dessous.
-Si les sources ne contiennent pas l'information, dis-le clairement et n'invente pas.
+    Si les sources ne contiennent pas l'information, réponds : « Je ne trouve pas
+    cette information dans les sources locales fournies. » N'invente pas et ne
+    complète pas avec des connaissances externes.
 Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
+En cas de désaccord, applique cette priorité selon le sujet : la nomenclature
+nationale pour les noms enregistrés, formes et codes ATC ; les RCP de l'ANPP
+pour les informations propres à un produit et ses contre-indications ; l'ANSM
+pour la classification des interactions ; la BDPM pour ses données publiques ;
+puis DailyMed et DzairPharma. À pertinence égale, préfère la source de priorité
+la plus haute, puis la version officielle la plus récente lorsque sa date est
+indiquée. Ne confonds pas date de collecte et date de mise à jour. Si le
+désaccord reste non résolu ou si aucune source n'est clairement compétente,
+signale-le et cite les sources en désaccord au lieu de choisir silencieusement.
 {graph_guidance}
 
 Question : {question}
 
 Sources locales :
-{build_context(documents) or "(Aucun extrait textuel local supplémentaire.)"}
+{build_context(answer_documents) or "(Aucun extrait textuel local supplémentaire.)"}
 """
     answer = ask(
         prompt,
