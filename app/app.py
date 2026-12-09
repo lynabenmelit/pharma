@@ -9,6 +9,157 @@ def load_pipeline():
     return rag_pipeline
 
 
+def _apply_styles(st) -> None:
+    st.markdown(
+        """
+        <style>
+        :root {
+            --dc-ink: #e8f0ed;
+            --dc-muted: #a8b8b2;
+            --dc-green: #77d7b5;
+            --dc-green-dark: #5fc7a3;
+            --dc-paper: #0d1516;
+            --dc-surface: #152122;
+            --dc-input: #101b1c;
+            --dc-border: #2b3b3a;
+        }
+        [data-testid="stAppViewContainer"] {
+            background:
+                radial-gradient(ellipse at 12% 0%, #18312d 0, transparent 36rem),
+                var(--dc-paper);
+            color: var(--dc-ink);
+        }
+        [data-testid="stMain"],
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stText"],
+        label {
+            color: var(--dc-ink);
+        }
+        [data-testid="stHeader"] {
+            background: transparent;
+        }
+        .block-container {
+            max-width: 1080px;
+            padding-top: 2.5rem;
+            padding-bottom: 4rem;
+        }
+        h1, h2, h3 {
+            color: var(--dc-ink);
+            letter-spacing: -0.035em;
+        }
+        [data-testid="stCaptionContainer"] p {
+            color: var(--dc-muted);
+        }
+        [data-testid="stVerticalBlockBorderWrapper"] {
+            background: var(--dc-surface);
+            border-color: var(--dc-border);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
+        }
+        [data-testid="stTextInput"] input,
+        [data-testid="stTextArea"] textarea {
+            border: 1px solid var(--dc-border);
+            border-radius: 12px;
+            background-color: var(--dc-input);
+            color: var(--dc-ink);
+            caret-color: var(--dc-green);
+        }
+        [data-testid="stTextInput"] input::placeholder,
+        [data-testid="stTextArea"] textarea::placeholder {
+            color: #9aaba5;
+            opacity: 1;
+        }
+        [data-testid="stSelectbox"] [data-baseweb="select"] > div {
+            border-color: var(--dc-border);
+            border-radius: 12px;
+            background-color: var(--dc-input);
+            color: var(--dc-ink);
+        }
+        [data-testid="stTextInput"] input:focus,
+        [data-testid="stTextArea"] textarea:focus {
+            border-color: var(--dc-green);
+            box-shadow: 0 0 0 1px var(--dc-green);
+        }
+        .stButton > button,
+        [data-testid="stFormSubmitButton"] > button {
+            min-height: 2.8rem;
+            border: 1px solid var(--dc-green);
+            border-radius: 12px;
+            background: var(--dc-green);
+            color: #10211d;
+            font-weight: 650;
+            transition: background 120ms ease, border-color 120ms ease;
+        }
+        .stButton > button:hover,
+        [data-testid="stFormSubmitButton"] > button:hover {
+            border-color: var(--dc-green-dark);
+            background: var(--dc-green-dark);
+            color: #10211d;
+        }
+        [data-testid="stExpander"] {
+            border-color: var(--dc-border);
+            border-radius: 14px;
+            background: var(--dc-surface);
+        }
+        .dc-hero {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.1rem;
+            margin: 0 0 1.8rem;
+            padding: 1.6rem 1.8rem;
+            border: 1px solid var(--dc-border);
+            border-radius: 24px;
+            background: linear-gradient(120deg, #18302c, #111b1c 78%);
+        }
+        .dc-mark {
+            display: grid;
+            flex: 0 0 2.8rem;
+            width: 2.8rem;
+            height: 2.8rem;
+            place-items: center;
+            border-radius: 14px;
+            background: var(--dc-green);
+            color: #10211d;
+            font-size: 1.6rem;
+            font-weight: 500;
+        }
+        .dc-eyebrow {
+            margin: 0 0 0.35rem;
+            color: var(--dc-green);
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+        .dc-hero h1 {
+            margin: 0;
+            font-size: clamp(1.8rem, 4vw, 2.55rem);
+            line-height: 1.12;
+        }
+        .dc-hero p:last-child {
+            max-width: 42rem;
+            margin: 0.6rem 0 0;
+            color: var(--dc-muted);
+            line-height: 1.55;
+        }
+        @media (max-width: 640px) {
+            .block-container {
+                padding: 1.2rem 1rem 2.5rem;
+            }
+            .dc-hero {
+                gap: 0.8rem;
+                padding: 1.2rem;
+                border-radius: 18px;
+            }
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def _render_answer(st, question: str, mode: str) -> None:
     pipeline = load_pipeline()
     trace = pipeline.ExecutionTrace()
@@ -70,31 +221,63 @@ def main() -> None:
     """Render the DawaCheck interface."""
     import streamlit as st
 
-    st.set_page_config(page_title="DawaCheck", page_icon="💊")
-    st.title("DawaCheck")
-    st.caption("Evidence-grounded medicine information assistant")
+    st.set_page_config(
+        page_title="DawaCheck",
+        page_icon="💊",
+        layout="wide",
+    )
+    _apply_styles(st)
+    st.markdown(
+        """
+        <section class="dc-hero">
+            <div class="dc-mark" aria-hidden="true">+</div>
+            <div>
+                <p class="dc-eyebrow">DawaCheck · local medicine information</p>
+                <h1>Clear answers, grounded in sources.</h1>
+                <p>Explore medicine information with the evidence and reasoning
+                shown alongside each answer.</p>
+            </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
 
-    mode = st.selectbox(
-        "Retrieval mode",
-        options=["bm25", "semantic", "hybrid"],
-        index=0,
-    )
-    st.subheader("Check documented medicine interactions")
-    st.caption(
-        "Graph findings and retrieved passages are combined for the answer. "
-        "No matching interaction record does not mean the combination is safe."
-    )
-    with st.form("medicine_safety_lookup"):
-        first_column, second_column = st.columns(2)
-        with first_column:
-            first_medicine = st.text_input("First medicine")
-        with second_column:
-            second_medicine = st.text_input("Second medicine")
-        check_submitted = st.form_submit_button("Check available sources")
+    with st.container(border=True):
+        st.subheader("Check a documented interaction")
+        st.caption(
+            "Compare two medicines against local graph records and source texts. "
+            "No matching record does not mean the combination is safe."
+        )
+        with st.form("medicine_safety_lookup"):
+            first_column, second_column = st.columns(2)
+            with first_column:
+                first_medicine = st.text_input(
+                    "First medicine",
+                    placeholder="e.g. ibuprofen",
+                )
+            with second_column:
+                second_medicine = st.text_input(
+                    "Second medicine",
+                    placeholder="e.g. spironolactone",
+                )
+            mode_column, button_column = st.columns([1, 1])
+            with mode_column:
+                mode = st.selectbox(
+                    "Search method",
+                    options=["bm25", "semantic", "hybrid"],
+                    index=0,
+                    help="Choose how local text sources are searched.",
+                )
+            with button_column:
+                st.markdown("<div style='height: 1.8rem'></div>", unsafe_allow_html=True)
+                check_submitted = st.form_submit_button(
+                    "Check interaction",
+                    use_container_width=True,
+                )
 
     if check_submitted:
         if not first_medicine.strip() or not second_medicine.strip():
-            st.warning("Enter both medicine names to check an interaction.")
+            st.warning("Please enter both medicine names.")
         else:
             question = (
                 f"Peut-on associer {first_medicine} et {second_medicine} ? "
@@ -102,10 +285,19 @@ def main() -> None:
             )
             _render_answer(st, question, mode)
 
-    st.divider()
-    question = st.text_area("Ask a question about a medicine")
-    if st.button("Search") and question.strip():
-        _render_answer(st, question, mode)
+    with st.container(border=True):
+        st.subheader("Ask about a medicine")
+        st.caption(
+            "Search local medicine sources. For personal treatment decisions, "
+            "ask a pharmacist or doctor."
+        )
+        question = st.text_area(
+            "Your question",
+            placeholder="What does the leaflet say about ...?",
+            label_visibility="collapsed",
+        )
+        if st.button("Search local sources", use_container_width=True) and question.strip():
+            _render_answer(st, question, mode)
 
 
 if __name__ == "__main__":
