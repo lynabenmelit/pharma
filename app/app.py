@@ -286,17 +286,21 @@ def main() -> None:
             else:
                 st.warning(dose_result.message)
             with st.expander("Tool input and output"):
-                st.json({
-                    "tool": "dose_unit_checker",
-                    "input": {"value": dose_value, "unit": dose_unit},
-                    "output": {
-                        "status": dose_result.status,
-                        "value_mg": dose_result.normalized_value_mg,
-                    },
-                    "fallback": dose_result.message
-                    if dose_result.status == "fallback"
-                    else None,
-                })
+                input_column, output_column = st.columns(2)
+                with input_column:
+                    st.markdown("**Input**")
+                    st.caption(f"Value: {dose_value:g}")
+                    st.caption(f"Unit: {dose_unit}")
+                with output_column:
+                    st.markdown("**Output**")
+                    st.caption(f"Tool: dose unit checker")
+                    st.caption(f"Status: {dose_result.status}")
+                    if dose_result.normalized_value_mg is not None:
+                        st.caption(
+                            f"Value in mg: {dose_result.normalized_value_mg:g}"
+                        )
+                    if dose_result.status == "fallback":
+                        st.caption(f"Fallback: {dose_result.message}")
 
     with st.container(border=True):
         st.subheader("Check a documented interaction")
