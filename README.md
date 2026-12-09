@@ -35,12 +35,12 @@ The complete workflow is:
 The language model is used after local retrieval; it is not used as the
 primary search index and does not receive the expected evaluation answers.
 
-Generated answers are prompted to cite factual claims. The pipeline checks
-that citations refer to supplied documents or graph evidence, removes
-unsupported citations, and appends available sources when the model omits a
-citation. The execution trace flags answers that needed this fallback.
-Citation matching is a provenance check, not a semantic proof that a source
-supports every claim; review the cited passages.
+Generated answers must use source wording verbatim, one factual sentence per
+line, with a matching citation. The pipeline checks each sentence against a
+complete sentence in the cited excerpt, adds a citation only when an exact
+source match exists, and blocks unmatched claims. This is a conservative
+exact-text check, not a general semantic entailment system; paraphrases may be
+blocked and cited passages should still be reviewed.
 
 ## Repository layout
 
@@ -488,12 +488,15 @@ supports:
 The directory layout below `data/raw/` is reproduced below `data/text/`.
 Unsupported files are skipped by the extractor. Raw files are never modified.
 
-For each source, add or update a row in `data/provenance.csv`. The registry
-currently contains fields such as:
+For each source, add or update a row in `data/provenance.csv`. Record
+`published_on` as the verified publication/update date and `source_version` as
+the source's visible version label when available. Leave either field blank
+when it cannot be verified; `collected_on` is never a substitute. The registry
+contains fields such as:
 
 ```text
-doc_id, drug, source, url, collected_on, language,
-authority_level, raw_path, text_path, sha256, terms_checked, remarks
+doc_id, drug, source, url, collected_on, raw_path, text_path, sha256,
+terms_checked, remarks, published_on, source_version
 ```
 
 The URL is later used to display the official source link in the app.
@@ -605,9 +608,11 @@ details in `reports/provenance_reconciliation.json`.
   dates from source publication/update dates. It must not use outside knowledge;
   when no local source supports an answer, it returns an explicit not-found
   response.
-- When authority is equal, compare the verified source publication/update
-  date; `collected_on` is only the collection date, not a version date.
-  Conflicting values are not silently overwritten. Run
+- When authority is equal, prefer the latest verified `published_on` date.
+  `source_version` is retained as an auditable label; `collected_on` is only
+  the collection date, not a version date. Conflicting values are not silently
+  overwritten, and missing/ambiguous version metadata requires dated manual
+  review. The conflict report includes version-metadata coverage. Run
   `.\.venv\Scripts\python.exe -m src.reconcile.conflicts` to write
   `reports/source_conflict_resolution.json`.
 - To record manual decisions, run
@@ -867,6 +872,16 @@ Run an individual test module:
 .\.venv\Scripts\python.exe -m unittest tests\test_normalizer.py
 ```
 
+For an explicitly opted-in live Groq smoke test, run:
+
+```powershell
+.\.venv\Scripts\python.exe tests\run_week5_smoke.py --live --question-ids Q01 Q09 Q16
+```
+
+This sends the selected sample questions and retrieved local excerpts to the
+configured model provider. The script uses a temporary response cache and does
+not record API keys.
+
 The tests cover:
 
 - accent-removing tokenization and BM25 ranking;
@@ -879,14 +894,15 @@ The tests cover:
 - retrieval-mode validation, hybrid score fusion, and retriever dispatch;
 - provenance, accepted-document and rejected-row reconciliation;
 - citation extraction, retrieved-source validation, missing/unsupported
-  citation handling, and refusal grading;
+  citation handling, exact claim-to-evidence matching, and refusal grading;
 - graph interaction severity, two-hop and three-hop class traversal, unknown
   medicines, explicit not-found responses, and product-specific
   contraindications;
 - personal/out-of-scope request refusals and graph-evidence integration;
 - Week 5 end-to-end flows using sample questions Q01, Q09 and Q16, including
   graph trace, citation fallback/removal, no-source behavior, and dose-tool
-  logging (`tests/test_week5_integration.py`).
+  logging, plus the explicit opt-in gate for live requests
+  (`tests/test_week5_integration.py`).
 
 ## Useful maintenance commands
 

@@ -15,11 +15,7 @@ from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
 from src.search.bm25 import retrieve_bm25
 from src.search.semantic import retrieve_semantic
 from src.source_policy import source_priority
-from src.verify.citations import (
-    CITATION_PATTERN,
-    enforce_answer_citations,
-    verify_citations,
-)
+from src.verify.citations import enforce_answer_citations, verify_citations
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -421,24 +417,6 @@ def _strip_model_severity_claims(
     ).strip()
 
 
-def _remove_unverified_citations(
-    answer: str,
-    documents: Sequence[SourceDocument],
-) -> tuple[str, bool]:
-    allowed_titles = {document.title for document in documents}
-    removed = False
-
-    def keep_verified(match: re.Match[str]) -> str:
-        nonlocal removed
-        citation = (match.group(1) or match.group(2)).strip()
-        if citation in allowed_titles:
-            return match.group(0)
-        removed = True
-        return ""
-
-    return CITATION_PATTERN.sub(keep_verified, answer), removed
-
-
 def _is_general_out_of_scope_request(question: str) -> bool:
     normalized = question.casefold()
     out_of_scope_terms = (
@@ -668,9 +646,9 @@ def answer_question(
     complète pas avec des connaissances externes.
 Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
-Ajoute au moins une citation vérifiable à chaque réponse et cite les affirmations
-factuelles au plus près de leur source. N'attribue pas à une source une affirmation
-qu'elle ne soutient pas.
+Pour chaque affirmation factuelle, copie une phrase exacte des sources, sans
+paraphrase, et place sa citation à la fin de la phrase. Une phrase par ligne.
+Si aucune phrase exacte ne répond à la question, indique-le sans compléter.
 En cas de désaccord, applique cette priorité selon le sujet : la nomenclature
 nationale pour les noms enregistrés, formes et codes ATC ; les RCP de l'ANPP
 pour les informations propres à un produit et ses contre-indications ; l'ANSM
@@ -687,7 +665,7 @@ Question : {question}
 Sources locales :
 {build_context(answer_documents) or "(Aucun extrait textuel local supplémentaire.)"}
 """
-    answer = ask(
+    draft_answer = ask(
         prompt,
         system=system,
         run=run,
@@ -696,29 +674,30 @@ Sources locales :
     )
     if trace is not None:
         trace.steps.append("Generated a draft answer from the supplied local evidence.")
-    answer, removed_citations = _remove_unverified_citations(answer, all_documents)
+    if rule_answers:
+        draft_answer = _strip_model_severity_claims(draft_answer, rule_answers)
+
+    answer, citation_report = enforce_answer_citations(
+        draft_answer,
+        all_documents,
+    )
     if trace is not None:
         trace.steps.append(
             "Removed unsupported citations."
-            if removed_citations
+            if citation_report["unsupported_citations_removed"]
             else "Citation filtering found no unsupported citations."
         )
+        if citation_report["answer_blocked"]:
+            trace.steps.append(
+                "Blocked model claims that did not match a cited source verbatim."
+            )
+
     if rule_answers:
-        answer = _strip_model_severity_claims(answer, rule_answers)
         answer = (
             "Constats déterministes du graphe :\n"
             f"{_rule_summary(rule_answers, rule_documents)}"
             f"\n\nRéponse fondée sur les sources :\n{answer}"
         )
-    if removed_citations:
-        answer += (
-            "\n\nCertaines citations non présentes dans les sources fournies "
-            "ont été retirées."
-        )
-    answer, citation_report = enforce_answer_citations(answer, all_documents)
-    if removed_citations:
-        citation_report["unsupported_citations_removed"] = True
-        citation_report["ungrounded_flagged"] = True
     verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])
@@ -727,6 +706,8 @@ Sources locales :
         )
     if trace is not None:
         trace.citation_report.update(citation_report)
-        trace.steps.append("Verified citations against the provided evidence.")
+        trace.steps.append(
+            "Verified every emitted model claim against cited source text."
+        )
     return answer
 

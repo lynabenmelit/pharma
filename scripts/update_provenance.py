@@ -21,6 +21,8 @@ FIELDNAMES = [
     "sha256",
     "terms_checked",
     "remarks",
+    "published_on",
+    "source_version",
 ]
 
 
@@ -158,6 +160,8 @@ def main():
                 "source": str(extra.get("source") or "unknown"),
                 "url": str(extra.get("url") or "unknown"),
                 "collected_on": str(extra.get("collected_on") or "unknown"),
+                "published_on": str(extra.get("published_on") or ""),
+                "source_version": str(extra.get("source_version") or ""),
                 "raw_path": str(extra.get("raw_path") or ""),
                 "text_path": str(extra.get("text_path") or f"{doc_id}.txt"),
                 "sha256": "FILE_NOT_FOUND",

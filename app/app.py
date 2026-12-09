@@ -185,9 +185,13 @@ def _render_answer(st, question: str, mode: str) -> None:
         if trace.citation_report:
             st.markdown("**Citation verification**")
             if trace.citation_report["ungrounded_flagged"]:
+                st.error(
+                    "Unverified model claims were blocked. The remaining answer "
+                    "contains only deterministic graph findings or a safe fallback."
+                )
+            elif trace.citation_report["unsupported_citations_removed"]:
                 st.warning(
-                    "Review the answer: it lacked an explicit verified citation "
-                    "or contained an unsupported citation."
+                    "Unsupported citations were replaced with matching local sources."
                 )
             st.json(trace.citation_report)
 

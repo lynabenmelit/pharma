@@ -142,7 +142,7 @@ class RAGPipelineTests(unittest.TestCase):
     @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée.")
     def test_execution_trace_records_documents_and_citation_verification(self, ask):
         document = rag_pipeline.SourceDocument(
-            "retrieved.txt", "Texte récupéré.", "data/text/retrieved.txt"
+            "retrieved.txt", "Réponse fondée.", "data/text/retrieved.txt"
         )
         trace = rag_pipeline.ExecutionTrace()
 
@@ -161,7 +161,7 @@ class RAGPipelineTests(unittest.TestCase):
         )
         self.assertEqual(
             trace.steps[-1],
-            "Verified citations against the provided evidence.",
+            "Verified every emitted model claim against cited source text.",
         )
         self.assertIn("[retrieved.txt]", answer)
         self.assertEqual(
@@ -169,7 +169,7 @@ class RAGPipelineTests(unittest.TestCase):
             ["retrieved.txt"],
         )
         self.assertTrue(trace.citation_report["citation_appended"])
-        self.assertTrue(trace.citation_report["ungrounded_flagged"])
+        self.assertFalse(trace.citation_report["ungrounded_flagged"])
         ask.assert_called_once()
 
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
@@ -194,7 +194,7 @@ class RAGPipelineTests(unittest.TestCase):
             "Le passage est bien documenté [rules.txt]."
         ),
     )
-    def test_graph_rule_severity_and_citation_are_grounded_in_groq_context(self, ask):
+    def test_graph_rule_severity_comes_from_deterministic_graph_evidence(self, ask):
         documents = [
             rag_pipeline.SourceDocument("retrieved.txt", "Texte récupéré.", "retrieved.txt")
         ]
@@ -228,9 +228,9 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("Association contre-indiquée.", evidence)
         self.assertIn("**CI — Contre-indication** [rules.txt]", answer)
         self.assertNotIn("AD — Association déconseillée", answer)
-        self.assertIn("Le passage est bien documenté", answer)
+        self.assertIn("les affirmations du brouillon ne sont pas", answer)
         self.assertIn("[rules.txt]", answer)
-        self.assertNotIn("non présentes dans les sources", answer)
+        self.assertNotIn("Le passage est bien documenté", answer)
 
     @patch("src.search.rag_pipeline._infer_rule_answers")
     @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée sur le texte.")
@@ -298,14 +298,24 @@ class RAGPipelineTests(unittest.TestCase):
     )
     def test_removes_citations_not_in_retrieved_or_graph_sources(self, ask):
         documents = [
-            rag_pipeline.SourceDocument("retrieved.txt", "Texte.", "retrieved.txt")
+            rag_pipeline.SourceDocument(
+                "retrieved.txt",
+                "À vérifier, selon.",
+                "retrieved.txt",
+            )
         ]
+        trace = rag_pipeline.ExecutionTrace()
 
-        answer = rag_pipeline.answer_question("Question ordinaire", documents)
+        answer = rag_pipeline.answer_question(
+            "Question ordinaire",
+            documents,
+            trace=trace,
+        )
 
         self.assertNotIn("[missing.txt]", answer)
         self.assertIn("[retrieved.txt]", answer)
-        self.assertIn("ont été retirées", answer)
+        self.assertTrue(trace.citation_report["unsupported_citations_removed"])
+        self.assertFalse(trace.citation_report["answer_blocked"])
 
     @patch(
         "src.search.rag_pipeline._load_nomenclature_brand_aliases",
