@@ -492,7 +492,10 @@ For each source, add or update a row in `data/provenance.csv`. Record
 `published_on` as the verified publication/update date and `source_version` as
 the source's visible version label when available. Leave either field blank
 when it cannot be verified; `collected_on` is never a substitute. The registry
-contains fields such as:
+also records a SHA-256 hash of the extracted local text snapshot. This hash is
+verified against the current text file and identifies local content, but it
+does not establish the source's official publication date or version. The
+registry contains fields such as:
 
 ```text
 doc_id, drug, source, url, collected_on, raw_path, text_path, sha256,
@@ -611,8 +614,9 @@ details in `reports/provenance_reconciliation.json`.
 - When authority is equal, prefer the latest verified `published_on` date.
   `source_version` is retained as an auditable label; `collected_on` is only
   the collection date, not a version date. Conflicting values are not silently
-  overwritten, and missing/ambiguous version metadata requires dated manual
-  review. The conflict report includes version-metadata coverage. Run
+  overwritten, and missing/ambiguous official version metadata requires dated
+  manual review. The report separately counts verified local snapshot hashes,
+  which are never substituted for official version labels. Run
   `.\.venv\Scripts\python.exe -m src.reconcile.conflicts` to write
   `reports/source_conflict_resolution.json`.
 - To record manual decisions, run

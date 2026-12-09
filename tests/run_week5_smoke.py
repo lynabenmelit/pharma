@@ -51,6 +51,9 @@ def _load_questions(question_ids: list[str]) -> list[dict[str, str]]:
 
 
 def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
+    root = str(ROOT)
+    if root not in sys.path:
+        sys.path.insert(0, root)
     with tempfile.TemporaryDirectory(prefix="dawacheck-week5-smoke-") as directory:
         import src.llm as llm
 
