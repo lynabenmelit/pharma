@@ -7,8 +7,10 @@ import json
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
+import re
 import subprocess
 import argparse
+from collections.abc import Mapping
 
 from src.source_policy import source_priority
 
@@ -34,12 +36,125 @@ def _source_rank(row: dict[str, str]) -> int:
         return 99
 
 
-def _date_rank(row: dict[str, str]) -> int:
-    value = (row.get("collected_on") or "").strip()
+def _date_rank(row: Mapping[str, object]) -> int:
+    value = str(row.get("published_on") or "").strip()
+    if not value:
+        return -1
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        raise ValueError(
+            f"published_on must be YYYY-MM-DD or blank: {value!r}"
+        )
     try:
         return date.fromisoformat(value).toordinal()
-    except ValueError:
-        return -1
+    except ValueError as error:
+        raise ValueError(f"Invalid published_on date: {value!r}") from error
+
+
+def _read_version_index(path: Path) -> dict[str, list[dict[str, str]]]:
+    versions: dict[str, list[dict[str, str]]] = defaultdict(list)
+    if not path.is_file():
+        return versions
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        for row in csv.DictReader(handle):
+            published_on = (row.get("published_on") or "").strip()
+            _date_rank({"published_on": published_on})
+            metadata = {
+                "doc_id": (row.get("doc_id") or "").strip(),
+                "source": (row.get("source") or "").strip(),
+                "source_version": (row.get("source_version") or "").strip(),
+                "published_on": published_on,
+            }
+            for field in ("text_path", "raw_path"):
+                name = Path((row.get(field) or "").replace("\\", "/")).name
+                if name:
+                    versions[name.casefold()].append(metadata)
+    return versions
+
+
+def _version_for_source(
+    row: dict[str, str],
+    versions: dict[str, list[dict[str, str]]],
+) -> dict[str, object]:
+    source_file = (row.get("source_file") or "").strip()
+    explicit = {
+        "source_version": (row.get("source_version") or "").strip(),
+        "published_on": (row.get("published_on") or "").strip(),
+    }
+    if any(explicit.values()):
+        _date_rank({"published_on": explicit["published_on"]})
+        return {
+            **explicit,
+            "version_status": "versioned",
+            "version_candidates": [],
+        }
+
+    name = Path(source_file.replace("\\", "/")).name.casefold()
+    candidates = versions.get(name, [])
+    unique = {
+        (candidate["source_version"], candidate["published_on"])
+        for candidate in candidates
+    }
+    if len(unique) == 1:
+        source_version, published_on = next(iter(unique))
+        return {
+            "source_version": source_version,
+            "published_on": published_on,
+            "version_status": (
+                "versioned" if source_version or published_on else "unversioned"
+            ),
+            "version_candidates": [],
+        }
+    if len(unique) > 1:
+        return {
+            "source_version": "",
+            "published_on": "",
+            "version_status": "ambiguous",
+            "version_candidates": [
+                {
+                    "source_version": source_version,
+                    "published_on": published_on,
+                }
+                for source_version, published_on in sorted(unique)
+            ],
+        }
+    return {
+        "source_version": "",
+        "published_on": "",
+        "version_status": "unversioned",
+        "version_candidates": [],
+    }
+
+
+def _version_coverage(path: Path) -> dict[str, object]:
+    if not path.is_file():
+        return {
+            "total_sources": 0,
+            "sources_with_published_on": 0,
+            "sources_with_source_version": 0,
+            "unversioned_sources": 0,
+        }
+
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    for row in rows:
+        _date_rank({"published_on": (row.get("published_on") or "").strip()})
+    published_count = sum(
+        bool((row.get("published_on") or "").strip()) for row in rows
+    )
+    version_count = sum(
+        bool((row.get("source_version") or "").strip()) for row in rows
+    )
+    return {
+        "total_sources": len(rows),
+        "sources_with_published_on": published_count,
+        "sources_with_source_version": version_count,
+        "unversioned_sources": sum(
+            not (row.get("published_on") or "").strip()
+            and not (row.get("source_version") or "").strip()
+            for row in rows
+        ),
+    }
 
 
 def detect_provenance_conflicts(path: Path = PROVENANCE) -> list[dict]:
@@ -48,6 +163,7 @@ def detect_provenance_conflicts(path: Path = PROVENANCE) -> list[dict]:
 
     with path.open(encoding="utf-8-sig", newline="") as handle:
         for row in csv.DictReader(handle):
+            _date_rank({"published_on": (row.get("published_on") or "").strip()})
             text_path = (row.get("text_path") or "").strip()
             if text_path:
                 by_path[text_path.replace("\\", "/")].append(row)
@@ -70,20 +186,58 @@ def detect_provenance_conflicts(path: Path = PROVENANCE) -> list[dict]:
             for row in rows
             if (row.get("source") or "").strip()
         })
-        if len(dates) > 1 or len(hashes) > 1 or len(sources) > 1:
+        published_dates = sorted({
+            (row.get("published_on") or "").strip()
+            for row in rows
+            if (row.get("published_on") or "").strip()
+        })
+        versions = sorted({
+            (row.get("source_version") or "").strip()
+            for row in rows
+            if (row.get("source_version") or "").strip()
+        })
+        if (
+            len(dates) > 1
+            or len(hashes) > 1
+            or len(sources) > 1
+            or len(published_dates) > 1
+            or len(versions) > 1
+        ):
             conflicts.append({
                 "kind": "duplicate_source_path",
                 "text_path": text_path,
                 "sources": sources,
                 "collected_on": dates,
+                "published_on": published_dates,
+                "source_version": versions,
                 "sha256": hashes,
-                "resolution": "Verify the source snapshot; keep the latest dated, identical snapshot and remove or flag duplicate metadata.",
+                "evidence": [
+                    {
+                        "doc_id": row.get("doc_id", ""),
+                        "source": row.get("source", ""),
+                        "collected_on": row.get("collected_on", ""),
+                        "published_on": row.get("published_on", ""),
+                        "source_version": row.get("source_version", ""),
+                        "sha256": row.get("sha256", ""),
+                    }
+                    for row in rows
+                ],
+                "resolution": (
+                    "Compare verified publication/update dates and source-version "
+                    "labels. collected_on is collection time only; when verified "
+                    "version metadata is missing or ambiguous, retain the evidence "
+                    "and require dated manual review."
+                ),
             })
     return conflicts
 
 
-def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
+def detect_triple_conflicts(
+    path: Path = TRIPLES,
+    provenance: Path = PROVENANCE,
+) -> list[dict]:
     conflicts = []
+    versions = _read_version_index(provenance)
     by_fact: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
     by_interaction: dict[tuple[str, str], list[dict[str, str]]] = defaultdict(list)
 
@@ -106,7 +260,13 @@ def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
             continue
         ranked = sorted(
             rows,
-            key=lambda row: (_source_rank(row), -_date_rank(row)),
+            key=lambda row: (
+                _source_rank(row),
+                -_date_rank(_version_for_source(row, versions)),
+                str(_version_for_source(row, versions)["source_version"]).casefold(),
+                (row.get("source_file") or "").casefold(),
+                (row.get("object") or "").casefold(),
+            ),
         )
         conflicts.append({
             "kind": "single_value_contradiction",
@@ -119,10 +279,16 @@ def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
                     "source_file": row.get("source_file", ""),
                     "authority_level": row.get("authority_level", ""),
                     "collected_on": row.get("collected_on", ""),
+                    **_version_for_source(row, versions),
                 }
                 for row in ranked
             ],
-            "resolution": "Prefer the source most authoritative for the fact; compare verified publication/update dates, not collected_on. Require manual review when versions or scope are unclear.",
+            "resolution": (
+                "Prefer the source most authoritative for the fact, then the "
+                "latest verified published_on date within that authority. Never "
+                "rank by collected_on; require dated manual review when version "
+                "metadata or scope is unclear."
+            ),
         })
 
     for (subject, object_name), rows in sorted(by_interaction.items()):
@@ -135,7 +301,13 @@ def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
             continue
         ranked = sorted(
             rows,
-            key=lambda row: (_source_rank(row), -_date_rank(row)),
+            key=lambda row: (
+                _source_rank(row),
+                -_date_rank(_version_for_source(row, versions)),
+                str(_version_for_source(row, versions)["source_version"]).casefold(),
+                (row.get("source_file") or "").casefold(),
+                (row.get("relation") or "").casefold(),
+            ),
         )
         conflicts.append({
             "kind": "interaction_level_contradiction",
@@ -148,6 +320,7 @@ def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
                     "source_file": row.get("source_file", ""),
                     "authority_level": row.get("authority_level", ""),
                     "collected_on": row.get("collected_on", ""),
+                    **_version_for_source(row, versions),
                     "passage": row.get("passage", ""),
                 }
                 for row in ranked
@@ -166,28 +339,41 @@ def detect_triple_conflicts(path: Path = TRIPLES) -> list[dict]:
             by_evidence[fact].append(row)
 
     for (subject, relation, object_name), rows in sorted(by_evidence.items()):
-        source_passages = sorted({
-            (
+        evidence = []
+        seen_evidence: set[tuple[str, str, str, str]] = set()
+        for row in rows:
+            version = _version_for_source(row, versions)
+            item = (
                 (row.get("source_file") or "").strip(),
                 (row.get("passage") or "").strip(),
+                str(version["source_version"]),
+                str(version["published_on"]),
             )
-            for row in rows
-        })
-        if len(source_passages) <= 1:
+            if item in seen_evidence:
+                continue
+            seen_evidence.add(item)
+            evidence.append({
+                "source_file": item[0],
+                "passage": item[1],
+                "source_version": item[2],
+                "published_on": item[3],
+                "collected_on": row.get("collected_on", ""),
+                "version_status": version["version_status"],
+                "version_candidates": version["version_candidates"],
+            })
+        if len(evidence) <= 1:
             continue
         conflicts.append({
             "kind": "source_evidence_version_conflict",
             "subject": subject,
             "relation": relation,
             "object": object_name,
-            "evidence": [
-                {
-                    "source_file": source_file,
-                    "passage": passage,
-                }
-                for source_file, passage in source_passages
-            ],
-            "resolution": "Compare the exact source passages and replace the graph fact only after manual clinical review.",
+            "evidence": evidence,
+            "resolution": (
+                "Compare exact source passages and verified source-version "
+                "metadata. collected_on is not a version date; replace the graph "
+                "fact only after dated manual clinical review."
+            ),
         })
     return conflicts
 
@@ -287,10 +473,12 @@ def reconcile(
         ],
         "resolution_rules": [
             "Prefer a higher-ranked official source over a lower-ranked commercial or international source.",
-            "When authority is equal, compare the verified publication/update date; collected_on records collection time and is not a substitute. Require manual review if the source version is unclear.",
+            "When authority is equal, prefer the latest verified published_on date; source_version is an auditable label. collected_on records collection time only and never determines version precedence.",
+            "When verified version metadata is missing or ambiguous, do not infer a source version; require dated manual review.",
             "Never silently overwrite a conflicting value; retain evidence and add a dated manual-review record.",
             "Keep raw and text snapshots immutable; changes to cleaned data require a new commit.",
         ],
+        "version_metadata": _version_coverage(provenance),
         "provenance_conflicts": provenance_conflicts,
         "triple_conflicts": triple_conflicts,
         "counts": {
