@@ -8,6 +8,7 @@ from unittest.mock import patch
 from src.search import rag_pipeline
 from src.normalize.normalizer import MedicineRecord, MedicineResolver
 from src.reasoning.medicine_rules import Finding, MedicineRules, RuleAnswer
+from src.source_policy import source_priority
 
 
 RULE_TRIPLE_COLUMNS = [
@@ -38,6 +39,21 @@ def rule_triple(subject, relation, object_):
 
 
 class RAGPipelineTests(unittest.TestCase):
+    def test_source_priority_matches_documented_order(self):
+        sources = (
+            "nomenclature",
+            "ANPP",
+            "ANSM",
+            "BDPM",
+            "DailyMed",
+            "DzairPharma",
+        )
+
+        self.assertEqual(
+            [source_priority(source) for source in sources],
+            [1, 2, 3, 3, 4, 5],
+        )
+
     def test_retrieve_documents_rejects_unknown_mode(self):
         with self.assertRaisesRegex(ValueError, "mode must be"):
             rag_pipeline.retrieve_documents("question", mode="unknown")
@@ -110,6 +126,21 @@ class RAGPipelineTests(unittest.TestCase):
         retrieve_documents.assert_not_called()
         ask.assert_not_called()
 
+    @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
+    @patch("src.search.rag_pipeline.retrieve_documents", return_value=[])
+    @patch("src.search.rag_pipeline.ask")
+    def test_says_information_is_not_in_local_sources_when_none_are_retrieved(
+        self, ask, retrieve_documents, infer
+    ):
+        answer = rag_pipeline.answer_question("Question sans sources locales")
+
+        self.assertEqual(
+            answer,
+            "Je ne trouve pas cette information dans les sources locales fournies.",
+        )
+        ask.assert_not_called()
+        retrieve_documents.assert_called_once()
+
     @patch(
         "src.search.rag_pipeline.ask",
         return_value=(
@@ -172,6 +203,48 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertEqual(ask.call_args.kwargs["evidence_context"], "")
         self.assertNotIn("graphe", ask.call_args.args[0].lower())
         self.assertNotIn("graphe", ask.call_args.kwargs["system"].lower())
+
+    @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée.")
+    def test_orders_llm_context_by_source_priority_and_explains_conflict_policy(self, ask):
+        documents = [
+            rag_pipeline.SourceDocument(
+                "dailymed_label.txt", "Preuve DailyMed.", "data/text/dailyMed/label.txt"
+            ),
+            rag_pipeline.SourceDocument(
+                "anpp_rcp.txt", "Preuve ANPP.", "data/text/anpp/rcp.txt"
+            ),
+            rag_pipeline.SourceDocument(
+                "nomenclature.txt", "Preuve nomenclature.", "data/text/nomenclature/list.txt"
+            ),
+        ]
+
+        rag_pipeline.answer_question(
+            "Question sur un médicament",
+            documents,
+            rule_answers=(),
+        )
+
+        prompt = ask.call_args.args[0]
+        self.assertLess(prompt.index("nomenclature.txt"), prompt.index("anpp_rcp.txt"))
+        self.assertLess(prompt.index("anpp_rcp.txt"), prompt.index("dailymed_label.txt"))
+        self.assertIn("Ne confonds pas date de collecte", prompt)
+        self.assertIn("signale-le et cite les sources en désaccord", prompt)
+        self.assertIn(
+            "Je ne trouve pas cette information dans les sources locales fournies.",
+            " ".join(prompt.split()),
+        )
+
+    def test_unknown_sources_follow_known_priority_sources(self):
+        documents = [
+            rag_pipeline.SourceDocument("unknown.txt", "", "unknown.txt"),
+            rag_pipeline.SourceDocument(
+                "ansm.txt", "", "data/text/ansm/ansm.txt"
+            ),
+        ]
+
+        prioritized = rag_pipeline._prioritize_documents(documents)
+
+        self.assertEqual([document.title for document in prioritized], ["ansm.txt", "unknown.txt"])
 
     @patch(
         "src.search.rag_pipeline.ask",

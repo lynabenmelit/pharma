@@ -1,0 +1,30 @@
+{
+  "git": {
+    "branch": "main",
+    "commit": "634530e0d0b3e04e3c1c75c76710c903ffaa21a5",
+    "dirty": true,
+    "allowed_for_updates": true
+  },
+  "precedence": [
+    "1. Nomenclature/official national medicine list for names, ATC and registered forms",
+    "2. ANPP RCP product documents for product-specific contraindications and local updates",
+    "3. ANSM/BDPM regulatory and nomenclature references",
+    "4. DailyMed",
+    "5. DzairPharma",
+    "99. Unknown source: never authoritative by itself"
+  ],
+  "resolution_rules": [
+    "Prefer a higher-ranked official source over a lower-ranked commercial or international source.",
+    "When authority is equal, compare the verified publication/update date; collected_on records collection time and is not a substitute. Require manual review if the source version is unclear.",
+    "Never silently overwrite a conflicting value; retain evidence and add a dated manual-review record.",
+    "Keep raw and text snapshots immutable; changes to cleaned data require a new commit."
+  ],
+  "provenance_conflicts": [],
+  "triple_conflicts": [],
+  "counts": {
+    "provenance_conflicts": 0,
+    "triple_conflicts": 0,
+    "resolved": 0,
+    "pending_manual_review": 0
+  }
+}

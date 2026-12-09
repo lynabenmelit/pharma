@@ -586,6 +586,33 @@ correct collection date needs review. Run
 `.\.venv\Scripts\python.exe -m src.reconcile.provenance` to regenerate the
 details in `reports/provenance_reconciliation.json`.
 
+### Version and conflict management
+
+- Resolution precedence is implemented by `src/reconcile/conflicts.py`: the
+  national nomenclature is preferred for names, ATC codes, forms and strengths;
+  ANPP RCP documents are preferred for product-specific contraindications;
+  ANSM/BDPM regulatory sources follow, then DailyMed and DzairPharma.
+- The same priority order is applied to source context sent to the answer LLM.
+  Its prompt also directs it to use the source most authoritative for the claim,
+  disclose unresolved disagreements with citations, and distinguish collection
+  dates from source publication/update dates. It must not use outside knowledge;
+  when no local source supports an answer, it returns an explicit not-found
+  response.
+- When authority is equal, compare the verified source publication/update
+  date; `collected_on` is only the collection date, not a version date.
+  Conflicting values are not silently overwritten. Run
+  `.\.venv\Scripts\python.exe -m src.reconcile.conflicts` to write
+  `reports/source_conflict_resolution.json`.
+- To record manual decisions, run
+  `.\.venv\Scripts\python.exe -m src.reconcile.conflicts --init-reviews`.
+  Complete `reports/source_conflict_reviews.csv` with a reviewer, `YYYY-MM-DD`
+  date, decision, selected evidence, and rationale. Rerun the conflict report;
+  only complete dated reviews count as resolved.
+- Raw files under `data/raw/` and collected text under `data/text/` are
+  immutable inputs. Cleaned outputs and graph CSV files must be regenerated
+  through reviewed scripts and committed without force-pushing or rewriting
+  shared history.
+
 ### Source collection and terms
 
 - The source-by-source evidence gaps are tracked in [`docs/sources.md`](docs/sources.md).
