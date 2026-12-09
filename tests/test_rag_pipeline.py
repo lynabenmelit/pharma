@@ -163,6 +163,13 @@ class RAGPipelineTests(unittest.TestCase):
             trace.steps[-1],
             "Verified citations against the provided evidence.",
         )
+        self.assertIn("[retrieved.txt]", answer)
+        self.assertEqual(
+            trace.citation_report["verified"],
+            ["retrieved.txt"],
+        )
+        self.assertTrue(trace.citation_report["citation_appended"])
+        self.assertTrue(trace.citation_report["ungrounded_flagged"])
         ask.assert_called_once()
 
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])

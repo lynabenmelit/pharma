@@ -61,7 +61,7 @@ def enforce_answer_citations(
     unsupported = _unique_non_empty(check["unsupported"])
 
     citation_appended = False
-    ungrounded_flagged = False
+    ungrounded_flagged = bool(unsupported) or not cited
     cleaned = answer.strip()
 
     if unsupported and strict_ungrounded:
