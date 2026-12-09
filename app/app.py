@@ -182,6 +182,14 @@ def _render_answer(st, question: str, mode: str) -> None:
                 for index, step in enumerate(trace.steps, start=1)
             )
         )
+        if trace.citation_report:
+            st.markdown("**Citation verification**")
+            if trace.citation_report["ungrounded_flagged"]:
+                st.warning(
+                    "Review the answer: it lacked an explicit verified citation "
+                    "or contained an unsupported citation."
+                )
+            st.json(trace.citation_report)
 
         if trace.retrieved_documents:
             st.markdown("**Retrieved documents / chunks**")

@@ -32,6 +32,7 @@ class CitationGuardTests(unittest.TestCase):
         self.assertIn("[ansm_interactions.txt]", out)
         self.assertTrue(report["citation_appended"])
         self.assertEqual(report["verified"], ["ansm_interactions.txt"])
+        self.assertTrue(report["ungrounded_flagged"])
 
     def test_flags_ungrounded_answer_when_no_sources_exist(self):
         out, report = enforce_answer_citations(

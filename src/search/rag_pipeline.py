@@ -15,7 +15,11 @@ from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
 from src.search.bm25 import retrieve_bm25
 from src.search.semantic import retrieve_semantic
 from src.source_policy import source_priority
-from src.verify.citations import CITATION_PATTERN, verify_citations
+from src.verify.citations import (
+    CITATION_PATTERN,
+    enforce_answer_citations,
+    verify_citations,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +44,7 @@ class ExecutionTrace:
     retrieved_documents: list[SourceDocument] = field(default_factory=list)
     rule_answers: list[RuleAnswer] = field(default_factory=list)
     tool_calls: list[dict[str, object]] = field(default_factory=list)
+    citation_report: dict[str, object] = field(default_factory=dict)
 
 
 def _source_urls() -> dict[str, str]:
@@ -663,6 +668,9 @@ def answer_question(
     complète pas avec des connaissances externes.
 Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
+Ajoute au moins une citation vérifiable à chaque réponse et cite les affirmations
+factuelles au plus près de leur source. N'attribue pas à une source une affirmation
+qu'elle ne soutient pas.
 En cas de désaccord, applique cette priorité selon le sujet : la nomenclature
 nationale pour les noms enregistrés, formes et codes ATC ; les RCP de l'ANPP
 pour les informations propres à un produit et ses contre-indications ; l'ANSM
@@ -707,6 +715,10 @@ Sources locales :
             "\n\nCertaines citations non présentes dans les sources fournies "
             "ont été retirées."
         )
+    answer, citation_report = enforce_answer_citations(answer, all_documents)
+    if removed_citations:
+        citation_report["unsupported_citations_removed"] = True
+        citation_report["ungrounded_flagged"] = True
     verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])
@@ -714,6 +726,7 @@ Sources locales :
             f"Unverified citations remained after filtering: {names}"
         )
     if trace is not None:
+        trace.citation_report.update(citation_report)
         trace.steps.append("Verified citations against the provided evidence.")
     return answer
 

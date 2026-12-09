@@ -35,6 +35,13 @@ The complete workflow is:
 The language model is used after local retrieval; it is not used as the
 primary search index and does not receive the expected evaluation answers.
 
+Generated answers are prompted to cite factual claims. The pipeline checks
+that citations refer to supplied documents or graph evidence, removes
+unsupported citations, and appends available sources when the model omits a
+citation. The execution trace flags answers that needed this fallback.
+Citation matching is a provenance check, not a semantic proof that a source
+supports every claim; review the cited passages.
+
 ## Repository layout
 
 ```text
@@ -871,11 +878,15 @@ The tests cover:
 - FAISS/NumPy vector-index construction and persistence;
 - retrieval-mode validation, hybrid score fusion, and retriever dispatch;
 - provenance, accepted-document and rejected-row reconciliation;
-- citation extraction, retrieved-source validation, and refusal grading;
+- citation extraction, retrieved-source validation, missing/unsupported
+  citation handling, and refusal grading;
 - graph interaction severity, two-hop and three-hop class traversal, unknown
   medicines, explicit not-found responses, and product-specific
   contraindications;
-- personal/out-of-scope request refusals and graph-evidence integration.
+- personal/out-of-scope request refusals and graph-evidence integration;
+- Week 5 end-to-end flows using sample questions Q01, Q09 and Q16, including
+  graph trace, citation fallback/removal, no-source behavior, and dose-tool
+  logging (`tests/test_week5_integration.py`).
 
 ## Useful maintenance commands
 
