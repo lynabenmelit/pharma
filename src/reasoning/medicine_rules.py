@@ -46,6 +46,14 @@ def _slug(text: str) -> str:
 
 
 @dataclass(frozen=True)
+class GraphTriple:
+    subject: str
+    relation: str
+    object: str
+    source_file: str
+
+
+@dataclass(frozen=True)
 class Finding:
     kind: str  # "interaction" or "contraindication"
     level: str  # CI / AD / PE / APEC, empty for a contraindication
@@ -56,6 +64,7 @@ class Finding:
     passage: str
     authority_level: str
     path: tuple[str, ...] = ()
+    triples: tuple[GraphTriple, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,7 @@ class MedicineRules:
         self.drug_to_dci: dict[str, str] = {}
         self.interaction_rows: list[dict[str, str]] = []
         self.contraindication_rows: list[dict[str, str]] = []
+        self.graph_triples: list[GraphTriple] = []
         self.known_ids: set[str] = set()
         self._load_triples()
 
@@ -98,6 +108,12 @@ class MedicineRules:
                 subject = row["subject"].strip()
                 relation = row["relation"].strip()
                 obj = row["object"].strip()
+                self.graph_triples.append(GraphTriple(
+                    subject,
+                    relation,
+                    obj,
+                    row["source_file"].strip(),
+                ))
                 self.known_ids.update((subject, obj))
 
                 if relation == "brand_of":
@@ -244,6 +260,39 @@ class MedicineRules:
             paths.setdefault(class_id, paths[ingredient_id] + (class_id,))
         return paths
 
+    def _triples_for_path(
+        self,
+        path: tuple[str, ...],
+        interaction_row: dict[str, str],
+    ) -> tuple[GraphTriple, ...]:
+        relation = interaction_row["relation"].strip()
+        relation_index = path.index(relation)
+        path_segments = (path[:relation_index], path[relation_index + 1:])
+        triples: list[GraphTriple] = []
+        for segment in path_segments:
+            for first, second in zip(segment, segment[1:]):
+                triple = next(
+                    (
+                        candidate for candidate in self.graph_triples
+                        if (candidate.subject, candidate.object) in (
+                            (first, second),
+                            (second, first),
+                        )
+                        and not candidate.relation.startswith("interacts_with:")
+                    ),
+                    None,
+                )
+                if triple is not None and triple not in triples:
+                    triples.append(triple)
+        interaction_triple = next(
+            triple for triple in self.graph_triples
+            if triple.subject == interaction_row["subject"].strip()
+            and triple.relation == relation
+            and triple.object == interaction_row["object"].strip()
+        )
+        triples.insert(len(path_segments[0]) - 1, interaction_triple)
+        return tuple(triples)
+
     def check_interaction(self, name_a: str, name_b: str) -> RuleAnswer:
         """Direct or class-level interaction, highest severity first.
         A missing path is 'not found in our sources', never 'safe'."""
@@ -285,7 +334,7 @@ class MedicineRules:
                             s.startswith("therapeutic_class_") or o.startswith(
                                 "therapeutic_class_"),
                             row["source_file"], row["passage"], row["authority_level"],
-                            path))
+                            path, self._triples_for_path(path, row)))
         if not findings:
             return RuleAnswer("not_found_in_sources", NOT_FOUND)
         findings.sort(key=lambda f: -SEVERITY.get(f.level, 0))
@@ -301,7 +350,13 @@ class MedicineRules:
         key = f"medicament_{_slug(product_name)}"
         findings = tuple(
             Finding("contraindication", "", r["subject"].strip(), r["object"].strip(),
-                    False, r["source_file"], r["passage"], r["authority_level"])
+                    False, r["source_file"], r["passage"], r["authority_level"],
+                    triples=(GraphTriple(
+                        r["subject"].strip(),
+                        "contraindicated_in",
+                        r["object"].strip(),
+                        r["source_file"].strip(),
+                    ),))
             for r in self.contraindication_rows
             if r["subject"].strip() == key or r["subject"].strip().startswith(key + "_")
         )

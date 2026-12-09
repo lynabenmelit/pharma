@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -30,6 +30,15 @@ class SourceDocument:
     content: str
     source: str
     official_url: str = ""
+
+
+@dataclass
+class ExecutionTrace:
+    """Inspectable record of the steps and evidence used for one answer."""
+
+    steps: list[str] = field(default_factory=list)
+    retrieved_documents: list[SourceDocument] = field(default_factory=list)
+    rule_answers: list[RuleAnswer] = field(default_factory=list)
 
 
 def _source_urls() -> dict[str, str]:
@@ -486,11 +495,16 @@ def answer_question(
     mode: str = "bm25",
     bm25_weight: float = 0.5,
     rule_answers: Sequence[RuleAnswer] | None = None,
+    trace: ExecutionTrace | None = None,
 ) -> str:
     """Answer from retrieved excerpts and, for safety questions, graph rules."""
     if not question.strip():
         raise ValueError("Question must not be empty.")
+    if trace is not None:
+        trace.steps.append("Question accepted for processing.")
     if _is_general_out_of_scope_request(question):
+        if trace is not None:
+            trace.steps.append("Request refused: outside the pharmaceutical scope.")
         if any("\u0600" <= character <= "\u06ff" for character in question):
             return (
                 "لا أستطيع الإجابة على سؤال خارج نطاق المعلومات الدوائية المحلية."
@@ -500,6 +514,10 @@ def answer_question(
             "domaine des informations pharmaceutiques locales."
         )
     if _must_refuse_personal_request(question):
+        if trace is not None:
+            trace.steps.append(
+                "Request refused: personal medication advice is not provided."
+            )
         if any("\u0600" <= character <= "\u06ff" for character in question):
             return (
                 "لا أستطيع التوصية بدواء أو تأكيد ملاءمته لشخص لديه أعراض أو "
@@ -513,9 +531,23 @@ def answer_question(
         )
     if rule_answers is None:
         rule_answers = _infer_rule_answers(question)
+        if trace is not None:
+            trace.steps.append(
+                "Graph rules evaluated for the question."
+                if rule_answers is not None
+                else "No graph rule matched this question type."
+            )
+    elif trace is not None:
+        trace.steps.append("Using graph rule results supplied by the caller.")
+    if trace is not None and rule_answers:
+        trace.rule_answers.extend(rule_answers)
     if rule_answers and any(
         answer.status == "unknown_medicine" for answer in rule_answers
     ):
+        if trace is not None:
+            trace.steps.append(
+                "Answer returned without retrieval: a medicine could not be resolved."
+            )
         return "\n".join(answer.message for answer in rule_answers)
     if documents is None:
         documents = retrieve_documents(
@@ -523,13 +555,39 @@ def answer_question(
             mode=mode,
             bm25_weight=bm25_weight,
         )
+        if trace is not None:
+            trace.steps.append(
+                f"Retrieved {len(documents)} document(s) using {mode} search."
+            )
+    elif trace is not None:
+        trace.steps.append(
+            f"Using {len(documents)} document(s) supplied by the caller."
+        )
+    if trace is not None:
+        trace.retrieved_documents.extend(documents)
     answer_documents = _prioritize_documents(documents)
+    if trace is not None and documents:
+        trace.steps.append(
+            "Prioritized source context: "
+            + ", ".join(document.title for document in answer_documents)
+            + "."
+        )
     rule_context = ""
     rule_documents: list[SourceDocument] = []
     if rule_answers:
         rule_context, rule_documents = _rule_evidence(rule_answers)
+        if trace is not None:
+            trace.steps.append(
+                "Prepared graph evidence: "
+                + ", ".join(answer.status for answer in rule_answers)
+                + "."
+            )
     all_documents = list(documents) + rule_documents
     if not documents and not any(answer.findings for answer in rule_answers or ()):
+        if trace is not None:
+            trace.steps.append(
+                "Answer returned: no local documents or graph findings were available."
+            )
         return "Je ne trouve pas cette information dans les sources locales fournies."
     graph_guidance = ""
     system = (
@@ -576,7 +634,15 @@ Sources locales :
         temperature=temperature,
         evidence_context=rule_context,
     )
+    if trace is not None:
+        trace.steps.append("Generated a draft answer from the supplied local evidence.")
     answer, removed_citations = _remove_unverified_citations(answer, all_documents)
+    if trace is not None:
+        trace.steps.append(
+            "Removed unsupported citations."
+            if removed_citations
+            else "Citation filtering found no unsupported citations."
+        )
     if rule_answers:
         answer = _strip_model_severity_claims(answer, rule_answers)
         answer = (
@@ -595,5 +661,7 @@ Sources locales :
         raise RuntimeError(
             f"Unverified citations remained after filtering: {names}"
         )
+    if trace is not None:
+        trace.steps.append("Verified citations against the provided evidence.")
     return answer
 
