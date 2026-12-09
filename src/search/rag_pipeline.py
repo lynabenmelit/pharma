@@ -286,6 +286,24 @@ def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
             if result.status == "matched" and result.drug_id not in seen_drugs:
                 resolved.append((result.dci or mention, result.drug_id))
                 seen_drugs.add(result.drug_id)
+        if len(resolved) < 2:
+            normalized_question = normalize_name(question)
+            for token in re.findall(r"[a-z0-9]+", normalized_question):
+                if len(token) < 6:
+                    continue
+                match = rules.resolver.resolve(token)
+                if match.status != "matched" or match.record is None:
+                    continue
+                result = rules.resolve_brand_to_drug(token)
+                if (
+                    result.status == "matched"
+                    and result.drug_id
+                    and result.drug_id not in seen_drugs
+                ):
+                    resolved.append((result.dci or match.record.dci, result.drug_id))
+                    seen_drugs.add(result.drug_id)
+                if len(resolved) == 2:
+                    break
         if len(resolved) != 2:
             return [RuleAnswer(
                 "unknown_medicine",
