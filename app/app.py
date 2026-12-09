@@ -11,8 +11,51 @@ def load_pipeline():
 
 def _render_answer(st, question: str, mode: str) -> None:
     pipeline = load_pipeline()
-    documents = pipeline.retrieve_documents(question, mode=mode)
-    st.info(pipeline.answer_question(question, documents=documents, mode=mode))
+    trace = pipeline.ExecutionTrace()
+    answer = pipeline.answer_question(question, mode=mode, trace=trace)
+    st.info(answer)
+    with st.expander("Execution trace"):
+        st.markdown("**Pipeline steps**")
+        st.markdown(
+            "\n".join(
+                f"{index}. {step}"
+                for index, step in enumerate(trace.steps, start=1)
+            )
+        )
+
+        if trace.retrieved_documents:
+            st.markdown("**Retrieved documents / chunks**")
+            for document in trace.retrieved_documents:
+                st.markdown(f"**{document.title}**")
+                st.caption(document.source)
+                st.text(document.content)
+
+        if trace.rule_answers:
+            st.markdown("**Graph rules and traversed triples**")
+            for result in trace.rule_answers:
+                st.markdown(f"**{result.status}** — {result.message}")
+                if not result.findings:
+                    if result.status == "not_found_in_sources":
+                        st.caption(
+                            "No matching graph relation/path was found. "
+                            "This does not prove there is no risk."
+                        )
+                    elif result.status == "unknown_medicine":
+                        st.caption(
+                            "Graph traversal was not completed because the "
+                            "medicine could not be resolved."
+                        )
+                for finding in result.findings:
+                    if finding.path:
+                        st.caption("Path: " + " → ".join(finding.path))
+                    for triple in finding.triples:
+                        st.code(
+                            f"({triple.subject}, {triple.relation}, "
+                            f"{triple.object}) — {triple.source_file}"
+                        )
+                    st.caption(f"Evidence: {finding.passage}")
+
+    documents = trace.retrieved_documents
     if documents:
         st.subheader("Sources utilisées")
         displayed_urls = set()

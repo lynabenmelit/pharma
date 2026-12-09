@@ -126,6 +126,45 @@ class RAGPipelineTests(unittest.TestCase):
         retrieve_documents.assert_not_called()
         ask.assert_not_called()
 
+    def test_execution_trace_records_refusal_without_retrieval(self):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Peux-tu me donner une recette de couscous ?",
+            trace=trace,
+        )
+
+        self.assertIn("hors du domaine", answer)
+        self.assertEqual(len(trace.steps), 2)
+        self.assertIn("Request refused", trace.steps[-1])
+        self.assertEqual(trace.retrieved_documents, [])
+
+    @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée.")
+    def test_execution_trace_records_documents_and_citation_verification(self, ask):
+        document = rag_pipeline.SourceDocument(
+            "retrieved.txt", "Texte récupéré.", "data/text/retrieved.txt"
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Question ordinaire",
+            documents=[document],
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertIn("Réponse fondée.", answer)
+        self.assertEqual(trace.retrieved_documents, [document])
+        self.assertIn(
+            "Using 1 document(s) supplied by the caller.",
+            trace.steps,
+        )
+        self.assertEqual(
+            trace.steps[-1],
+            "Verified citations against the provided evidence.",
+        )
+        ask.assert_called_once()
+
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
     @patch("src.search.rag_pipeline.retrieve_documents", return_value=[])
     @patch("src.search.rag_pipeline.ask")
@@ -390,6 +429,24 @@ class RAGMultiHopQuestionTests(unittest.TestCase):
                 "active_ingredient_spironolactone",
             ),
         )
+        self.assertEqual(
+            [
+                (triple.subject, triple.relation, triple.object)
+                for triple in answer.findings[0].triples
+            ],
+            [
+                (
+                    "active_ingredient_ibuprofene",
+                    "belongs_to",
+                    "therapeutic_class_ains",
+                ),
+                (
+                    "therapeutic_class_ains",
+                    "interacts_with:AD",
+                    "active_ingredient_spironolactone",
+                ),
+            ],
+        )
 
     def test_brand_question_resolves_before_following_class_chain(self):
         answers = self.infer(
@@ -410,6 +467,12 @@ class RAGMultiHopQuestionTests(unittest.TestCase):
                 "interacts_with:AD",
                 "active_ingredient_spironolactone",
             ),
+        )
+        self.assertEqual(
+            [
+                triple.relation for triple in answer.findings[0].triples
+            ],
+            ["belongs_to", "interacts_with:AD"],
         )
 
     def test_question_without_supported_chain_does_not_invent_interaction(self):
