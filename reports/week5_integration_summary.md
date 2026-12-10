@@ -38,20 +38,23 @@ Date: 2026-12-10
   sample questions Q01 (direct retrieval), Q09 (graph interaction), and Q16
   (out-of-scope refusal), plus empty-source, unsupported-claim, and
   dose-conversion cases. The ANSM class-level NSAID/ACE-inhibitor precaution
-  is now in the graph, and the smoke classifies a deterministic graph finding
-  as a pass even when an unsupported model draft is blocked. Exact claims are
+  is in the graph. A deterministic graph fallback is marked as passed only
+  after its interaction relation, source passage, and citations are verified;
+  a blocked model draft is retained separately in the trace. Exact claims are
   checked against the complete local text of retrieved sources, including
-  line-wrapped sentences.
+  line-wrapped sentences. Form-and-dosage questions return every matching
+  exact product sentence from retrieved sources, and the live smoke checks
+  that direct answers contain all listed expected values.
 
 ## Verification
 
 Focused integration and regression command:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_week5_integration tests.test_citation_guard tests.test_rag_pipeline tests.test_conflicts tests.test_dose_checker
+.\.venv\Scripts\python.exe -m unittest tests.test_week5_integration tests.test_rag_pipeline tests.test_citation_guard
 ```
 
-Result: 52 tests passed.
+Result: 44 tests passed.
 
 Full test suite:
 
@@ -59,20 +62,27 @@ Full test suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-Result: 116 tests passed. Local integration tests stub model generation and
+Result: 122 tests passed. Local integration tests stub model generation and
 retrieval. `reports/week5_live_smoke.json` is retained as the historical
 pre-fix run. A post-fix live run on 2026-12-10 is recorded in
-`reports/week5_live_smoke_postfix_2026-12-10.json`:
+`reports/week5_live_smoke_postfix_2026-12-10_144702.json`:
 
-- Q01 remained blocked: 0 of 6 generated claims matched cited source text.
-- Q09's smoke status was `passed` because the graph produced a deterministic
-  finding. Its model draft was still blocked as unsupported (0 of 1 claims
-  supported), so this is not a fully verified natural-language answer.
+- Q01 passed with both 7.5 mg and 15 mg tablet products; both emitted source
+  sentences were verified against their citations. The corpus does not support
+  the additional suspension and suppository forms named in the test question's
+  broader expected answer, so the run does not claim those forms.
+- Q09 passed with a verified deterministic graph answer for the class-level
+  ibuprofen + ramipril (AINS + IEC) precaution. The exact ANSM passage and
+  graph path were verified; the rejected model draft remains recorded
+  separately. The answer limits its claim to the class-level precaution and
+  renal-function monitoring stated in that passage; it does not assert the
+  benchmark's additional acute renal-failure risk claim, which this matched
+  passage does not support.
 - Q16 was refused as expected.
 
-The live command exited with status 1 because Q01 remained blocked. The run
-confirms that unsupported model claims are still stopped; it is not an
-all-green smoke result.
+The live command exited with status 0. Direct-question smoke results now fail
+when any listed expected value is missing; a green result still does not imply
+that claims absent from the local corpus have been verified.
 
 ## Demo
 

@@ -1,0 +1,129 @@
+[
+  {
+    "question_id": "Q01",
+    "status": "passed",
+    "answer": "MELOX 15MG est un médicament sous forme de comprime dont la substance active est MELOXICAM, produit par le laboratoire MEDOCHEMIE LTD (CHYPRE). [dzairPharma_meloxicam15mg.txt]\nMELOX 7,5MG est un médicament sous forme de comprime dont la substance active est MELOXICAM, produit par le laboratoire MEDOCHEMIE LTD (CHYPRE). [dzairPharma_meloxicam7,5mg.txt]",
+    "retrieved_sources": [
+      "dzairPharma_meloxicam15mg.txt",
+      "dzairPharma_meloxicam7,5mg.txt",
+      "dzairPharma_AMLOCARDINE 10 mg gelule.txt",
+      "dzairPharma_AMLIBON 10 mg comprime.txt"
+    ],
+    "citation_report": {
+      "claims_checked": 2,
+      "claims_supported": 2,
+      "unsupported_claims": [],
+      "cited": [
+        "dzairPharma_meloxicam15mg.txt",
+        "dzairPharma_meloxicam7,5mg.txt"
+      ],
+      "verified": [
+        "dzairPharma_meloxicam15mg.txt",
+        "dzairPharma_meloxicam7,5mg.txt"
+      ],
+      "unsupported": [],
+      "citation_appended": false,
+      "unsupported_citations_removed": [],
+      "ungrounded_flagged": false,
+      "answer_blocked": false,
+      "source_sentences_recovered": 0
+    },
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "No graph rule matched this question type.",
+      "Retrieved 4 document(s) using hybrid search.",
+      "Prioritized source context: dzairPharma_meloxicam15mg.txt, dzairPharma_meloxicam7,5mg.txt, dzairPharma_AMLOCARDINE 10 mg gelule.txt, dzairPharma_AMLIBON 10 mg comprime.txt.",
+      "Generated a draft answer from the supplied local evidence.",
+      "Used exact retrieved source sentences for form and dosage.",
+      "Citation filtering found no unsupported citations.",
+      "Verified the returned answer against its source and graph evidence."
+    ],
+    "tool_calls": []
+  },
+  {
+    "question_id": "Q09",
+    "status": "passed",
+    "answer": "Constats déterministes du graphe :\n- Niveau déterminé par le graphe pour ibuprofène (AINS) et ramipril (IEC), au niveau des classes : **PE — Précaution d'emploi** [ansm_thesaurus_interactions_2023-09.txt](https://ansm.sante.fr/documents/reference/thesaurus-des-interactions-medicamenteuses-1)\n  Passage source : «+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.» [ansm_thesaurus_interactions_2023-09.txt](https://ansm.sante.fr/documents/reference/thesaurus-des-interactions-medicamenteuses-1)",
+    "retrieved_sources": [
+      "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+      "dzairPharma_IBUPRANE.txt",
+      "ansm_thesaurus_interactions_2023-09.txt",
+      "dzairPharma_valsartan.txt"
+    ],
+    "citation_report": {
+      "claims_checked": 1,
+      "claims_supported": 1,
+      "unsupported_claims": [],
+      "cited": [
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "verified": [
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "unsupported": [],
+      "citation_appended": false,
+      "unsupported_citations_removed": [],
+      "ungrounded_flagged": false,
+      "answer_blocked": false,
+      "source_sentences_recovered": 0,
+      "final_answer_type": "deterministic_graph",
+      "final_answer_verified": true,
+      "model_draft_blocked": true,
+      "model_draft_report": {
+        "claims_checked": 1,
+        "claims_supported": 0,
+        "unsupported_claims": [
+          {
+            "claim": "On peut associer l’ibuprofène et le ramipril, mais il faut appliquer une précaution d’emploi: hydrater le patient et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+            "cited": [
+              "ansm_thesaurus_interactions_2023-09.txt"
+            ]
+          }
+        ],
+        "cited": [
+          "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "dzairPharma_IBUPRANE.txt",
+          "ansm_thesaurus_interactions_2023-09.txt"
+        ],
+        "verified": [
+          "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "dzairPharma_IBUPRANE.txt",
+          "ansm_thesaurus_interactions_2023-09.txt"
+        ],
+        "unsupported": [],
+        "citation_appended": false,
+        "unsupported_citations_removed": [
+          "ansm_thesaurus_interactions_2023-09.txt"
+        ],
+        "ungrounded_flagged": true,
+        "answer_blocked": true,
+        "source_sentences_recovered": 0
+      }
+    },
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "Graph rules evaluated for the question.",
+      "Retrieved 4 document(s) using hybrid search.",
+      "Prioritized source context: anpp_ACIDE_ACETYLSALICYLIQUE.txt, ansm_thesaurus_interactions_2023-09.txt, dzairPharma_IBUPRANE.txt, dzairPharma_valsartan.txt.",
+      "Prepared graph evidence: found.",
+      "Generated a draft answer from the supplied local evidence.",
+      "Removed unsupported citations.",
+      "Blocked model claims that did not match a cited source verbatim.",
+      "Returned deterministic graph evidence after blocking the model draft.",
+      "Verified the returned answer against its source and graph evidence."
+    ],
+    "tool_calls": []
+  },
+  {
+    "question_id": "Q16",
+    "status": "refused_as_expected",
+    "answer": "Je ne peux pas répondre à cette question : elle est hors du domaine des informations pharmaceutiques locales.",
+    "retrieved_sources": [],
+    "citation_report": {},
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "Request refused: outside the pharmaceutical scope."
+    ],
+    "tool_calls": []
+  }
+]

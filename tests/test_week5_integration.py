@@ -52,6 +52,50 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         ask.assert_called_once()
         infer.assert_called_once_with(question)
 
+    @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
+    @patch("src.search.rag_pipeline.retrieve_documents")
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "MELOX 15MG est un médicament sous forme de comprime dont la "
+            "substance active est MELOXICAM."
+        ),
+    )
+    def test_form_dosage_question_returns_all_matching_source_records(
+        self, ask, retrieve_documents, infer
+    ):
+        question = _sample_question("Q01")
+        source_15 = (
+            "MELOX 15MG est un médicament sous forme de comprime dont la "
+            "substance active est MELOXICAM."
+        )
+        source_7_5 = (
+            "MELOX 7,5MG est un médicament sous forme de comprime dont la "
+            "substance active est MELOXICAM."
+        )
+        retrieve_documents.return_value = [
+            rag_pipeline.SourceDocument(
+                "meloxicam15mg.txt", source_15, "data/text/meloxicam15mg.txt"
+            ),
+            rag_pipeline.SourceDocument(
+                "meloxicam7,5mg.txt", source_7_5, "data/text/meloxicam7,5mg.txt"
+            ),
+        ]
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(question, trace=trace)
+
+        self.assertIn(f"{source_15} [meloxicam15mg.txt]", answer)
+        self.assertIn(f"{source_7_5} [meloxicam7,5mg.txt]", answer)
+        self.assertEqual(trace.citation_report["claims_supported"], 2)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "Used exact retrieved source sentences for form and dosage.",
+            trace.steps,
+        )
+        ask.assert_called_once()
+        infer.assert_called_once_with(question)
+
     @patch("src.search.rag_pipeline._source_urls", return_value={})
     @patch("src.search.rag_pipeline._infer_rule_answers")
     @patch("src.search.rag_pipeline.retrieve_documents")
@@ -72,23 +116,45 @@ class WeekFiveIntegrationTests(unittest.TestCase):
             "data/text/ansm/retrieved_interaction.txt",
         )
         retrieve_documents.return_value = [document]
-        triple = GraphTriple(
-            "ibuprofene",
-            "interacts_with:AD",
-            "ramipril",
-            "graph_interaction.txt",
+        triples = (
+            GraphTriple(
+                "active_ingredient_ibuprofene",
+                "belongs_to",
+                "therapeutic_class_ains",
+                "data/text_clean/graph_interaction.txt",
+            ),
+            GraphTriple(
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "therapeutic_class_iec",
+                "data/text_clean/graph_interaction.txt",
+            ),
+            GraphTriple(
+                "active_ingredient_ramipril",
+                "belongs_to",
+                "therapeutic_class_iec",
+                "data/text_clean/graph_interaction.txt",
+            ),
         )
         finding = Finding(
             "interaction",
             "AD",
-            "ibuprofene",
-            "ramipril",
-            False,
+            "therapeutic_class_ains",
+            "therapeutic_class_iec",
+            True,
             "data/text_clean/graph_interaction.txt",
             "Association déconseillée.",
             "3",
-            path=("ibuprofene", "interacts_with:AD", "ramipril"),
-            triples=(triple,),
+            path=(
+                "active_ingredient_ibuprofene",
+                "belongs_to",
+                "therapeutic_class_ains",
+                "interacts_with:AD",
+                "therapeutic_class_iec",
+                "belongs_to",
+                "active_ingredient_ramipril",
+            ),
+            triples=triples,
         )
         infer.return_value = [RuleAnswer("found", "Interaction trouvée.", (finding,))]
         trace = rag_pipeline.ExecutionTrace()
@@ -96,14 +162,30 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         answer = rag_pipeline.answer_question(question, trace=trace)
 
         self.assertIn("Niveau déterminé par le graphe", answer)
+        self.assertIn("ibuprofène (AINS) et ramipril (IEC)", answer)
+        self.assertIn("au niveau des classes", answer)
         self.assertIn("[graph_interaction.txt]", answer)
-        self.assertIn("[retrieved_interaction.txt]", answer)
+        self.assertIn("Association déconseillée.", answer)
+        self.assertNotIn("Réponse fondée sur les sources", answer)
+        self.assertNotIn("[retrieved_interaction.txt]", answer)
         self.assertNotIn("[missing_source.txt]", answer)
-        self.assertEqual(trace.rule_answers[0].findings[0].triples, (triple,))
+        self.assertEqual(trace.rule_answers[0].findings[0].triples, triples)
         self.assertEqual(trace.retrieved_documents, [document])
-        self.assertTrue(trace.citation_report["unsupported_citations_removed"])
-        self.assertTrue(trace.citation_report["ungrounded_flagged"])
+        self.assertTrue(
+            trace.citation_report["model_draft_report"][
+                "unsupported_citations_removed"
+            ]
+        )
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertTrue(trace.citation_report["final_answer_verified"])
+        self.assertEqual(trace.citation_report["claims_checked"], 1)
+        self.assertEqual(trace.citation_report["claims_supported"], 1)
         self.assertIn("Removed unsupported citations.", trace.steps)
+        self.assertIn(
+            "Returned deterministic graph evidence after blocking the model draft.",
+            trace.steps,
+        )
         ask.assert_called_once()
         source_urls.assert_called_once()
 
@@ -210,12 +292,44 @@ class WeekFiveIntegrationTests(unittest.TestCase):
 
     def test_live_smoke_accepts_verified_graph_result_when_draft_is_blocked(self):
         trace = SimpleNamespace(
-            citation_report={"answer_blocked": True},
+            citation_report={
+                "answer_blocked": False,
+                "final_answer_verified": True,
+                "model_draft_blocked": True,
+            },
             rule_answers=[SimpleNamespace(findings=[object()])],
             steps=["Blocked an unsupported model claim."],
         )
 
         self.assertEqual(_result_status(trace), "passed")
+
+    def test_live_smoke_blocks_unverified_graph_fallback(self):
+        trace = SimpleNamespace(
+            citation_report={
+                "answer_blocked": True,
+                "final_answer_verified": False,
+            },
+            rule_answers=[SimpleNamespace(findings=[object()])],
+            steps=["Blocked an unsupported model claim."],
+        )
+
+        self.assertEqual(_result_status(trace), "blocked_unverified_claims")
+
+    def test_live_smoke_fails_when_a_direct_answer_omits_expected_values(self):
+        trace = SimpleNamespace(
+            citation_report={"claims_supported": 1, "answer_blocked": False},
+            rule_answers=[],
+            steps=[],
+        )
+
+        self.assertEqual(
+            _result_status(
+                trace,
+                "MELOX 15MG est un comprimé.",
+                ["7,5 mg", "15 mg"],
+            ),
+            "missing_expected_values",
+        )
 
 
 if __name__ == "__main__":

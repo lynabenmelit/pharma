@@ -62,6 +62,34 @@ class RAGPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "bm25_weight"):
             rag_pipeline.retrieve_documents("question", mode="hybrid", bm25_weight=1.5)
 
+    @patch("src.search.rag_pipeline._source_urls", return_value={})
+    @patch("src.search.rag_pipeline._retrieve_candidates")
+    def test_retrieve_documents_keeps_three_passages_per_selected_source(
+        self, retrieve_candidates, source_urls
+    ):
+        retrieve_candidates.return_value = [
+            {"id": "a1", "text": "A first passage", "source": "a.txt"},
+            {"id": "a2", "text": "A second passage", "source": "a.txt"},
+            {"id": "b1", "text": "B first passage", "source": "b.txt"},
+            {"id": "a3", "text": "A third passage", "source": "a.txt"},
+            {"id": "b2", "text": "B second passage", "source": "b.txt"},
+            {"id": "a4", "text": "A fourth passage", "source": "a.txt"},
+            {"id": "c1", "text": "C first passage", "source": "c.txt"},
+        ]
+
+        documents = rag_pipeline.retrieve_documents("question", top_k=2)
+
+        self.assertEqual([document.title for document in documents], ["a.txt", "b.txt"])
+        self.assertEqual(
+            documents[0].content,
+            "A first passage\n\nA second passage\n\nA third passage",
+        )
+        self.assertEqual(
+            documents[1].content,
+            "B first passage\n\nB second passage",
+        )
+        source_urls.assert_called_once()
+
     @patch("src.search.rag_pipeline.retrieve_semantic")
     @patch("src.search.rag_pipeline.retrieve_bm25")
     def test_hybrid_fuses_normalized_bm25_and_cosine_scores(self, bm25, semantic):
@@ -161,7 +189,7 @@ class RAGPipelineTests(unittest.TestCase):
         )
         self.assertEqual(
             trace.steps[-1],
-            "Verified every emitted model claim against cited source text.",
+            "Verified the returned answer against its source and graph evidence.",
         )
         self.assertIn("[retrieved.txt]", answer)
         self.assertEqual(
@@ -228,7 +256,9 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("Association contre-indiquée.", evidence)
         self.assertIn("**CI — Contre-indication** [rules.txt]", answer)
         self.assertNotIn("AD — Association déconseillée", answer)
-        self.assertIn("les affirmations du brouillon ne sont pas", answer)
+        self.assertIn("Passage source : «Association contre-indiquée.»", answer)
+        self.assertNotIn("les affirmations du brouillon ne sont pas", answer)
+        self.assertNotIn("Réponse fondée sur les sources", answer)
         self.assertIn("[rules.txt]", answer)
         self.assertNotIn("Le passage est bien documenté", answer)
 

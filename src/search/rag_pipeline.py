@@ -20,6 +20,7 @@ from src.verify.citations import enforce_answer_citations, verify_citations
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_CONTEXT_CHARS = 12000
+MAX_CHUNKS_PER_SOURCE = 3
 
 
 @dataclass(frozen=True)
@@ -138,24 +139,32 @@ def retrieve_documents(
     """Retrieve the most relevant local text excerpts for a question."""
     source_urls = _source_urls()
     candidates = _retrieve_candidates(question, top_k, mode, bm25_weight)
-    selected: list[SourceDocument] = []
+    selected_candidates: list[dict[str, object]] = []
     selected_resources: set[str] = set()
     for candidate in candidates:
-        source = candidate["source"]
-        title = Path(source).name
-        document = SourceDocument(
-            title=title,
-            content=candidate["text"],
-            source=source,
-            official_url=source_urls.get(title, ""),
-        )
-        resource_key = document.title
+        resource_key = Path(str(candidate["source"])).name
         if resource_key in selected_resources:
             continue
         selected_resources.add(resource_key)
-        selected.append(document)
-        if len(selected) == top_k:
+        selected_candidates.append(candidate)
+        if len(selected_candidates) == top_k:
             break
+
+    selected: list[SourceDocument] = []
+    for candidate in selected_candidates:
+        source = str(candidate["source"])
+        title = Path(source).name
+        passages = [
+            str(other["text"])
+            for other in candidates
+            if Path(str(other["source"])).name == title
+        ][:MAX_CHUNKS_PER_SOURCE]
+        selected.append(SourceDocument(
+            title=title,
+            content="\n\n".join(passages),
+            source=source,
+            official_url=source_urls.get(title, ""),
+        ))
     return selected
 
 
@@ -177,6 +186,66 @@ def _prioritize_documents(
     documents: Sequence[SourceDocument],
 ) -> list[SourceDocument]:
     return sorted(documents, key=_source_priority)
+
+
+def _form_dosage_source_answer(
+    question: str,
+    documents: Sequence[SourceDocument],
+) -> str | None:
+    normalized_question = normalize_name(question)
+    question_terms = set(normalized_question.split())
+    if "forme" not in question_terms or "dosage" not in question_terms:
+        return None
+
+    ignored_terms = {
+        "quelle", "quelles", "quel", "quels", "forme", "formes", "dosage",
+        "est", "et", "de", "du", "des", "la", "le", "les", "pour",
+    }
+    medicine_terms = [
+        term
+        for term in re.findall(r"[a-z0-9]+", normalized_question)
+        if len(term) >= 4 and term not in ignored_terms
+    ]
+    if not medicine_terms:
+        return None
+
+    form_terms = (
+        "comprime",
+        "gelule",
+        "capsule",
+        "solution",
+        "suspension",
+        "suppositoire",
+        "sirop",
+        "injectable",
+    )
+    dosage_pattern = re.compile(
+        r"\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|ug|µg)\b",
+        re.IGNORECASE,
+    )
+    sentence_breaks = re.compile(r"(?<=[.!?])\s+|\n+(?=[A-ZÀ-ÖØ-Þ])")
+    answer_lines: list[str] = []
+    seen: set[tuple[str, str]] = set()
+
+    for document in documents:
+        normalized_title = normalize_name(document.title)
+        if not any(term in normalized_title for term in medicine_terms):
+            continue
+        for sentence in sentence_breaks.split(document.content):
+            normalized_sentence = normalize_name(sentence)
+            if (
+                not any(term in normalized_sentence for term in medicine_terms)
+                or not any(term in normalized_sentence for term in form_terms)
+                or not dosage_pattern.search(sentence)
+            ):
+                continue
+            clean_sentence = re.sub(r"\s+", " ", sentence).strip()
+            key = (normalize_name(clean_sentence), document.title)
+            if key not in seen:
+                answer_lines.append(f"{clean_sentence} [{document.title}]")
+                seen.add(key)
+
+    return "\n".join(answer_lines) if answer_lines else None
 
 
 @lru_cache(maxsize=1)
@@ -360,9 +429,22 @@ def _rule_evidence(
     return "\n\n".join(blocks), documents
 
 
+def _graph_class_label(class_id: str) -> str:
+    return class_id.removeprefix("therapeutic_class_").upper()
+
+
+def _graph_ingredient_label(ingredient_id: str, question: str) -> str:
+    ingredient = ingredient_id.removeprefix("active_ingredient_")
+    for token in re.findall(r"[^\W_]+", question, flags=re.UNICODE):
+        if normalize_name(token) == ingredient:
+            return token
+    return ingredient.replace("_", " ")
+
+
 def _rule_summary(
     rule_answers: Sequence[RuleAnswer],
     rule_documents: Sequence[SourceDocument],
+    question: str,
 ) -> str:
     lines: list[str] = []
     documents_by_title = {document.title: document for document in rule_documents}
@@ -380,16 +462,132 @@ def _rule_summary(
                 )
             if finding.level in LEVEL_LABEL:
                 label = f"{finding.level} — {LEVEL_LABEL[finding.level]}"
+                class_scope = ""
+                if finding.class_level:
+                    class_ids = (finding.subject, finding.object)
+                    ingredients_by_class = {
+                        triple.object: triple.subject
+                        for triple in finding.triples
+                        if (
+                            triple.relation == "belongs_to"
+                            and triple.subject.startswith("active_ingredient_")
+                        )
+                    }
+                    pair = [
+                        (
+                            f"{_graph_ingredient_label(ingredients_by_class[class_id], question)} "
+                            f"({_graph_class_label(class_id)})"
+                        )
+                        for class_id in class_ids
+                        if class_id in ingredients_by_class
+                    ]
+                    class_scope = (
+                        f" pour {' et '.join(pair)}, au niveau des classes"
+                        if len(pair) == 2
+                        else " pour l'interaction de classe "
+                        + " + ".join(map(_graph_class_label, class_ids))
+                    )
                 lines.append(
-                    f"- Niveau déterminé par le graphe : **{label}** "
+                    f"- Niveau déterminé par le graphe{class_scope} : **{label}** "
                     f"{source_reference}"
                 )
+                if finding.passage:
+                    lines.append(
+                        f"  Passage source : «{finding.passage}» "
+                        f"{source_reference}"
+                    )
             else:
                 lines.append(
                     f"- Constat du graphe : {finding.passage} "
                     f"{source_reference}"
                 )
     return "\n".join(lines)
+
+
+def _verify_graph_answer(
+    rule_answers: Sequence[RuleAnswer],
+    rule_documents: Sequence[SourceDocument],
+    answer: str,
+) -> dict[str, object]:
+    findings = [
+        finding
+        for result in rule_answers
+        for finding in result.findings
+    ]
+    documents_by_title = {
+        document.title: document for document in rule_documents
+    }
+    unsupported_claims: list[dict[str, object]] = []
+    claims_supported = 0
+
+    for finding in findings:
+        title = Path(finding.source_file).name
+        document = documents_by_title.get(title)
+        expected_relation = (
+            "contraindicated_in"
+            if finding.kind == "contraindication"
+            else f"interacts_with:{finding.level}"
+        )
+        graph_path_supported = any(
+            triple.relation == expected_relation
+            and triple.subject == finding.subject
+            and triple.object == finding.object
+            and triple.source_file == finding.source_file
+            for triple in finding.triples
+        )
+        if finding.class_level:
+            class_memberships = {
+                triple.object
+                for triple in finding.triples
+                if (
+                    triple.relation == "belongs_to"
+                    and triple.subject.startswith("active_ingredient_")
+                )
+            }
+            graph_path_supported = graph_path_supported and all(
+                class_id in class_memberships
+                for class_id in (finding.subject, finding.object)
+            )
+        passage_supported = False
+        if document is not None and finding.passage:
+            _, passage_report = enforce_answer_citations(
+                f"{finding.passage} [{title}]",
+                [document],
+            )
+            passage_supported = (
+                not passage_report["answer_blocked"]
+                and passage_report["claims_supported"] > 0
+            )
+        if graph_path_supported and passage_supported:
+            claims_supported += 1
+        else:
+            unsupported_claims.append({
+                "claim": finding.passage,
+                "cited": [title] if document is not None else [],
+                "reason": "graph_path_or_source_passage_unverified",
+            })
+
+    citation_check = verify_citations(answer, rule_documents)
+    final_answer_verified = (
+        bool(findings)
+        and claims_supported == len(findings)
+        and not citation_check["unsupported"]
+    )
+    return {
+        "claims_checked": len(findings),
+        "claims_supported": claims_supported,
+        "unsupported_claims": unsupported_claims,
+        "cited": list(dict.fromkeys(citation_check["cited"])),
+        "verified": list(dict.fromkeys(citation_check["verified"])),
+        "unsupported": citation_check["unsupported"],
+        "citation_appended": False,
+        "unsupported_citations_removed": [],
+        "ungrounded_flagged": not final_answer_verified,
+        "answer_blocked": not final_answer_verified,
+        "source_sentences_recovered": 0,
+        "final_answer_type": "deterministic_graph",
+        "final_answer_verified": final_answer_verified,
+    }
 
 
 def _strip_model_severity_claims(
@@ -674,6 +872,13 @@ Sources locales :
     )
     if trace is not None:
         trace.steps.append("Generated a draft answer from the supplied local evidence.")
+    source_answer = _form_dosage_source_answer(question, answer_documents)
+    if source_answer:
+        draft_answer = source_answer
+        if trace is not None:
+            trace.steps.append(
+                "Used exact retrieved source sentences for form and dosage."
+            )
     if rule_answers:
         draft_answer = _strip_model_severity_claims(draft_answer, rule_answers)
 
@@ -691,13 +896,35 @@ Sources locales :
             trace.steps.append(
                 "Blocked model claims that did not match a cited source verbatim."
             )
+        if citation_report["source_sentences_recovered"]:
+            trace.steps.append(
+                "Replaced model wording with exact cited source sentences."
+            )
 
     if rule_answers:
-        answer = (
-            "Constats déterministes du graphe :\n"
-            f"{_rule_summary(rule_answers, rule_documents)}"
-            f"\n\nRéponse fondée sur les sources :\n{answer}"
-        )
+        graph_summary = _rule_summary(rule_answers, rule_documents, question)
+        if citation_report["answer_blocked"] and any(
+            result.findings for result in rule_answers
+        ):
+            model_draft_report = dict(citation_report)
+            answer = f"Constats déterministes du graphe :\n{graph_summary}"
+            citation_report = _verify_graph_answer(
+                rule_answers,
+                rule_documents,
+                answer,
+            )
+            citation_report["model_draft_blocked"] = True
+            citation_report["model_draft_report"] = model_draft_report
+            if trace is not None:
+                trace.steps.append(
+                    "Returned deterministic graph evidence after blocking the model draft."
+                )
+        else:
+            answer = (
+                "Constats déterministes du graphe :\n"
+                f"{graph_summary}"
+                f"\n\nRéponse fondée sur les sources :\n{answer}"
+            )
     verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])
@@ -707,7 +934,7 @@ Sources locales :
     if trace is not None:
         trace.citation_report.update(citation_report)
         trace.steps.append(
-            "Verified every emitted model claim against cited source text."
+            "Verified the returned answer against its source and graph evidence."
         )
     return answer
 

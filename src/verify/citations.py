@@ -10,6 +10,10 @@ from pathlib import Path
 
 CITATION_PATTERN = re.compile(r"\[([^\[\]]+)\]|【([^【】]+)】")
 CLAIM_SEPARATOR = re.compile(r"(?<=[.!?])\s+")
+QUOTED_TEXT_PATTERN = re.compile(r"[«“\"]\s*(.+?)\s*[»”\"]", re.DOTALL)
+SOURCE_SENTENCE_BREAKS = re.compile(
+    r"(?<=[.!?])\s+|\n+(?=[A-ZÀ-ÖØ-Þ])"
+)
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -46,6 +50,7 @@ def verify_citations(answer: str, documents: Iterable[object]) -> dict[str, list
 
 def _tokens(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFC", text).casefold()
+    normalized = re.sub(r"(?<=\d)(?=[a-zµμ])", " ", normalized)
     return re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
 
 
@@ -53,12 +58,9 @@ def _contains_exact_claim(claim: str, evidence: str) -> bool:
     claim_tokens = _tokens(claim)
     if not claim_tokens:
         return False
-    sentence_breaks = re.compile(
-        r"(?<=[.!?])\s+|\n+(?=[A-ZÀ-ÖØ-Þ])"
-    )
     return any(
         _tokens(sentence) == claim_tokens
-        for sentence in sentence_breaks.split(evidence)
+        for sentence in SOURCE_SENTENCE_BREAKS.split(evidence)
         if sentence.strip()
     )
 
@@ -84,6 +86,54 @@ def _document_evidence(document: object) -> str:
     if not any(resolved_source.is_relative_to(root) for root in allowed_roots):
         return excerpt
     return f"{excerpt}\n{resolved_source.read_text(encoding='utf-8')}"
+
+
+def _recover_exact_source_sentences(
+    unsupported_claims: list[dict[str, object]],
+    document_evidence: list[tuple[object, str]],
+) -> list[tuple[str, str]]:
+    recovered: list[tuple[str, str]] = []
+    for unsupported in unsupported_claims:
+        claim = str(unsupported.get("claim", ""))
+        fragments = [
+            match.group(1)
+            for match in QUOTED_TEXT_PATTERN.finditer(claim)
+        ]
+        fragments.append(claim)
+        cited_titles = _unique_non_empty(
+            str(title) for title in unsupported.get("cited", [])
+        )
+        matching_documents = [
+            (document, evidence)
+            for document, evidence in document_evidence
+            if str(getattr(document, "title", "")).strip() in cited_titles
+        ]
+        if not matching_documents:
+            continue
+
+        for fragment in fragments:
+            fragment_tokens = _tokens(fragment)
+            if len(fragment_tokens) < 5:
+                continue
+            match = None
+            for document, evidence in matching_documents:
+                title = str(getattr(document, "title", "")).strip()
+                for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
+                    sentence_tokens = _tokens(sentence)
+                    width = len(fragment_tokens)
+                    if any(
+                        sentence_tokens[index:index + width] == fragment_tokens
+                        for index in range(len(sentence_tokens) - width + 1)
+                    ):
+                        match = (re.sub(r"\s+", " ", sentence).strip(), title)
+                        break
+                if match is not None:
+                    break
+            if match is not None:
+                if match not in recovered:
+                    recovered.append(match)
+                break
+    return recovered
 
 
 def verify_claim_support(
@@ -219,6 +269,26 @@ def enforce_answer_citations(
     """
     doc_list = list(documents)
     cleaned, report = verify_claim_support(answer, doc_list)
+    recovered_count = 0
+    if report["unsupported_claims"]:
+        document_evidence = [
+            (document, _document_evidence(document)) for document in doc_list
+        ]
+        recovered = _recover_exact_source_sentences(
+            report["unsupported_claims"],
+            document_evidence,
+        )
+        if recovered:
+            recovered_answer = "\n".join(
+                f"{sentence} [{title}]" for sentence, title in recovered
+            )
+            recovered_cleaned, recovered_report = verify_claim_support(
+                recovered_answer,
+                doc_list,
+            )
+            if not recovered_report["unsupported_claims"]:
+                cleaned, report = recovered_cleaned, recovered_report
+                recovered_count = len(recovered)
     unsupported_claims = report["unsupported_claims"]
     if unsupported_claims:
         if strict_ungrounded:
@@ -244,4 +314,5 @@ def enforce_answer_citations(
         report["unsupported"] = verify_citations(cleaned, doc_list)["unsupported"]
     else:
         report["answer_blocked"] = False
+    report["source_sentences_recovered"] = recovered_count
     return cleaned, report
