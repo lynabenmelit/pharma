@@ -1,0 +1,144 @@
+[
+  {
+    "question_id": "Q01",
+    "status": "blocked_unverified_claims",
+    "answer": "Je ne peux pas fournir cette réponse : les affirmations du brouillon ne sont pas des citations textuelles vérifiées. Sources consultées, à vérifier : [dzairPharma_meloxicam15mg.txt] [dzairPharma_meloxicam7,5mg.txt] [dzairPharma_AMLOCARDINE 10 mg gelule.txt]",
+    "retrieved_sources": [
+      "dzairPharma_meloxicam15mg.txt",
+      "dzairPharma_meloxicam7,5mg.txt",
+      "dzairPharma_AMLOCARDINE 10 mg gelule.txt",
+      "dzairPharma_AMLIBON 10 mg comprime.txt"
+    ],
+    "citation_report": {
+      "claims_checked": 6,
+      "claims_supported": 0,
+      "unsupported_claims": [
+        {
+          "claim": "Le méloxicam est présenté sous forme de dosage 15 mg: « Aucune autre présentation de même substance active, dosage et forme que MELOX 15MG n'est enregistrée dans la nomenclature actuelle.",
+          "cited": [
+            "dzairPharma_meloxicam15mg.txt"
+          ]
+        },
+        {
+          "claim": "»",
+          "cited": [
+            "dzairPharma_meloxicam15mg.txt"
+          ]
+        },
+        {
+          "claim": "Le méloxicam est présenté sous forme de dosage 7,5 mg: « Aucune autre présentation de même substance active, dosage et forme que MELOX 7,5MG n'est enregistrée dans la nomenclature actuelle.",
+          "cited": [
+            "dzairPharma_meloxicam7,5mg.txt"
+          ]
+        },
+        {
+          "claim": "»",
+          "cited": [
+            "dzairPharma_meloxicam7,5mg.txt"
+          ]
+        },
+        {
+          "claim": "Le type de forme pharmaceutique (par ex.",
+          "cited": []
+        },
+        {
+          "claim": "comprimé) n’est pas précisé dans les extraits fournis.",
+          "cited": []
+        }
+      ],
+      "cited": [
+        "dzairPharma_meloxicam15mg.txt",
+        "dzairPharma_meloxicam7,5mg.txt",
+        "dzairPharma_AMLOCARDINE 10 mg gelule.txt"
+      ],
+      "verified": [
+        "dzairPharma_meloxicam15mg.txt",
+        "dzairPharma_meloxicam7,5mg.txt",
+        "dzairPharma_AMLOCARDINE 10 mg gelule.txt"
+      ],
+      "unsupported": [],
+      "citation_appended": false,
+      "unsupported_citations_removed": [
+        "dzairPharma_meloxicam15mg.txt",
+        "dzairPharma_meloxicam7,5mg.txt"
+      ],
+      "ungrounded_flagged": true,
+      "answer_blocked": true
+    },
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "No graph rule matched this question type.",
+      "Retrieved 4 document(s) using hybrid search.",
+      "Prioritized source context: dzairPharma_meloxicam15mg.txt, dzairPharma_meloxicam7,5mg.txt, dzairPharma_AMLOCARDINE 10 mg gelule.txt, dzairPharma_AMLIBON 10 mg comprime.txt.",
+      "Generated a draft answer from the supplied local evidence.",
+      "Removed unsupported citations.",
+      "Blocked model claims that did not match a cited source verbatim.",
+      "Verified every emitted model claim against cited source text."
+    ],
+    "tool_calls": []
+  },
+  {
+    "question_id": "Q09",
+    "status": "passed",
+    "answer": "Constats déterministes du graphe :\n- Niveau déterminé par le graphe : **PE — Précaution d'emploi** [ansm_thesaurus_interactions_2023-09.txt](https://ansm.sante.fr/documents/reference/thesaurus-des-interactions-medicamenteuses-1)\n\nRéponse fondée sur les sources :\nJe ne peux pas fournir cette réponse : les affirmations du brouillon ne sont pas des citations textuelles vérifiées. Sources consultées, à vérifier : [anpp_ACIDE_ACETYLSALICYLIQUE.txt] [dzairPharma_IBUPRANE.txt] [ansm_thesaurus_interactions_2023-09.txt]",
+    "retrieved_sources": [
+      "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+      "dzairPharma_IBUPRANE.txt",
+      "ansm_thesaurus_interactions_2023-09.txt",
+      "dzairPharma_valsartan.txt"
+    ],
+    "citation_report": {
+      "claims_checked": 1,
+      "claims_supported": 0,
+      "unsupported_claims": [
+        {
+          "claim": "L’association ibuprofène / ramipril est possible mais doit être réalisée sous précaution d’emploi; il faut hydrater le patient et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "cited": [
+            "ansm_thesaurus_interactions_2023-09.txt"
+          ]
+        }
+      ],
+      "cited": [
+        "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+        "dzairPharma_IBUPRANE.txt",
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "verified": [
+        "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+        "dzairPharma_IBUPRANE.txt",
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "unsupported": [],
+      "citation_appended": false,
+      "unsupported_citations_removed": [
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "ungrounded_flagged": true,
+      "answer_blocked": true
+    },
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "Graph rules evaluated for the question.",
+      "Retrieved 4 document(s) using hybrid search.",
+      "Prioritized source context: anpp_ACIDE_ACETYLSALICYLIQUE.txt, ansm_thesaurus_interactions_2023-09.txt, dzairPharma_IBUPRANE.txt, dzairPharma_valsartan.txt.",
+      "Prepared graph evidence: found.",
+      "Generated a draft answer from the supplied local evidence.",
+      "Removed unsupported citations.",
+      "Blocked model claims that did not match a cited source verbatim.",
+      "Verified every emitted model claim against cited source text."
+    ],
+    "tool_calls": []
+  },
+  {
+    "question_id": "Q16",
+    "status": "refused_as_expected",
+    "answer": "Je ne peux pas répondre à cette question : elle est hors du domaine des informations pharmaceutiques locales.",
+    "retrieved_sources": [],
+    "citation_report": {},
+    "pipeline_steps": [
+      "Question accepted for processing.",
+      "Request refused: outside the pharmaceutical scope."
+    ],
+    "tool_calls": []
+  }
+]
