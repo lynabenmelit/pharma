@@ -893,12 +893,18 @@ Run an individual test module:
 For an explicitly opted-in live Groq smoke test, run:
 
 ```powershell
-.\.venv\Scripts\python.exe tests\run_week5_smoke.py --live --question-ids Q01 Q09 Q16
+$stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
+.\.venv\Scripts\python.exe tests\run_week5_smoke.py --live --question-ids Q01 Q09 Q16 --output "reports\week5_live_smoke_$stamp.json"
 ```
 
 This sends the selected sample questions and retrieved local excerpts to the
 configured model provider. The script uses a temporary response cache and does
-not record API keys.
+not record API keys. The live results verify that Q01 includes all expected
+values, Q09 uses a separately verified deterministic graph answer if its model
+draft is blocked, and Q16 is refused as expected. The Q09 report retains the
+blocked draft separately from the verified final answer. These checks do not
+assert claims that are absent from the matched local sources; see
+`reports/week5_integration_summary.md` for current evidence limitations.
 
 The tests cover:
 
@@ -918,8 +924,9 @@ The tests cover:
   contraindications;
 - personal/out-of-scope request refusals and graph-evidence integration;
 - Week 5 end-to-end flows using sample questions Q01, Q09 and Q16, including
-  graph trace, citation fallback/removal, no-source behavior, and dose-tool
-  logging, plus the explicit opt-in gate for live requests
+  graph trace, final graph-answer verification, citation fallback/removal,
+  expected-value checking, no-source behavior, and dose-tool logging, plus the
+  explicit opt-in gate for live requests
   (`tests/test_week5_integration.py`).
 
 ## Useful maintenance commands
