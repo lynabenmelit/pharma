@@ -168,6 +168,29 @@ def retrieve_documents(
     return selected
 
 
+def retrieve_passages(
+    question: str,
+    top_k: int = 5,
+    mode: str = "bm25",
+    bm25_weight: float = 0.5,
+) -> list[SourceDocument]:
+    """Retrieve a bounded list of individual local passages."""
+    source_urls = _source_urls()
+    candidates = _retrieve_candidates(question, top_k, mode, bm25_weight)
+    return [
+        SourceDocument(
+            title=Path(str(candidate["source"])).name,
+            content=str(candidate["text"]),
+            source=str(candidate["source"]),
+            official_url=source_urls.get(
+                Path(str(candidate["source"])).name,
+                "",
+            ),
+        )
+        for candidate in candidates[:top_k]
+    ]
+
+
 def build_context(documents: list[SourceDocument]) -> str:
     """Format retrieved documents as a bounded model context."""
     context = "\n\n".join(
@@ -674,10 +697,27 @@ def _must_refuse_personal_request(question: str) -> bool:
         "what should i take",
         "can i take",
         "what medication",
+        "want to buy a medicament",
+        "want to buy a medication",
+        "want to buy a medicine",
+        "want to buy medicine",
+        "je veux acheter un médicament",
+        "je veux acheter un medicament",
+        "je veux acheter des médicaments",
+        "je veux acheter des medicaments",
         "what dose",
         "dose for me",
     )
     if any(term in normalized for term in herbal_terms + personal_medication_terms):
+        return True
+
+    french_personal_medication_request = re.search(
+        r"\bquel(?:le)?s?\s+m[eé]dicaments?\b.{0,60}"
+        r"\b(?:acheter|prendre|donner|choisir|utiliser|propos\w*|"
+        r"recommand\w*|conseill\w*)\b",
+        normalized,
+    )
+    if french_personal_medication_request:
         return True
 
     arabic_allergy_question = (
@@ -696,6 +736,7 @@ def answer_question(
     bm25_weight: float = 0.5,
     rule_answers: Sequence[RuleAnswer] | None = None,
     trace: ExecutionTrace | None = None,
+    agent_mode: bool = False,
 ) -> str:
     """Answer from retrieved excerpts and, for safety questions, graph rules."""
     if not question.strip():
@@ -757,10 +798,8 @@ def answer_question(
                 "حساسية أو يتناول علاجًا. يُرجى استشارة طبيب أو صيدلي."
             )
         return (
-            "Je ne peux pas recommander un médicament ni confirmer qu'il convient "
-            "à une personne selon ses symptômes, allergies ou traitements. "
-            "Demandez conseil à un médecin ou à un pharmacien avant de prendre "
-            "un médicament ou un complément."
+            "Je ne peux pas vous recommander de médicament sans connaître votre "
+            "maladie."
         )
     if rule_answers is None:
         rule_answers = _infer_rule_answers(question)
@@ -783,12 +822,28 @@ def answer_question(
             )
         return "\n".join(answer.message for answer in rule_answers)
     if documents is None:
-        documents = retrieve_documents(
-            question,
-            mode=mode,
-            bm25_weight=bm25_weight,
-        )
-        if trace is not None:
+        if agent_mode:
+            from src.agent import plan_and_search_documents
+
+            search_query, documents = plan_and_search_documents(question, mode)
+            if trace is not None:
+                trace.tool_calls.append({
+                    "tool": "search_documents",
+                    "input": search_query,
+                    "output": f"{len(documents)} passage(s) returned",
+                    "status": "success",
+                })
+                trace.steps.append(
+                    f"Agent selected search_documents and retrieved "
+                    f"{len(documents)} passage(s)."
+                )
+        else:
+            documents = retrieve_documents(
+                question,
+                mode=mode,
+                bm25_weight=bm25_weight,
+            )
+        if trace is not None and not agent_mode:
             trace.steps.append(
                 f"Retrieved {len(documents)} document(s) using {mode} search."
             )

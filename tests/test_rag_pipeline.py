@@ -136,7 +136,7 @@ class RAGPipelineTests(unittest.TestCase):
         for question in questions:
             answer = rag_pipeline.answer_question(question)
             self.assertTrue(
-                "ne peux pas recommander" in answer
+                "ne peux pas vous recommander" in answer
                 or "يُرجى استشارة طبيب أو صيدلي" in answer
             )
 

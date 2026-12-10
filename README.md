@@ -32,8 +32,22 @@ The complete workflow is:
 12. Evaluate retrieval, citations, answer facts, and refusal behavior against
     fixed test cases.
 
-The language model is used after local retrieval; it is not used as the
-primary search index and does not receive the expected evaluation answers.
+Standard search retrieves passages from the user's question before answer
+generation. The free-text search interface also offers an optional autonomous
+agent mode, which is off by default. When enabled, Groq first proposes a JSON
+call to the single allowlisted `search_documents` tool. The application
+validates the tool name and query, searches only the local corpus, and returns
+at most five passages; it does not execute arbitrary model-generated code or
+other tools. The answer then uses the same evidence and citation checks as
+standard search. Agent mode makes an additional model request for planning.
+
+Recognized personal medication-selection requests are refused before
+retrieval, in either mode. The refusal is:
+
+> Je ne peux pas vous recommander de médicament sans connaître votre maladie.
+
+The model is not the primary search index and does not receive the expected
+evaluation answers.
 
 Generated answers must use source wording verbatim, one factual sentence per
 line, with a matching citation. The pipeline checks each sentence against a
@@ -103,6 +117,7 @@ pharma/
 │   ├── reasoning/
 │   │   └── medicine_rules.py   # brand resolution and graph rule implementations
 │   ├── llm.py                  # Groq API call, retries, and response cache
+│   ├── agent.py                # allowlisted autonomous search planning
 │   ├── collect/
 │   │   ├── scraper.py          # download helper with no import side effects
 │   │   └── add_hashes.py       # add SHA-256 hashes to provenance.csv
@@ -131,6 +146,8 @@ pharma/
 │   ├── test_chunk_documents.py
 │   ├── test_normalizer.py
 │   ├── test_rag_pipeline.py
+│   ├── test_agent.py           # allowlisted search planning and refusal checks
+│   ├── test_app_startup.py     # imports when launched from the app directory
 │   ├── test_rules_week4.py     # graph reasoning and multi-hop interactions
 │   ├── test_rules_real_graph.py # rules checked against the merged graph
 │   ├── run_eval.py             # model evaluation script
@@ -723,14 +740,26 @@ their CSV/JSONL sources.
 
 ## Running the application
 
-Start the Streamlit interface:
+From the repository root, start the Streamlit interface:
 
 ```powershell
 .\.venv\Scripts\python.exe -m streamlit run app\app.py
 ```
 
-Open the local URL shown by Streamlit, enter a medicine question, and select
-**Search**.
+Open the local URL shown by Streamlit. The **Use autonomous search agent**
+checkbox is off by default:
+
+- Leave it unchecked for direct local retrieval using the selected search
+  method.
+- Check it to let the model plan a query for the local `search_documents`
+  tool. Review the query, tool result, retrieved passages, and answer in the
+  **Execution trace** expander.
+
+In either mode, requests asking the assistant to choose or recommend a
+medication for a person are refused before retrieval. The agent checkbox does
+not bypass this safety check. Use factual questions about what local sources
+say to test retrieval; do not use the assistant to decide what someone should
+take.
 
 For each non-empty question, the app:
 
@@ -883,6 +912,14 @@ Run the focused unit-test suite:
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
+
+The agent and startup regression tests can be run separately:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest tests.test_agent tests.test_app_startup
+```
+
+These tests mock model responses and do not call Groq or require an API key.
 
 Run an individual test module:
 
