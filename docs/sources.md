@@ -47,23 +47,30 @@ each individual document was separately reviewed or authorized.
   `claridar`), and the ceftriaxone text is outside the accepted clean-document
   set. The unaccepted ANPP diclofenac text is a duplicate alias of the
   canonical Biofenac snapshot; its duplicate provenance row was removed.
-- All retained rows have a source label. Five DailyMed URLs, publication
-  dates, and SPL versions are verified against official DailyMed history.
-  The ANPP Biofenac 25/50 mg tablet row now uses the URL supplied by the
-  dataset owner; the URL returns HTTP 200 with a PDF content type, while its
-  source version remains unverified. All `collected_on` values are now
-  populated; dates supplied by the dataset owner were recorded in the given
-  `MM/DD/YYYY` format.
+- All retained rows have a source label. All 40 DailyMed provenance rows now
+  have publication dates and SPL versions verified against official history.
+  The verification sheet records 35 unique-date/title matches and five
+  SETID/title/local-revision-date matches. The ANPP Biofenac 25/50 mg tablet
+  row now uses the URL supplied by the dataset owner; the URL returns HTTP 200
+  with a PDF content type, while its source version remains unverified. All
+  `collected_on` values are now populated; dates supplied by the dataset owner
+  were recorded in the given `MM/DD/YYYY` format.
 - The DzairPharma URL recorded for the ceftriaxone text currently redirects to
   a Zynax/cefuroxime listing. The original source-to-document association needs
   confirmation; the URL was not treated as a verified current match.
 - Two provenance rows share the normalized DailyMed paracetamol text path and
   raw-file hash, but record `collected_on` as `2026-11-15` and `2026-11-17`.
   This conflict remains unresolved.
-- Five DailyMed rows now have verified `published_on` and `source_version`
-  values. The other 127 rows remain blank until official source-by-source
-  verification; collection dates, local hashes, filenames, and modification
-  times were not used as substitutes.
+- Across all 132 provenance rows, 47 have both `published_on` and
+  `source_version` populated: the 40 verified DailyMed rows and seven
+  non-DailyMed rows whose values are not verified in the DailyMed sheet. The
+  remaining 85 rows have one or both fields blank. Do not treat populated
+  non-DailyMed values as verified; collection dates, local hashes, filenames,
+  and modification times were not used as substitutes.
+- The 127 rows with unresolved reuse permission are a separate count from
+  metadata coverage. They are the DzairPharma, ANPP, DailyMed, and MIPH rows;
+  their rights status does not mean their publication/version fields are all
+  blank.
 - Dated `robots.txt` copies and response evidence are under
   [`docs/sources_snapshots/2026-12-10/`](sources_snapshots/2026-12-10/).
   Full terms pages are not copied into the repository; the audit records their
