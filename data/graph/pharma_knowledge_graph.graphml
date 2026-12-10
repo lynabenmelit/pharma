@@ -1452,6 +1452,15 @@
       <data key="d8" />
       <data key="d9">DOLEX, SUPRAMADOL, TRAMADIS</data>
     </edge>
+    <edge source="therapeutic_class_ains" target="therapeutic_class_iec" id="0">
+      <data key="d3">interacts_with:PE</data>
+      <data key="d4">therapeutic_class_iec</data>
+      <data key="d5">therapeutic_class</data>
+      <data key="d6">data/text/ansm/ansm_thesaurus_interactions_2023-09.txt</data>
+      <data key="d7">3</data>
+      <data key="d8">2026-11-12</data>
+      <data key="d9">+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.</data>
+    </edge>
     <edge source="therapeutic_class_diuretiques_epargneurs_de_potassium" target="therapeutic_class_diuretiques_epargneurs_de_potassium" id="0">
       <data key="d3">interacts_with:CI</data>
       <data key="d4">therapeutic_class_diuretiques_epargneurs_de_potassium</data>

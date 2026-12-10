@@ -3,10 +3,12 @@ import subprocess
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.reasoning.medicine_rules import Finding, GraphTriple, RuleAnswer
 from src.search import rag_pipeline
+from tests.run_week5_smoke import _result_status
 
 
 def _sample_question(question_id: str) -> str:
@@ -205,6 +207,15 @@ class WeekFiveIntegrationTests(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("--live", result.stderr)
+
+    def test_live_smoke_accepts_verified_graph_result_when_draft_is_blocked(self):
+        trace = SimpleNamespace(
+            citation_report={"answer_blocked": True},
+            rule_answers=[SimpleNamespace(findings=[object()])],
+            steps=["Blocked an unsupported model claim."],
+        )
+
+        self.assertEqual(_result_status(trace), "passed")
 
 
 if __name__ == "__main__":

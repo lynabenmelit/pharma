@@ -52,6 +52,17 @@ class TestRealGraph(unittest.TestCase):
                     self.assertEqual(a.status, "found",
                                      (member, ing_id, cls_id))
 
+    def test_q09_ibuprofen_ramipril_precaution_is_in_source_graph(self):
+        answer = self.rules.check_interaction("ibuprofene", "ramipril")
+
+        self.assertEqual(answer.status, "found")
+        self.assertEqual(answer.findings[0].level, "PE")
+        self.assertTrue(answer.findings[0].class_level)
+        self.assertIn(
+            "ansm_thesaurus_interactions_2023-09.txt",
+            answer.findings[0].source_file,
+        )
+
     def test_missing_path_is_not_found_never_safe(self):
         ings = sorted(
             i for i in self.rules.known_ids if i.startswith(ING))[:40]

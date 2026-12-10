@@ -37,10 +37,11 @@ primary search index and does not receive the expected evaluation answers.
 
 Generated answers must use source wording verbatim, one factual sentence per
 line, with a matching citation. The pipeline checks each sentence against a
-complete sentence in the cited excerpt, adds a citation only when an exact
-source match exists, and blocks unmatched claims. This is a conservative
-exact-text check, not a general semantic entailment system; paraphrases may be
-blocked and cited passages should still be reviewed.
+complete sentence in the retrieved source text (including its local text file
+when available), adds a citation only when an exact source match exists, and
+blocks unmatched claims. This is a conservative exact-text check, not a general
+semantic entailment system; paraphrases may be blocked and cited passages
+should still be reviewed.
 
 ## Repository layout
 

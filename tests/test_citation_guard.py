@@ -1,5 +1,8 @@
+import tempfile
 import unittest
 from dataclasses import dataclass
+from pathlib import Path
+from unittest.mock import patch
 
 from src.verify.citations import enforce_answer_citations, verify_citations
 
@@ -8,6 +11,7 @@ from src.verify.citations import enforce_answer_citations, verify_citations
 class DummyDoc:
     title: str
     content: str = ""
+    source: str = ""
 
 
 class CitationGuardTests(unittest.TestCase):
@@ -112,6 +116,52 @@ class CitationGuardTests(unittest.TestCase):
         self.assertEqual(out, "Comprimés dosés à 7,5 mg et 15 mg. [meloxicam.txt]")
         self.assertTrue(report["citation_appended"])
         self.assertEqual(report["claims_supported"], 1)
+
+    def test_verifies_exact_claims_against_full_retrieved_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "data" / "text" / "leaflet.txt"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                "Section\nLa dose est indiquée dans cette notice\nofficielle.",
+                encoding="utf-8",
+            )
+            document = DummyDoc(
+                "leaflet.txt",
+                "Un extrait différent de la notice.",
+                "data/text/leaflet.txt",
+            )
+
+            with patch("src.verify.citations.PROJECT_ROOT", root):
+                out, report = enforce_answer_citations(
+                    "La dose est indiquée dans cette notice officielle. "
+                    "[leaflet.txt]",
+                    [document],
+                )
+
+        self.assertIn("La dose est indiquée", out)
+        self.assertFalse(report["answer_blocked"])
+        self.assertEqual(report["claims_supported"], 1)
+
+    def test_does_not_read_source_files_outside_local_text_roots(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "private.txt"
+            source.write_text("Unsupported claim from outside the corpus.", encoding="utf-8")
+            document = DummyDoc(
+                "leaflet.txt",
+                "",
+                "private.txt",
+            )
+
+            with patch("src.verify.citations.PROJECT_ROOT", root):
+                out, report = enforce_answer_citations(
+                    "Unsupported claim from outside the corpus. [leaflet.txt]",
+                    [document],
+                )
+
+        self.assertNotIn("Unsupported claim from outside", out)
+        self.assertTrue(report["answer_blocked"])
 
     def test_verify_citations_reports_unsupported(self):
         docs = [DummyDoc("known.txt")]

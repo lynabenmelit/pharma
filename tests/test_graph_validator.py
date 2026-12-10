@@ -131,7 +131,7 @@ class GraphTripleValidatorTests(unittest.TestCase):
         errors, row_count = validate_triples(triples_path, DEFAULT_VOCABULARY)
 
         self.assertEqual(errors, [])
-        self.assertEqual(row_count, 4)
+        self.assertEqual(row_count, 5)
         with triples_path.open(encoding="utf-8-sig", newline="") as triples_file:
             triples = list(csv.DictReader(triples_file))
         self.assertIn(
