@@ -2,6 +2,14 @@
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+
 def load_pipeline():
     """Load the local retrieval pipeline."""
     from src.search import rag_pipeline
@@ -160,10 +168,15 @@ def _apply_styles(st) -> None:
     )
 
 
-def _render_answer(st, question: str, mode: str) -> None:
+def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> None:
     pipeline = load_pipeline()
     trace = pipeline.ExecutionTrace()
-    answer = pipeline.answer_question(question, mode=mode, trace=trace)
+    answer = pipeline.answer_question(
+        question,
+        mode=mode,
+        trace=trace,
+        agent_mode=agent_mode,
+    )
     st.info(answer)
     with st.expander("Execution trace"):
         if trace.tool_calls:
@@ -363,13 +376,21 @@ def main() -> None:
             "Search local medicine sources. For personal treatment decisions, "
             "ask a pharmacist or doctor."
         )
+        agent_mode = st.checkbox(
+            "Use autonomous search agent (up to 5 passages)",
+            value=False,
+            help=(
+                "The model may only choose the local search_documents tool. "
+                "The answer still uses the usual source and citation checks."
+            ),
+        )
         question = st.text_area(
             "Your question",
             placeholder="What does the leaflet say about ...?",
             label_visibility="collapsed",
         )
         if st.button("Search local sources", use_container_width=True) and question.strip():
-            _render_answer(st, question, mode)
+            _render_answer(st, question, mode, agent_mode=agent_mode)
 
 
 if __name__ == "__main__":
