@@ -1,0 +1,8 @@
+HTTP/1.1 500 Internal Server Error
+Content-Length: 3267
+Content-Type: text/html
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+Referrer-Policy: origin-when-cross-origin
+X-Frame-Options: SAMEORIGIN
+

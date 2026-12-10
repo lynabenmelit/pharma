@@ -2,38 +2,38 @@
 
 ## Status
 
-**AI evidence pre-review completed; human and clinical review remain pending.**
+**Review CSV entries reconciled; qualified clinical validation remains unverified.**
 
-The CSV sample was drawn without replacement from the 142 rows in
+The CSV sample was drawn without replacement from the 143 rows in
 `data/graph/triples_merged.csv`, using Python's `random.Random` with seed
 `20261204`. It records the original graph CSV line, relation, source file, and
-passage. The review found:
+passage. Its current recorded values are:
 
 | Check | Result | Meaning |
 |---|---:|---|
-| Passage present in cited source | 30 / 30 | Whitespace-normalized source check |
-| Quote supports the extracted relation | 30 / 30 yes | AI evidence pre-review of the quoted context |
-| Relation clinically correct | 30 / 30 unclear | Requires qualified human review |
+| Passage present in cited source | 30 / 30 yes | Source-presence check |
+| Quote supports the extracted relation | 30 / 30 yes | Value recorded in the review CSV |
+| Relation clinically correct | 29 / 30 yes; 1 / 30 unclear | Values recorded in the review CSV; one still requires resolution |
 
-These are AI pre-review annotations, not human verdicts or clinical validation.
-The reviewer column explicitly identifies the annotator as an AI assistant.
-The source-support check considered each quoted passage together with its
-cited document or CSV-row context; it was not a clinical judgment based on
-string presence alone.
+All rows contain the same reviewer identity and review date, and the notes
+describe a human annotator. The CSV does not include credentials or other
+evidence that establishes the reviewer's clinical qualifications. Therefore,
+the recorded decisions must not be presented as qualified clinical validation.
 
-## Human review still required
+## Qualified review still required
 
-For each row, a human reviewer should confirm or replace `yes` in:
+Before reporting clinical validation, verify the reviewer's qualifications.
+A qualified reviewer must resolve the one `unclear` clinical-correctness value
+and confirm whether the 29 recorded `yes` decisions are within their scope.
+Also retain the reviewer identity, review date, and rationale for any changes.
 
-- `quote_supports_relation`: does the cited passage support this subject-
-  relation-object claim?
-- `relation_clinically_correct`: is the extracted medical relation accurate
-  and correctly scoped?
+The CSV currently records:
 
-The `relation_clinically_correct` field remains `unclear` in all rows. A
-pharmacist or other qualified domain reviewer must enter `yes`, `no`, or
-`unclear`, and complete `reviewer`, `reviewed_on`, and `review_notes` before
-reporting human clinical-validation rates.
+- `quote_supports_relation`: `yes` in all 30 rows.
+- `relation_clinically_correct`: `yes` in 29 rows and `unclear` in one row.
+
+Do not overwrite existing entries until the reviewer qualification and any
+requested corrections are confirmed.
 
 Generate the reproducible sample with:
 

@@ -209,12 +209,14 @@ them at ingredient level.
 The Week 3 P5 graph does not merge all 318 template triples. Its focused
 `triples_p2.csv` input contains 89 rows covering 10 active ingredients: 81 rows
 match the template exactly, and 8 additional `belongs_to` class links are
-sourced from ANSM. P5 then combines those 89 rows with 4 P3 interaction rows
-and 49 P4 contraindication rows, producing the 142-row merged graph. The 318
+sourced from ANSM. P5 then combines those 89 rows with 5 P3 interaction rows
+and 49 P4 contraindication rows, producing the 143-row merged graph. The 318
 and 89 counts describe different scopes, not 229 missing rows; see
 `reports/week3_graph_report.md`.
-The 30-triple manual-review sample is prepared, but human relation-support and
-clinical-correctness judgments are still pending; see
+The 30-triple review CSV records 30 `yes` quote-support judgments and 29 `yes`,
+one `unclear` clinical-correctness judgment. Qualified reviewer credentials
+are not established by that CSV, so qualified clinical validation remains
+unverified; see
 `reports/graph_triples_manual_review.md`.
 
 `data/graph/triples_sample.csv` demonstrates the CSV contract with 10 sample
@@ -580,7 +582,7 @@ contains multiple strengths or concentration units.
 
 | Measure | Count | Meaning |
 |---|---:|---|
-| Collected/provenance entries | 119 rows | Entries recorded in `data/provenance.csv`; not a count of accepted cleaned files |
+| Collected/provenance entries | 132 rows | Entries recorded in `data/provenance.csv`; not a count of accepted cleaned files |
 | Accepted after cleaning | 127 rows | Entries in `data/clean_docs.csv` |
 | Rejected during cleaning | 2 rows | Entries and reasons in `data/rejected.csv` |
 | Retrieval passages | 3,982 | Non-empty records in `data/chunks.jsonl` |
@@ -589,14 +591,16 @@ contains multiple strengths or concentration units.
 | Historical answer runs per mode | 18 | 6 answer questions × 3 runs; refusal runs are additional |
 | Full rerun | 270 | 30 questions × 3 retrieval modes × 3 runs |
 
-These are row counts, not a one-to-one accounting equation. Comparing unique
-file names found 12 accepted documents without a provenance entry and 3
-provenance entries without an accepted document. One missing `text_path` was
-filled and one mismatched path was corrected using existing records and files;
-all provenance rows now have a `text_path`, and all accepted rows have a
-cleaned text file. One DailyMed `text_path` remains duplicated: both records
-point to the same raw file and hash but have different recorded dates, so the
-correct collection date needs review. Run
+These are row counts, not a one-to-one accounting equation. The current
+reconciliation finds 0 accepted documents without provenance and 4 provenance
+entries without an accepted clean-document row: three source files are missing
+(`biprotens`, `ariclare`, `claridar`), and the ceftriaxone text is not in the
+accepted clean-document set. Two clean-text files also lack accepted rows;
+the ANPP diclofenac text is a duplicate alias of the canonical Biofenac
+snapshot, not a separate provenance entry.
+One DailyMed text path is duplicated: both records point to the same raw file
+and hash but have different recorded collection dates, so the conflict needs
+original evidence. Run
 `.\.venv\Scripts\python.exe -m src.reconcile.provenance` to regenerate the
 details in `reports/provenance_reconciliation.json`.
 
@@ -633,10 +637,14 @@ details in `reports/provenance_reconciliation.json`.
 ### Source collection and terms
 
 - The source-by-source evidence gaps are tracked in [`docs/sources.md`](docs/sources.md).
-  No dated terms snapshots are checked in. A source-level web check from
-  2026-12-05 is recorded in
-  [`reports/source_policy_audit_2026-12-05.md`](reports/source_policy_audit_2026-12-05.md);
-  it does not establish per-document authorization or legal compliance.
+  Dated crawler snapshots and response evidence are under
+  [`docs/sources_snapshots/2026-12-10/`](docs/sources_snapshots/2026-12-10/);
+  the current review is in
+  [`reports/source_policy_audit_2026-12-10.md`](reports/source_policy_audit_2026-12-10.md).
+  Full terms pages are not copied into the repository; the report records
+  URLs, retrieval results, hashes where available, and concise findings.
+  Neither the snapshots nor the report establish per-document authorization
+  or legal compliance.
   The dataset owner reported that collection was manual across the source
   set, but the method is not recorded per document and does not resolve the
   missing provenance rows.
@@ -650,9 +658,14 @@ details in `reports/provenance_reconciliation.json`.
 - For ANPP, DzairPharma, DailyMed, and MIPH, the online check did not establish
   content-reuse permission. `robots.txt` and privacy notices are not reuse
   licenses; public accessibility alone is not permission.
-- `terms_checked` remains blank in all 119 provenance rows. The source-level
-  findings must not be treated as per-document terms review or as a legal
-  conclusion.
+- Do not externally redistribute source material based only on `terms_checked`.
+  The BDPM license applies only to covered downloadable data and its stated
+  conditions; ANSM use is scope-limited; rights for the other 127 provenance
+  rows remain unverified. Obtain written authorization or authoritative terms
+  before release.
+- `terms_checked` now records the 2026-12-10 source-level case on all 132
+  provenance rows. These labels are not per-document terms reviews or legal
+  conclusions.
 
 The reconciliation also shows differing source labels between the provenance
 and cleaning files (including `MIPH` and `nomenclature`); see the JSON report

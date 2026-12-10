@@ -1,11 +1,11 @@
 {
   "row_counts": {
-    "provenance_collected": 119,
+    "provenance_collected": 132,
     "accepted_clean_docs": 127,
     "rejected": 2
   },
   "unique_document_names": {
-    "provenance": 118,
+    "provenance": 131,
     "accepted_clean_docs": 127,
     "clean_text_files": 129
   },
@@ -14,9 +14,9 @@
       "ANPP": 18,
       "ANSM": 2,
       "Base de données publique": 3,
-      "DailyMed": 35,
-      "MIPH": 9,
-      "dzair-pharma": 52
+      "DailyMed": 40,
+      "MIPH": 12,
+      "dzair-pharma": 57
     },
     "accepted_clean_docs": {
       "anpp": 18,
@@ -27,23 +27,11 @@
       "nomenclature": 12
     }
   },
-  "accepted_without_provenance": [
-    "dailymed_azithromycin_table.txt",
-    "dailymed_cefixime__table.txt",
-    "dailymed_céfixime.txt",
-    "dailymed_hydrochlrothiazide25mg.txt",
-    "dailymed_meloxicam15mg.txt",
-    "dzairpharma_bisoprolol.txt",
-    "dzairpharma_clarithromycine_250mg.txt",
-    "dzairpharma_clarithromycine_500mg.txt",
-    "dzairpharma_diclofenac.txt",
-    "nomenclature_bisoprolol.txt",
-    "nomenclature_diclofenac.txt",
-    "nomenclature_nefopam.txt"
-  ],
+  "accepted_without_provenance": [],
   "provenance_without_accepted_document": [
     "biprotens.txt",
     "dzairpharma_ariclare_500mg.txt",
+    "dzairpharma_ceftriaxone.txt",
     "dzairpharma_claridar_250mg.txt"
   ],
   "accepted_without_clean_text": [],
