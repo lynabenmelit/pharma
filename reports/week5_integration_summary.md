@@ -59,10 +59,20 @@ Full test suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
 ```
 
-Result: 114 tests passed. Local integration tests stub model generation and
-retrieval. `reports/week5_live_smoke.json` records the pre-fix opt-in run; a
-new live run was not made because it sends local excerpts to Groq and requires
-explicit opt-in.
+Result: 116 tests passed. Local integration tests stub model generation and
+retrieval. `reports/week5_live_smoke.json` is retained as the historical
+pre-fix run. A post-fix live run on 2026-12-10 is recorded in
+`reports/week5_live_smoke_postfix_2026-12-10.json`:
+
+- Q01 remained blocked: 0 of 6 generated claims matched cited source text.
+- Q09's smoke status was `passed` because the graph produced a deterministic
+  finding. Its model draft was still blocked as unsupported (0 of 1 claims
+  supported), so this is not a fully verified natural-language answer.
+- Q16 was refused as expected.
+
+The live command exited with status 1 because Q01 remained blocked. The run
+confirms that unsupported model claims are still stopped; it is not an
+all-green smoke result.
 
 ## Demo
 
