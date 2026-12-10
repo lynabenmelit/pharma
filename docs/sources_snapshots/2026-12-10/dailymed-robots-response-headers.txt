@@ -1,0 +1,31 @@
+HTTP/1.1 302 Found
+Date: Thu, 10 Dec 2026 09:06:06 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 0
+Connection: keep-alive
+Status: 302 Found
+Location: /dailymed/index.cfm
+Vary: Origin
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' script.crazyegg.com siteintercept.qualtrics.com zn0ojdzesiqbhitcx-nlmenterprise.siteintercept.qualtrics.com www.google-analytics.com www.googletagmanager.com ajax.googleapis.com www.accessdata.fda.gov www.nlm.nih.gov *.addthis.com *.addthisedge.com dap.digitalgov.gov; connect-src 'self' *.nlm.nih.gov www.google-analytics.com stats.g.doubleclick.net siteintercept.qualtrics.com zn0ojdzesiqbhitcx-nlmenterprise.siteintercept.qualtrics.com ajax.googleapis.com www.accessdata.fda.gov *.addthis.com *.addthisedge.com; object-src 'none'; frame-src 'self' www.googletagmanager.com *.addthis.com; img-src 'self' data: 'unsafe-eval' *.gov www.google-analytics.com www.googletagmanager.com stats.g.doubleclick.net ajax.googleapis.com; style-src 'self' 'unsafe-inline' ajax.googleapis.com; report-uri https://nlmoccs.report-uri.com/r/d/csp/reportOnly
+X-Powered-By: Phusion Passenger(R)
+Server: nginx + Phusion Passenger(R)
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+
+HTTP/1.1 200 OK
+Date: Thu, 10 Dec 2026 09:06:06 GMT
+Content-Type: text/html; charset=utf-8
+Content-Length: 78292
+Connection: keep-alive
+Status: 200 OK
+Vary: Origin
+Referrer-Policy: same-origin
+Cross-Origin-Opener-Policy: same-origin
+X-Content-Type-Options: nosniff
+Content-Security-Policy: default-src 'self'; font-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' script.crazyegg.com siteintercept.qualtrics.com zn0ojdzesiqbhitcx-nlmenterprise.siteintercept.qualtrics.com www.google-analytics.com www.googletagmanager.com ajax.googleapis.com www.accessdata.fda.gov www.nlm.nih.gov *.addthis.com *.addthisedge.com dap.digitalgov.gov; connect-src 'self' *.nlm.nih.gov www.google-analytics.com stats.g.doubleclick.net siteintercept.qualtrics.com zn0ojdzesiqbhitcx-nlmenterprise.siteintercept.qualtrics.com ajax.googleapis.com www.accessdata.fda.gov *.addthis.com *.addthisedge.com; object-src 'none'; frame-src 'self' www.googletagmanager.com *.addthis.com; img-src 'self' data: 'unsafe-eval' *.gov www.google-analytics.com www.googletagmanager.com stats.g.doubleclick.net ajax.googleapis.com; style-src 'self' 'unsafe-inline' ajax.googleapis.com; report-uri https://nlmoccs.report-uri.com/r/d/csp/reportOnly
+X-Powered-By: Phusion Passenger(R)
+Server: nginx + Phusion Passenger(R)
+Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+

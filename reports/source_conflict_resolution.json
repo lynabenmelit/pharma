@@ -1,7 +1,7 @@
 {
   "git": {
     "branch": "darine",
-    "commit": "126e9d25019909f3bbd00fddb77425cf2011cfc0",
+    "commit": "a0037fb279d5b011801a694eea9611c5a802ad70",
     "dirty": true,
     "allowed_for_updates": false
   },
@@ -21,11 +21,11 @@
     "Keep raw and text snapshots immutable; changes to cleaned data require a new commit."
   ],
   "version_metadata": {
-    "total_sources": 133,
-    "sources_with_published_on": 0,
-    "sources_with_source_version": 0,
-    "sources_with_verified_snapshot_sha256": 130,
-    "unversioned_sources": 133
+    "total_sources": 132,
+    "sources_with_published_on": 5,
+    "sources_with_source_version": 5,
+    "sources_with_verified_snapshot_sha256": 129,
+    "unversioned_sources": 127
   },
   "provenance_conflicts": [],
   "triple_conflicts": [],

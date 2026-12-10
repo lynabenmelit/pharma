@@ -26,23 +26,26 @@ graph-backed source files.
 This is a three-case demonstration of product-specific contraindication
 integration, not the requested ten-question comparison, a manual clinical
 audit, or an evaluation of interaction traversal. The current merged graph has
-four interaction triples: three class-to-oxybate relations and one
-potassium-sparing-diuretic class self-relation. The local medicine graph maps
-spironolactone into that class, but has no local medicine members for the
-opiate, barbiturate, or sedative classes. Consequently, the current evidence
-does not support five distinct, independently grounded multi-hop interaction
-questions. Adding such questions requires additional source-backed graph
-facts and domain review; repeating the same class path under different brand
-names would not be an independent evaluation.
+five interaction triples: three class-to-oxybate relations, one
+potassium-sparing-diuretic class self-relation, and one NSAID-to-ACE-inhibitor
+precaution relation. All five
+come from the same ANSM thesaurus source. The local graph maps three NSAIDs
+and three ACE inhibitors to their classes, and maps spironolactone to the
+potassium-sparing-diuretic class; it has no local medicine members for the
+opiate, barbiturate, or sedative classes. The available edges therefore do not
+provide five independently sourced interaction rules. Reusing the same class
+rule under multiple medicine or brand pairs would overstate independent
+evidence.
 
 Per the selected scope, the current graph was retained and no unreviewed
 triples were added. The existing three-question comparison contains no
 multi-hop paths; it cannot be presented as the requested ten-question
 evaluation with five multi-hop cases.
 
-The 30-row random triple sample is prepared in
-`reports/graph_triples_manual_review_sample.csv`. An AI evidence pre-review
-found that the cited passages support the sampled relations in 30/30 rows;
-clinical correctness is marked `unclear` in all 30 pending a human domain
-review. Passage presence and textual support do not establish clinical
-correctness.
+The 30-row random triple sample is in
+`reports/graph_triples_manual_review_sample.csv`. The CSV records source
+passage presence and quote support as `yes` in all 30 rows, and clinical
+correctness as `yes` in 29 rows and `unclear` in one. The CSV names a reviewer
+and date, but does not establish clinical qualifications; qualified clinical
+validation remains unverified. See
+`reports/graph_triples_manual_review.md` for the reconciled status.
