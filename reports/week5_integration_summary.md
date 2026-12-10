@@ -14,10 +14,21 @@ Date: 2026-12-10
   handling are present. Provenance now has `published_on` and `source_version`
   fields; conflict ordering uses verified publication dates and never
   `collected_on`. The duplicate ANSM index entry was consolidated and its
-  existing text path/hash corrected. Of 133 records, 130 local snapshots have
-  verified hashes; 3 have no local text or raw snapshot. No official
-  `published_on` dates or `source_version` labels are verified yet, so those
-  fields remain blank pending source-by-source verification.
+  existing text path/hash corrected. The current provenance reconciliation
+  reports 132 provenance rows and 127 accepted clean documents; four
+  provenance rows have no accepted clean-document match, two clean-text files
+  have no accepted provenance row, and one normalized DailyMed text path is
+  duplicated. The previous 133-record/hash-coverage tally is stale and is not
+  repeated because the current reconciliation report does not recalculate
+  hash coverage.
+
+  Metadata status is documented in
+  `reports/dailymed_metadata_verification_2026-12-10.csv`: all 40 DailyMed
+  provenance rows now have verified publication dates and SPL versions; these
+  represent 39 unique IDs because the paracetamol row is duplicated. In the
+  current provenance CSV, 47 of 132 rows have both metadata fields populated;
+  seven non-DailyMed rows among these are not covered by the DailyMed
+  verification sheet. Populated fields alone do not establish verification.
 - **Person 3 - execution trace:** The app displays retrieved documents,
   graph findings/triples, pipeline steps, tool calls, and citation status.
 - **Person 4 - real tool:** The dose unit checker is available in the UI and
