@@ -6,8 +6,10 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
+import unicodedata
 from typing import TYPE_CHECKING
 
 
@@ -79,7 +81,11 @@ def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
                 trace=trace,
             )
             report = dict(trace.citation_report)
-            status = _result_status(trace)
+            status = _result_status(
+                trace,
+                answer,
+                sample.get("expected_values", []),
+            )
             results.append({
                 "question_id": sample["id"],
                 "status": status,
@@ -94,15 +100,39 @@ def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
         return results
 
 
-def _result_status(trace: ExecutionTrace) -> str:
+def _normalized_value(value: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", value).casefold()
+    without_marks = "".join(
+        character
+        for character in decomposed
+        if not unicodedata.combining(character)
+    )
+    return re.sub(r"\s+", "", without_marks)
+
+
+def _result_status(
+    trace: ExecutionTrace,
+    answer: str = "",
+    expected_values: list[str] | None = None,
+) -> str:
     report = trace.citation_report
     if any("Request refused" in step for step in trace.steps):
         return "refused_as_expected"
     if any(result.findings for result in trace.rule_answers):
-        return "passed"
+        return (
+            "passed"
+            if report.get("final_answer_verified")
+            else "blocked_unverified_claims"
+        )
     if report.get("answer_blocked"):
         return "blocked_unverified_claims"
     if report.get("claims_supported"):
+        normalized_answer = _normalized_value(answer)
+        if any(
+            _normalized_value(value) not in normalized_answer
+            for value in expected_values or []
+        ):
+            return "missing_expected_values"
         return "passed"
     return "no_verifiable_answer"
 
@@ -126,7 +156,11 @@ def main() -> int:
     else:
         print(output)
     return int(any(
-        result["status"] in {"blocked_unverified_claims", "no_verifiable_answer"}
+        result["status"] in {
+            "blocked_unverified_claims",
+            "missing_expected_values",
+            "no_verifiable_answer",
+        }
         for result in results
     ))
 

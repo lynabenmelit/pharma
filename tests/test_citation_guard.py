@@ -117,6 +117,60 @@ class CitationGuardTests(unittest.TestCase):
         self.assertTrue(report["citation_appended"])
         self.assertEqual(report["claims_supported"], 1)
 
+    def test_recovers_full_sentences_from_live_q01_claims(self):
+        source_15 = (
+            "MELOX 15MG est un médicament sous forme de comprime dont la "
+            "substance active est MELOXICAM, produit par le\n"
+            "laboratoire MEDOCHEMIE LTD (CHYPRE)."
+        )
+        source_7_5 = (
+            "MELOX 7,5MG est un médicament sous forme de comprime dont la "
+            "substance active est MELOXICAM, produit par le\n"
+            "laboratoire MEDOCHEMIE LTD (CHYPRE)."
+        )
+        docs = [
+            DummyDoc("meloxicam15.txt", source_15),
+            DummyDoc("meloxicam7,5.txt", source_7_5),
+        ]
+        answer, report = enforce_answer_citations(
+            "MELOX\u202f15\u202fMG est un médicament sous forme de comprime "
+            "dont la substance active est MELOXICAM\u202f… "
+            "[meloxicam15.txt]\n"
+            "FORME\u202f/\u202fDOSAGE:\u202fCOMPRIME\u202f‑\u202f15\u202fMG "
+            "[meloxicam15.txt]\n"
+            "MELOX\u202f7,5\u202fMG est un médicament sous forme de comprime "
+            "dont la substance active est MELOXICAM\u202f… "
+            "[meloxicam7,5.txt]\n"
+            "FORME\u202f/\u202fDOSAGE:\u202fCOMPRIME\u202f‑\u202f7,5\u202fMG "
+            "[meloxicam7,5.txt]",
+            docs,
+        )
+
+        self.assertEqual(
+            answer,
+            " ".join(source_15.split()) + " [meloxicam15.txt]\n"
+            + " ".join(source_7_5.split()) + " [meloxicam7,5.txt]",
+        )
+        self.assertFalse(report["answer_blocked"])
+        self.assertEqual(report["source_sentences_recovered"], 2)
+
+    def test_does_not_recover_a_fabricated_quoted_fragment(self):
+        docs = [
+            DummyDoc(
+                "meloxicam.txt",
+                "MELOX 15MG est un médicament sous forme de comprime.",
+            )
+        ]
+
+        answer, report = enforce_answer_citations(
+            "La notice indique : «MELOX 15MG ne présente aucun risque» "
+            "[meloxicam.txt]",
+            docs,
+        )
+
+        self.assertTrue(report["answer_blocked"])
+        self.assertIn("ne peux pas fournir", answer)
+
     def test_verifies_exact_claims_against_full_retrieved_source(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
