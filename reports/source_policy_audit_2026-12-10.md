@@ -117,26 +117,25 @@ These limitations are noted in the relevant provenance rows.
 
 ### DailyMed publication/version checks
 
-Five DailyMed records were matched to official SPL records by label title,
-labeler, and the local PDF's creation date. The official DailyMed SPL history
-service endpoint `/dailymed/services/v2/spls/{SETID}/history.json` reports the
-publication date and SPL version below. The local PDF creation date was used
-only as corroborating match evidence, not as `collected_on`.
-
-| Provenance record | Official DailyMed record | Published date | Source version |
-|---|---|---|---|
-| `dailymed_azithromycin_table` | [Precision Dose, setid `3962bc34-8236-4ac1-8ffd-2edbd430c3eb`](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=3962bc34-8236-4ac1-8ffd-2edbd430c3eb) | 2026-04-13 | SPL version 4 |
-| `dailymed_cefixime__table` | [Rising Pharma, setid `b5a3c547-3bc7-4856-af9c-1bead294f5d9`](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b5a3c547-3bc7-4856-af9c-1bead294f5d9) | 2026-04-13 | SPL version 3 |
-| `dailymed_céfixime` | [Lupin, setid `6d68dbd9-7d75-4ff1-91db-79ff8ae879ec`](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=6d68dbd9-7d75-4ff1-91db-79ff8ae879ec) | 2025-11-17 | SPL version 14 |
-| `dailymed_hydrochlrothiazide25mg` | [Aurobindo, setid `01f1f478-5493-439f-9b99-f4f82023781c`](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=01f1f478-5493-439f-9b99-f4f82023781c) | 2024-06-27 | SPL version 13 |
-| `dailymed_meloxicam15mg` | [Aiping, setid `f93806e1-88b8-4bcd-ac29-7642ab4d6cbd`](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f93806e1-88b8-4bcd-ac29-7642ab4d6cbd) | 2024-06-17 | SPL version 2 |
+The current [DailyMed metadata verification sheet](dailymed_metadata_verification_2026-12-10.csv)
+contains 40 DailyMed provenance rows representing 39 unique IDs; the
+paracetamol provenance record is duplicated. Thirty-five rows match by unique
+history/title and local PDF creation date. The other five were resolved using
+their provenance SETID, the full official title, the latest official SPL
+history entry, and the revision date printed in the local label. All 40 rows
+now have a verified `published_on` date and SPL version recorded; the
+verification sheet preserves the evidence and method for each row.
 
 All 132 `terms_checked` fields carry a 2026-12-10 source-level case label.
 This records the source-policy check date; it is not a per-document license
-review. The five DailyMed rows above now have verified `published_on` and
-`source_version` values; the other 127 rows remain blank because their official
-date/version has not been verified. No collection date, local hash, filename,
-or file modification time was used as a substitute.
+review. In the current `data/provenance.csv`, 47 of 132 rows have both
+`published_on` and `source_version` populated; this includes 40 DailyMed rows
+(39 unique IDs, including the duplicate paracetamol row) and seven rows from
+other sources that are not covered by that DailyMed verification. The other 85
+rows have one or both fields blank. Populated values outside the verification
+sheet are not thereby confirmed. No collection date, local hash, filename, or
+file modification time was used as a substitute for official
+publication/version evidence.
 
 ### Redistribution gate
 
@@ -144,10 +143,12 @@ The dataset is **not cleared for external redistribution as a whole**. The
 three BDPM records may be covered by the open license only if each extract is
 within scope and the required source/update-date attribution is preserved.
 ANSM reuse is scope-limited and may require prior written authorization. For
-the other 127 provenance records, reuse permission was not established in this
-audit. A populated `terms_checked` value documents review status; it is not a
-license or permission grant. Do not mark the repository cleared until
-applicable terms or written permissions are recorded.
+the 127 records from DzairPharma, ANPP, DailyMed, and MIPH, reuse permission
+was not established in this audit. This rights count is independent of the
+publication/version metadata counts above. A populated `terms_checked` value
+documents review status; it is not a license or permission grant. Do not mark
+the repository cleared until applicable terms or written permissions are
+recorded.
 
 ## Remaining actions
 
@@ -158,8 +159,8 @@ applicable terms or written permissions are recorded.
 3. Resolve the duplicate DailyMed paracetamol collection-date conflict using
    original collection evidence; do not choose a date from the cleaning
    metadata.
-4. Verify `published_on` and `source_version` for the remaining 127 rows from
-   each official document or source page. Keep them blank until that evidence
-   is available.
+4. Document official evidence for the seven populated non-DailyMed records
+   and verify remaining incomplete metadata. Keep values blank or explicitly
+   unverified until evidence is available.
 5. Confirm reuse scope with the project supervisor/legal contact before
    redistribution, especially for Case 2 and Case 3 sources.

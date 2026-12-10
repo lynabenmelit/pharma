@@ -76,9 +76,13 @@ After review, calculate agreement with:
 .\.venv\Scripts\python.exe tests\prepare_answer_review_sample.py --summarize
 ```
 
-The sheet is a review instrument, not evidence that a human review has already
-occurred. No manual verdicts or agreement rates are reported until a reviewer
-fills it in.
+These are the instructions for completing a newly generated sample. The
+current checked-in `reports/answer_verdict_manual_review_sample.csv` has all
+30 rows completed with a human verdict, reviewer, review date, and notes. It
+records 14 `correct` and 16 `partial` verdicts, with no `wrong` verdicts. The
+automatic and human verdicts agree on 25/30 rows (83.3%); the five
+disagreements are all automatic `partial` to human `correct`. This is a
+completed review of the 30-answer sample, not a review of all 270 answers.
 
 
 ## Manual Audit Summary (30-Answer Sample & Partial Cause Breakdown)
