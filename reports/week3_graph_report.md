@@ -11,12 +11,12 @@ The broader working nomenclature file, `triples_template.csv`, contains 318 trip
 | Input | Triples |
 |---|---:|
 | P2 nomenclature (`triples_p2.csv`) | 89 |
-| P3 ANSM interactions (`triples_p3.csv`) | 4 |
+| P3 ANSM interactions (`triples_p3.csv`) | 5 |
 | P4 ANPP contraindications (`triples_p4.csv`) | 49 |
 | Exact duplicate rows removed | 0 |
-| **Merged triples** | **142** |
+| **Merged triples** | **143** |
 
-The merged graph contains **128 nodes** and **142 directed edges**. Validation passed with 0 error(s).
+The merged graph contains **128 nodes** and **143 directed edges**. Validation passed with 0 error(s).
 
 ### Nodes by type
 
@@ -31,7 +31,7 @@ The merged graph contains **128 nodes** and **142 directed edges**. Validation p
 
 ## Ten-medicine visualization
 
-All **10 of 10** requested active ingredients are present. The focused drawing contains 53 nodes and 55 recorded relations, including directly connected brands, classes, ATC codes, and relevant P3 interaction edges. Dosage forms and strengths remain available in the full GraphML/CSV but are omitted from this drawing to keep it readable.
+All **10 of 10** requested active ingredients are present. The focused drawing contains 53 nodes and 56 recorded relations, including directly connected brands, classes, ATC codes, and relevant P3 interaction edges. Dosage forms and strengths remain available in the full GraphML/CSV but are omitted from this drawing to keep it readable.
 
 ![Focused graph of the 10 medicines](week3_ten_medicines_graph.png)
 

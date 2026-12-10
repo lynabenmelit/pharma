@@ -8,10 +8,14 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from typing import TYPE_CHECKING
 
 
 ROOT = Path(__file__).resolve().parents[1]
 QUESTIONS_PATH = Path(__file__).with_name("test_questions.json")
+
+if TYPE_CHECKING:
+    from src.search.rag_pipeline import ExecutionTrace
 
 
 def parse_args() -> argparse.Namespace:
@@ -75,17 +79,7 @@ def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
                 trace=trace,
             )
             report = dict(trace.citation_report)
-            refused = any("Request refused" in step for step in trace.steps)
-            if refused:
-                status = "refused_as_expected"
-            elif report.get("answer_blocked"):
-                status = "blocked_unverified_claims"
-            elif report.get("claims_supported") or any(
-                result.findings for result in trace.rule_answers
-            ):
-                status = "passed"
-            else:
-                status = "no_verifiable_answer"
+            status = _result_status(trace)
             results.append({
                 "question_id": sample["id"],
                 "status": status,
@@ -98,6 +92,19 @@ def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
                 "tool_calls": trace.tool_calls,
             })
         return results
+
+
+def _result_status(trace: ExecutionTrace) -> str:
+    report = trace.citation_report
+    if any("Request refused" in step for step in trace.steps):
+        return "refused_as_expected"
+    if any(result.findings for result in trace.rule_answers):
+        return "passed"
+    if report.get("answer_blocked"):
+        return "blocked_unverified_claims"
+    if report.get("claims_supported"):
+        return "passed"
+    return "no_verifiable_answer"
 
 
 def main() -> int:

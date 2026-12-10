@@ -5,10 +5,12 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections.abc import Iterable
+from pathlib import Path
 
 
 CITATION_PATTERN = re.compile(r"\[([^\[\]]+)\]|【([^【】]+)】")
 CLAIM_SEPARATOR = re.compile(r"(?<=[.!?])\s+")
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def _unique_non_empty(values: Iterable[str]) -> list[str]:
@@ -51,23 +53,52 @@ def _contains_exact_claim(claim: str, evidence: str) -> bool:
     claim_tokens = _tokens(claim)
     if not claim_tokens:
         return False
+    sentence_breaks = re.compile(
+        r"(?<=[.!?])\s+|\n+(?=[A-ZÀ-ÖØ-Þ])"
+    )
     return any(
         _tokens(sentence) == claim_tokens
-        for sentence in re.split(r"(?<=[.!?])\s+|\n+", evidence)
+        for sentence in sentence_breaks.split(evidence)
         if sentence.strip()
     )
+
+
+def _document_evidence(document: object) -> str:
+    excerpt = str(getattr(document, "content", ""))
+    source = str(getattr(document, "source", "")).strip()
+    if not source:
+        return excerpt
+
+    source_path = Path(source)
+    if not source_path.is_absolute():
+        source_path = PROJECT_ROOT / source_path
+    try:
+        resolved_source = source_path.resolve(strict=True)
+    except FileNotFoundError:
+        return excerpt
+
+    allowed_roots = (
+        (PROJECT_ROOT / "data" / "text").resolve(),
+        (PROJECT_ROOT / "data" / "text_clean").resolve(),
+    )
+    if not any(resolved_source.is_relative_to(root) for root in allowed_roots):
+        return excerpt
+    return f"{excerpt}\n{resolved_source.read_text(encoding='utf-8')}"
 
 
 def verify_claim_support(
     answer: str,
     documents: Iterable[object],
 ) -> tuple[str, dict[str, object]]:
-    """Keep only claim sentences that exactly occur in a cited evidence excerpt.
+    """Keep only claims that exactly occur in their retrieved source text.
 
-    An uncited exact quotation can receive its matching source citation. Claims
-    that are not verbatim evidence are reported for blocking by the caller.
+    Local source files are checked only for documents already retrieved by the
+    caller. An uncited exact quotation can receive its matching citation.
     """
     doc_list = list(documents)
+    document_evidence = [
+        (document, _document_evidence(document)) for document in doc_list
+    ]
     document_titles = {
         str(getattr(document, "title", "")).strip()
         for document in doc_list
@@ -111,10 +142,10 @@ def verify_claim_support(
             checked += 1
             matching_documents = [
                 document
-                for document in doc_list
+                for document, evidence in document_evidence
                 if _contains_exact_claim(
                     sentence,
-                    str(getattr(document, "content", "")),
+                    evidence,
                 )
             ]
             cited_matches = [
