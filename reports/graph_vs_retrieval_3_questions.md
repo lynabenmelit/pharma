@@ -1,5 +1,9 @@
 # Graph-Augmented Retrieval Comparison
 
+> Historical three-question pilot. The ten-case preflight and paired live
+> answer comparison are documented in
+> `reports/graph_vs_retrieval_10_questions.md`.
+
 ## Method
 
 Three product-specific contraindication questions were answered twice: once

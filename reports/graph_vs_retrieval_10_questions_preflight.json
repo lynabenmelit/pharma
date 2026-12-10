@@ -1,0 +1,748 @@
+{
+  "status": "preflight_passed_answer_comparison_not_run",
+  "answer_generation": "not_run_requires_explicit_live_opt_in",
+  "question_count": 10,
+  "direct_question_count": 5,
+  "multi_hop_question_count": 5,
+  "cases": [
+    {
+      "question_id": "G01",
+      "question": "Quelles sont les contre-indications de Aspirine Cardio 100 mg en gelules ?",
+      "case_type": "direct",
+      "retrieved_sources": [
+        "anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+        "anpp_paracétamol_Rynza.txt",
+        "anpp_KETOPROFENE.txt",
+        "anpp_piroxicam.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_hypersensibilite",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "• Hypersensibilité composés dérivés de l'acide acétylsalicylique ou à l'un des excipients mentionnés à la rubrique 6.1.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_grossesse",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Dosage de plus de 100 mg par jour : Grossesse, à partir du début du 6ème mois (24 semaines d'aménorrhée) pour des doses d'aspirine supérieures à 100 mg par jour (voir rubrique 4.6).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_grossesse",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_asthme_induit_par_l_aspirine",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Antécédents d'asthme induit par l'administration d'acétylsalicylates ou de substances ayant une action similaire, en particulier les anti-inflammatoires non stéroïdiens.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_asthme_induit_par_l_aspirine",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_ulcere_gastroduodenal",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Ulcère gastroduodénal actif ou antécédents d'ulcère gastroduodénal récurrent et/ou saignements gastriques/intestinaux, ou autres types de saignements, notamment hémorragies vasculaires cérébrales.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_ulcere_gastroduodenal",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_saignement_gastrique_intestinaux",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Ulcère gastroduodénal actif ou antécédents d'ulcère gastroduodénal récurrent et/ou saignements gastriques/intestinaux, ou autres types de saignements, notamment hémorragies vasculaires cérébrales.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_saignement_gastrique_intestinaux",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_hemorragie_vasculaire_cerebrale",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Ulcère gastroduodénal actif ou antécédents d'ulcère gastroduodénal récurrent et/ou saignements gastriques/intestinaux, ou autres types de saignements, notamment hémorragies vasculaires cérébrales.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hemorragie_vasculaire_cerebrale",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_diathese_hemorragique",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Diathèse hémorragique ; troubles de la coagulation, notamment hémophilie et thrombocytopénie.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_diathese_hemorragique",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_trouble_de_la_coagulation",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Diathèse hémorragique ; troubles de la coagulation, notamment hémophilie et thrombocytopénie.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_trouble_de_la_coagulation",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_insuffisance_hepatique",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Insuffisance hépatique sévère.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_insuffisance_hepatique",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_insuffisance_renale",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Insuffisance rénale sévère.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_insuffisance_renale",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+          "object": "contraindication_insuffisance_cardiaque",
+          "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt",
+          "passage": "Insuffisance cardiaque sévère.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_aspirine_cardio_100_mg_en_gelules",
+              "relation": "contraindicated_in",
+              "object": "contraindication_insuffisance_cardiaque",
+              "source_file": "data/text_clean/anpp/anpp_ACIDE_ACETYLSALICYLIQUE.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G02",
+      "question": "Quelles sont les contre-indications de Mibral 5 mg gelule ?",
+      "case_type": "direct",
+      "retrieved_sources": [
+        "anpp_amlodipine.txt",
+        "anpp_paracétamol_Rynza.txt",
+        "anpp_célécoxib.txt",
+        "dzairPharma_AMLOCARDINE 10 mg gelule.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_mibral_5_mg_gelule",
+          "object": "contraindication_hypersensibilite_aux_derive_de_la_dihydropyridine_a_l_amlodipine_ou_aux_excipient",
+          "source_file": "data/text_clean/anpp/anpp_amlodipine.txt",
+          "passage": "Une hypersensibilité aux dérivés de la dihydropyridine, à l'amlodipine ou à l'un des excipients mentionnés à la rubrique 6.1.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_mibral_5_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite_aux_derive_de_la_dihydropyridine_a_l_amlodipine_ou_aux_excipient",
+              "source_file": "data/text_clean/anpp/anpp_amlodipine.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_mibral_5_mg_gelule",
+          "object": "contraindication_hypotension_severe",
+          "source_file": "data/text_clean/anpp/anpp_amlodipine.txt",
+          "passage": "Une hypotension sévère.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_mibral_5_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypotension_severe",
+              "source_file": "data/text_clean/anpp/anpp_amlodipine.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_mibral_5_mg_gelule",
+          "object": "contraindication_choc",
+          "source_file": "data/text_clean/anpp/anpp_amlodipine.txt",
+          "passage": "Un choc (y compris choc cardiogénique).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_mibral_5_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_choc",
+              "source_file": "data/text_clean/anpp/anpp_amlodipine.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_mibral_5_mg_gelule",
+          "object": "contraindication_obstruction_de_la_voie_d_ejection_du_ventricule_gauche",
+          "source_file": "data/text_clean/anpp/anpp_amlodipine.txt",
+          "passage": "Une obstruction de la voie d'éjection du ventricule gauche (par exemple, sténose aortique de degré élevé).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_mibral_5_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_obstruction_de_la_voie_d_ejection_du_ventricule_gauche",
+              "source_file": "data/text_clean/anpp/anpp_amlodipine.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_mibral_5_mg_gelule",
+          "object": "contraindication_insuffisance_cardiaque_hemodynamiquement_instable_apre_un_infarctus_aigu_du_myocarde",
+          "source_file": "data/text_clean/anpp/anpp_amlodipine.txt",
+          "passage": "Une insuffisance cardiaque hémodynamiquement instable après un infarctus aigu du myocarde.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_mibral_5_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_insuffisance_cardiaque_hemodynamiquement_instable_apre_un_infarctus_aigu_du_myocarde",
+              "source_file": "data/text_clean/anpp/anpp_amlodipine.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G03",
+      "question": "Quelles sont les contre-indications de Cebrex 200 mg gelule ?",
+      "case_type": "direct",
+      "retrieved_sources": [
+        "anpp_célécoxib.txt",
+        "anpp_paracétamol_Rynza.txt",
+        "dzairPharma_célécoxib.txt",
+        "dzairPharma_AMLOCARDINE 10 mg gelule.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_cebrex_200_mg_gelule",
+          "object": "contraindication_hypersensibilite_a_la_substance_active_ou_aux_excipient",
+          "source_file": "data/text_clean/anpp/anpp_célécoxib.txt",
+          "passage": "Hypersensibilité à la substance active ou à l'un des excipients mentionnés à la rubrique 6.1.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_cebrex_200_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite_a_la_substance_active_ou_aux_excipient",
+              "source_file": "data/text_clean/anpp/anpp_célécoxib.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_cebrex_200_mg_gelule",
+          "object": "contraindication_hypersensibilite_connue_aux_sulfamide",
+          "source_file": "data/text_clean/anpp/anpp_célécoxib.txt",
+          "passage": "Hypersensibilité connue aux sulfamides.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_cebrex_200_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite_connue_aux_sulfamide",
+              "source_file": "data/text_clean/anpp/anpp_célécoxib.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_cebrex_200_mg_gelule",
+          "object": "contraindication_ulcere_peptique_evolutif_ou_saignement_gastro_intestinal",
+          "source_file": "data/text_clean/anpp/anpp_célécoxib.txt",
+          "passage": "Ulcère peptique évolutif ou saignement gastro-intestinal (GI).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_cebrex_200_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_ulcere_peptique_evolutif_ou_saignement_gastro_intestinal",
+              "source_file": "data/text_clean/anpp/anpp_célécoxib.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_cebrex_200_mg_gelule",
+          "object": "contraindication_antecedent_d_asthme_de_rhinite_aigue_de_polype_nasaux_d_oedeme_de_quincke_d_urticaire_ou_autre_reaction_allergique_aux_ains",
+          "source_file": "data/text_clean/anpp/anpp_célécoxib.txt",
+          "passage": "Antécédents d'asthme, de rhinite aiguë, de polypes nasaux, d'oedème de Quincke, d'urticaire ou autres réactions de type allergique déclenchées par la prise d'acide acétylsalicylique (aspirine) ou d'autres anti-inflammatoires non stéroïdiens (AINS), y compris les inhibiteurs de la COX-2.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_cebrex_200_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_antecedent_d_asthme_de_rhinite_aigue_de_polype_nasaux_d_oedeme_de_quincke_d_urticaire_ou_autre_reaction_allergique_aux_ains",
+              "source_file": "data/text_clean/anpp/anpp_célécoxib.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_cebrex_200_mg_gelule",
+          "object": "contraindication_grossesse_et_femme_en_age_de_procreer_sans_contraception_efficace",
+          "source_file": "data/text_clean/anpp/anpp_célécoxib.txt",
+          "passage": "Grossesse et femmes en âge de procréer, en l'absence d'une contraception efficace (voir rubrique 4.6).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_cebrex_200_mg_gelule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_grossesse_et_femme_en_age_de_procreer_sans_contraception_efficace",
+              "source_file": "data/text_clean/anpp/anpp_célécoxib.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G04",
+      "question": "Quelles sont les contre-indications de Flagyl 250mg comprime pellicule ?",
+      "case_type": "direct",
+      "retrieved_sources": [
+        "anpp_métronidazole.txt",
+        "dzairPharma_clarithromycine_250mg.txt",
+        "dzairPharma_methyldopa.txt",
+        "dzairPharma_CEFROZINE 250 mg.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_flagyl_250mg_comprime_pellicule",
+          "object": "contraindication_hypersensibilite_au_metronidazole_ou_a_la_famille_des_imidazole_ou_a_l_un_des_excipient",
+          "source_file": "data/text_clean/anpp/anpp_métronidazole.txt",
+          "passage": "Hypersensibilité au métronidazole ou à la famille des imidazolés ou à l'un des excipients.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_flagyl_250mg_comprime_pellicule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite_au_metronidazole_ou_a_la_famille_des_imidazole_ou_a_l_un_des_excipient",
+              "source_file": "data/text_clean/anpp/anpp_métronidazole.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_flagyl_250mg_comprime_pellicule",
+          "object": "contraindication_allergie_au_ble",
+          "source_file": "data/text_clean/anpp/anpp_métronidazole.txt",
+          "passage": "Patient présentant une allergie au blé (autre que la maladie coeliaque).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_flagyl_250mg_comprime_pellicule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_allergie_au_ble",
+              "source_file": "data/text_clean/anpp/anpp_métronidazole.txt"
+            }
+          ]
+        },
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_flagyl_250mg_comprime_pellicule",
+          "object": "contraindication_enfant",
+          "source_file": "data/text_clean/anpp/anpp_métronidazole.txt",
+          "passage": "Enfant âgé de moins de 6 ans, en raison de la forme pharmaceutique.",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_flagyl_250mg_comprime_pellicule",
+              "relation": "contraindicated_in",
+              "object": "contraindication_enfant",
+              "source_file": "data/text_clean/anpp/anpp_métronidazole.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G05",
+      "question": "Quelles sont les contre-indications de Panadol 1g ?",
+      "case_type": "direct",
+      "retrieved_sources": [
+        "anpp_paracétamol_Panadol 1g.txt",
+        "anpp_paracétamol_PanadolExtra.txt",
+        "dzairPharma_amoxicilline.txt",
+        "anpp_paracétamol_Rynza.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "contraindication",
+          "level": "",
+          "subject": "medicament_panadol_1g",
+          "object": "contraindication_hypersensibilite_au_paracetamol_ou_a_l_un_des_autre_constituant",
+          "source_file": "data/text_clean/anpp/anpp_paracétamol_Panadol 1g.txt",
+          "passage": "Hypersensibilité au paracétamol ou à l'un des autres constituants (se référer à la rubrique 6.1 liste des excipients).",
+          "path": [],
+          "triples": [
+            {
+              "subject": "medicament_panadol_1g",
+              "relation": "contraindicated_in",
+              "object": "contraindication_hypersensibilite_au_paracetamol_ou_a_l_un_des_autre_constituant",
+              "source_file": "data/text_clean/anpp/anpp_paracétamol_Panadol 1g.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G06",
+      "question": "Y a-t-il une interaction entre Adfen et Enalapril Mylan ?",
+      "case_type": "multi_hop",
+      "retrieved_sources": [
+        "dzairPharma_énalapril_20mg.txt",
+        "dzairPharma_énalapril_5mg.txt",
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "interaction",
+          "level": "PE",
+          "subject": "therapeutic_class_ains",
+          "object": "therapeutic_class_iec",
+          "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+          "passage": "+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "path": [
+            "active_ingredient_ibuprofene",
+            "therapeutic_class_ains",
+            "interacts_with:PE",
+            "therapeutic_class_iec",
+            "active_ingredient_enalapril"
+          ],
+          "triples": [
+            {
+              "subject": "active_ingredient_ibuprofene",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_ains",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "therapeutic_class_ains",
+              "relation": "interacts_with:PE",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "active_ingredient_enalapril",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G07",
+      "question": "Y a-t-il une interaction entre Adfen et Everyl ?",
+      "case_type": "multi_hop",
+      "retrieved_sources": [
+        "ansm_thesaurus_interactions_2023-09.txt",
+        "dzairPharma_IBUPRANE.txt",
+        "anpp_paracétamol_Doliprane 2.4%.txt",
+        "dzairPharma_amoxicilline.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "interaction",
+          "level": "PE",
+          "subject": "therapeutic_class_ains",
+          "object": "therapeutic_class_iec",
+          "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+          "passage": "+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "path": [
+            "active_ingredient_ibuprofene",
+            "therapeutic_class_ains",
+            "interacts_with:PE",
+            "therapeutic_class_iec",
+            "active_ingredient_perindopril"
+          ],
+          "triples": [
+            {
+              "subject": "active_ingredient_ibuprofene",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_ains",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "therapeutic_class_ains",
+              "relation": "interacts_with:PE",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "active_ingredient_perindopril",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G08",
+      "question": "Y a-t-il une interaction entre Adfen et Ramipril Beker ?",
+      "case_type": "multi_hop",
+      "retrieved_sources": [
+        "dzairPharma_ramipril.txt",
+        "ansm_thesaurus_interactions_2023-09.txt",
+        "dzairPharma_IBUPRANE.txt",
+        "dzairPharma_ciprofloxacine_500mg.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "interaction",
+          "level": "PE",
+          "subject": "therapeutic_class_ains",
+          "object": "therapeutic_class_iec",
+          "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+          "passage": "+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "path": [
+            "active_ingredient_ibuprofene",
+            "therapeutic_class_ains",
+            "interacts_with:PE",
+            "therapeutic_class_iec",
+            "active_ingredient_ramipril"
+          ],
+          "triples": [
+            {
+              "subject": "active_ingredient_ibuprofene",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_ains",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "therapeutic_class_ains",
+              "relation": "interacts_with:PE",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "active_ingredient_ramipril",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G09",
+      "question": "Y a-t-il une interaction entre Clofenal et Enalapril Mylan ?",
+      "case_type": "multi_hop",
+      "retrieved_sources": [
+        "dzairPharma_énalapril_20mg.txt",
+        "dzairPharma_énalapril_5mg.txt",
+        "dzairPharma_DICLOFENAC.txt",
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "interaction",
+          "level": "PE",
+          "subject": "therapeutic_class_ains",
+          "object": "therapeutic_class_iec",
+          "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+          "passage": "+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "path": [
+            "active_ingredient_diclofenac",
+            "therapeutic_class_ains",
+            "interacts_with:PE",
+            "therapeutic_class_iec",
+            "active_ingredient_enalapril"
+          ],
+          "triples": [
+            {
+              "subject": "active_ingredient_diclofenac",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_ains",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "therapeutic_class_ains",
+              "relation": "interacts_with:PE",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "active_ingredient_enalapril",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "question_id": "G10",
+      "question": "Y a-t-il une interaction entre Naprolgic et Ramipril Beker ?",
+      "case_type": "multi_hop",
+      "retrieved_sources": [
+        "dzairPharma_naproxène_275mg.txt",
+        "dzairPharma_naproxéne_550mg.txt",
+        "dzairPharma_ramipril.txt",
+        "ansm_thesaurus_interactions_2023-09.txt"
+      ],
+      "graph_status": "found",
+      "graph_findings": [
+        {
+          "kind": "interaction",
+          "level": "PE",
+          "subject": "therapeutic_class_ains",
+          "object": "therapeutic_class_iec",
+          "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+          "passage": "+ INHIBITEURS DE L'ENZYME DE CONVERSION Précaution d'emploi Hydrater le malade et surveiller la fonction rénale en début de traitement et régulièrement pendant l’association.",
+          "path": [
+            "active_ingredient_naproxene",
+            "therapeutic_class_ains",
+            "interacts_with:PE",
+            "therapeutic_class_iec",
+            "active_ingredient_ramipril"
+          ],
+          "triples": [
+            {
+              "subject": "active_ingredient_naproxene",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_ains",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "therapeutic_class_ains",
+              "relation": "interacts_with:PE",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            },
+            {
+              "subject": "active_ingredient_ramipril",
+              "relation": "belongs_to",
+              "object": "therapeutic_class_iec",
+              "source_file": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
