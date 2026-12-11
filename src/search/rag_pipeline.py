@@ -12,10 +12,14 @@ from pathlib import Path
 from src.llm import ask
 from src.normalize.normalizer import MedicineResolver, normalize_name
 from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
-from src.search.bm25 import retrieve_bm25
+from src.search.bm25 import retrieve_bm25, tokenize
 from src.search.semantic import retrieve_semantic
 from src.source_policy import source_priority
-from src.verify.citations import enforce_answer_citations, verify_citations
+from src.verify.citations import (
+    enforce_answer_citations,
+    read_document_evidence,
+    verify_citations,
+)
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -168,15 +172,164 @@ def retrieve_documents(
     return selected
 
 
+def _expand_retrieval_query(question: str) -> str:
+    normalized = normalize_name(question)
+    expansions: list[str] = []
+    if "side effect" in normalized or "adverse reaction" in normalized:
+        expansions.extend(("effets secondaires", "effets indesirables"))
+    elif any(
+        term in normalized
+        for term in (
+            "effet secondaire",
+            "effets secondaires",
+            "effet indesirable",
+            "effets indesirables",
+        )
+    ):
+        expansions.extend(("side effects", "adverse reactions"))
+
+    if "leaflet" in normalized or "package insert" in normalized:
+        expansions.append("notice")
+    elif "notice" in normalized or "rcp" in normalized:
+        expansions.append("leaflet")
+
+    return " ".join((question, *expansions))
+
+
+def _filter_candidates_by_product_name(
+    question: str,
+    candidates: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    query_terms = set(normalize_name(question).split())
+    query_terms.difference_update({
+        "a", "an", "and", "are", "about", "does", "effect", "effects",
+        "adverse", "reaction", "reactions", "side", "leaflet", "package",
+        "insert", "what", "which", "the", "of", "for", "in", "on",
+        "notice", "rcp", "effet", "effets", "secondaire", "secondaires",
+        "indesirable", "indesirables", "quel", "quelle", "quels", "quelles",
+        "mentionne", "mentions", "sur", "dans", "pour", "avec", "de", "du",
+        "des", "la", "le", "les", "un", "une", "au", "aux",
+    })
+    drug_terms = {
+        term
+        for candidate in candidates
+        for term in normalize_name(str(candidate.get("drug_norm", ""))).split()
+    }
+    source_terms = {
+        id(candidate): set(tokenize(str(candidate.get("source", ""))))
+        for candidate in candidates
+    }
+    product_terms = query_terms.intersection(
+        term for terms in source_terms.values() for term in terms
+    ).difference(drug_terms)
+    if not product_terms:
+        return candidates
+
+    product_matches = [
+        candidate
+        for candidate in candidates
+        if product_terms.issubset(source_terms[id(candidate)])
+    ]
+    return product_matches or candidates
+
+
+def _is_adverse_effect_query(question: str) -> bool:
+    query_tokens = set(tokenize(question))
+    return (
+        {"side", "effects"}.issubset(query_tokens)
+        or {"adverse", "reactions"}.issubset(query_tokens)
+        or {"effets", "indesirables"}.issubset(query_tokens)
+        or {"effets", "secondaires"}.issubset(query_tokens)
+    )
+
+
+def _prioritize_adverse_effect_section(
+    question: str,
+    candidates: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    if not _is_adverse_effect_query(question):
+        return candidates
+
+    documents: dict[str, list[dict[str, object]]] = {}
+    for candidate in candidates:
+        documents.setdefault(str(candidate.get("source", "")), []).append(candidate)
+
+    prioritized: list[dict[str, object]] = []
+    selected_ids: set[int] = set()
+    for document_candidates in documents.values():
+        section_start = next(
+            (
+                candidate
+                for candidate in document_candidates
+                if re.search(
+                    r"\b4 8 effets indesirables\b",
+                    " ".join(tokenize(str(candidate.get("text", "")))),
+                )
+            ),
+            None,
+        )
+        if section_start is None:
+            continue
+
+        try:
+            start_index = int(section_start.get("chunk_index", 0))
+        except (TypeError, ValueError):
+            continue
+        ordered = sorted(
+            document_candidates,
+            key=lambda candidate: int(candidate.get("chunk_index", 0)),
+        )
+        for candidate in ordered:
+            try:
+                chunk_index = int(candidate.get("chunk_index", 0))
+            except (TypeError, ValueError):
+                continue
+            if chunk_index < start_index:
+                continue
+            prioritized.append(candidate)
+            selected_ids.add(id(candidate))
+            chunk_tokens = " ".join(tokenize(str(candidate.get("text", ""))))
+            if chunk_index > start_index and re.search(r"\b4 9\b", chunk_tokens):
+                break
+
+    return prioritized + [
+        candidate for candidate in candidates if id(candidate) not in selected_ids
+    ]
+
+
 def retrieve_passages(
     question: str,
     top_k: int = 5,
     mode: str = "bm25",
     bm25_weight: float = 0.5,
 ) -> list[SourceDocument]:
-    """Retrieve a bounded list of individual local passages."""
+    """Retrieve up to ``top_k`` passages, preferring exact medicine metadata."""
     source_urls = _source_urls()
-    candidates = _retrieve_candidates(question, top_k, mode, bm25_weight)
+    expanded_question = _expand_retrieval_query(question)
+    candidates = _retrieve_candidates(
+        expanded_question,
+        top_k * 8,
+        mode,
+        bm25_weight,
+    )
+    query_terms = set(normalize_name(question).split())
+    medicine_matches = [
+        candidate
+        for candidate in candidates
+        if query_terms.intersection(
+            normalize_name(str(candidate.get("drug_norm", ""))).split()
+        )
+    ]
+    if medicine_matches:
+        exact_medicine_matches = [
+            candidate
+            for candidate in medicine_matches
+            if set(normalize_name(str(candidate.get("drug_norm", ""))).split())
+            .issubset(query_terms)
+        ]
+        candidates = exact_medicine_matches or medicine_matches
+    candidates = _filter_candidates_by_product_name(question, candidates)
+    candidates = _prioritize_adverse_effect_section(question, candidates)
     return [
         SourceDocument(
             title=Path(str(candidate["source"])).name,
@@ -269,6 +422,131 @@ def _form_dosage_source_answer(
                 seen.add(key)
 
     return "\n".join(answer_lines) if answer_lines else None
+
+
+def _form_adverse_effect_source_answer(
+    question: str,
+    documents: Sequence[SourceDocument],
+) -> str | None:
+    if not _is_adverse_effect_query(question):
+        return None
+
+    seen_titles: set[str] = set()
+    for document in documents:
+        if not document.title or document.title in seen_titles:
+            continue
+        seen_titles.add(document.title)
+        lines = read_document_evidence(document).splitlines()
+        start = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if tokenize(line)[:4] == ["4", "8", "effets", "indesirables"]
+            ),
+            None,
+        )
+        if start is None:
+            continue
+        end = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if index > start
+                and tokenize(line)[:4]
+                == ["declaration", "des", "effets", "indesirables"]
+            ),
+            None,
+        )
+        if end is None:
+            end = next(
+                (
+                    index
+                    for index, line in enumerate(lines)
+                    if index > start
+                    and tokenize(line)[:3] == ["4", "9", "surdosage"]
+                ),
+                None,
+            )
+        if end is None:
+            continue
+
+        excluded_rows = {
+            "4 8 effets indesirables",
+            "4 8",
+            "effets indesirables",
+            "classe de",
+            "d organe",
+            "evenement effet indesirable",
+            "frequence",
+            "paracetamol",
+            "cafeine",
+            "hematologiques",
+            "et",
+            "du systeme",
+            "lymphatique",
+            "immunitaire",
+            "nerveux",
+            "respiratoires",
+            "thoraciques et",
+            "mediastinales",
+            "gastrointestinales",
+            "hepatobiliaires",
+            "affections de la",
+            "peau et du",
+            "tissu sous cutane",
+            "rein et des",
+            "voies urinaires",
+            "troubles",
+            "generaux et",
+            "anomalies au site",
+            "d administration",
+            "lesions",
+            "intoxications et",
+            "complications",
+            "procedurales",
+            "systeme nerveux",
+            "rare",
+        }
+        source_rows = [
+            line.strip()
+            for line in lines[start:end]
+            if line.strip() and not line.strip().isdigit()
+        ]
+        effect_rows: list[str] = []
+        for line in source_rows:
+            normalized = " ".join(tokenize(line))
+            if (
+                normalized in excluded_rows
+                or normalized.startswith(
+                    (
+                        "les frequences sont definies",
+                        "au sein de chaque groupe",
+                        "decroissant de gravite",
+                        "tres frequent",
+                        "peu frequent",
+                        "indeterminee",
+                    )
+                )
+            ):
+                continue
+            effect_rows.append(line)
+
+        grouped_rows: list[str] = []
+        for line in effect_rows:
+            if grouped_rows and (line[0].islower() or line.startswith("(")):
+                grouped_rows[-1] = f"{grouped_rows[-1]} {line}"
+            else:
+                grouped_rows.append(line)
+
+        if grouped_rows:
+            answer_rows = [
+                f"- Effets indésirables [{document.title}]"
+            ]
+            answer_rows.extend(
+                f"- {line} [{document.title}]" for line in grouped_rows
+            )
+            return "\n".join(answer_rows)
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -901,7 +1179,15 @@ Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
 Pour chaque affirmation factuelle, copie une phrase exacte des sources, sans
 paraphrase, et place sa citation à la fin de la phrase. Une phrase par ligne.
+Si la question porte sur les effets indésirables et que la source présente une
+rubrique ou un tableau correspondant, couvre les effets pertinents de cette
+rubrique, pas un seul exemple. Reproduis chaque entrée pertinente exactement
+sur sa propre ligne, avec sa citation. Ne déduis pas les fréquences si la
+source ne les associe pas clairement aux effets.
 Si aucune phrase exacte ne répond à la question, indique-le sans compléter.
+Ne généralise pas une information propre à une spécialité ou à une association
+de substances à tous les médicaments contenant le même principe actif. Garde
+chaque affirmation limitée au produit décrit par la source.
 En cas de désaccord, applique cette priorité selon le sujet : la nomenclature
 nationale pour les noms enregistrés, formes et codes ATC ; les RCP de l'ANPP
 pour les informations propres à un produit et ses contre-indications ; l'ANSM
@@ -918,22 +1204,37 @@ Question : {question}
 Sources locales :
 {build_context(answer_documents) or "(Aucun extrait textuel local supplémentaire.)"}
 """
-    draft_answer = ask(
-        prompt,
-        system=system,
-        run=run,
-        temperature=temperature,
-        evidence_context=rule_context,
-    )
-    if trace is not None:
-        trace.steps.append("Generated a draft answer from the supplied local evidence.")
-    source_answer = _form_dosage_source_answer(question, answer_documents)
-    if source_answer:
-        draft_answer = source_answer
+    adverse_effect_answer = None
+    if not rule_answers:
+        adverse_effect_answer = _form_adverse_effect_source_answer(
+            question,
+            answer_documents,
+        )
+    if adverse_effect_answer:
+        draft_answer = adverse_effect_answer
         if trace is not None:
             trace.steps.append(
-                "Used exact retrieved source sentences for form and dosage."
+                "Returned the retrieved adverse-effects section verbatim."
             )
+    else:
+        draft_answer = ask(
+            prompt,
+            system=system,
+            run=run,
+            temperature=temperature,
+            evidence_context=rule_context,
+        )
+        if trace is not None:
+            trace.steps.append(
+                "Generated a draft answer from the supplied local evidence."
+            )
+        source_answer = _form_dosage_source_answer(question, answer_documents)
+        if source_answer:
+            draft_answer = source_answer
+            if trace is not None:
+                trace.steps.append(
+                    "Used exact retrieved source sentences for form and dosage."
+                )
     if rule_answers:
         draft_answer = _strip_model_severity_claims(draft_answer, rule_answers)
 

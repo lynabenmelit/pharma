@@ -10,6 +10,9 @@ class BM25Tests(unittest.TestCase):
     def test_tokenize_removes_accents(self):
         self.assertEqual(tokenize("Précautions d'emploi"), ["precautions", "d", "emploi"])
 
+    def test_tokenize_splits_camel_case_product_names(self):
+        self.assertEqual(tokenize("PanadolExtra"), ["panadol", "extra"])
+
     def test_retrieves_relevant_chunks_with_required_shape(self):
         chunks = [
             {"chunk_id": "dose", "text": "La dose recommandée est de 500 mg.", "source": "notice"},
@@ -18,7 +21,10 @@ class BM25Tests(unittest.TestCase):
         ]
         result = BM25Retriever(chunks).retrieve("dose 500 mg", top_k=1)
         self.assertEqual(result[0]["id"], "dose")
-        self.assertEqual(set(result[0]), {"id", "text", "score", "source"})
+        self.assertEqual(
+            set(result[0]),
+            {"id", "text", "score", "source", "drug_norm", "chunk_index"},
+        )
         self.assertGreater(result[0]["score"], 0)
 
     def test_loads_jsonl_chunks(self):
@@ -34,6 +40,7 @@ class BM25Tests(unittest.TestCase):
         chunks = [
             {
                 "chunk_id": "aspirin",
+                "chunk_index": 0,
                 "text": "Le produit soulage la douleur légère.",
                 "drug": "acide acétylsalicylique",
                 "drug_norm": "acide acetylsalicylique",
@@ -41,6 +48,7 @@ class BM25Tests(unittest.TestCase):
             },
             {
                 "chunk_id": "diclofenac",
+                "chunk_index": 0,
                 "text": "Grossesse : toute prise est contre-indiquée.",
                 "drug": "diclofénac",
                 "drug_norm": "diclofenac",
@@ -54,6 +62,7 @@ class BM25Tests(unittest.TestCase):
         chunks = [
             {
                 "chunk_id": "match",
+                "chunk_index": 0,
                 "text": "Aspirine douleur.",
                 "drug": "aspirine",
                 "drug_norm": "aspirine",
@@ -61,6 +70,7 @@ class BM25Tests(unittest.TestCase):
             },
             {
                 "chunk_id": "bm25-only",
+                "chunk_index": 0,
                 "text": "Douleur aspirine notice.",
                 "drug": "",
                 "drug_norm": "",

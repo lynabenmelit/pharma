@@ -17,6 +17,7 @@ CHUNKS_FILE = ROOT / "data" / "chunks.jsonl"
 
 def tokenize(value: str) -> list[str]:
     """Normalize accents and return searchable word tokens."""
+    value = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", value)
     normalized = unicodedata.normalize("NFKD", value)
     normalized = "".join(
         character for character in normalized if not unicodedata.combining(character)
@@ -102,6 +103,8 @@ class BM25Retriever:
                     "text": chunk["text"],
                     "score": score,
                     "source": chunk.get("document_path") or chunk.get("source", ""),
+                    "drug_norm": str(chunk.get("drug_norm", "")),
+                    "chunk_index": int(chunk.get("chunk_index", 0)),
                 }
             )
             if len(results) == top_k:
