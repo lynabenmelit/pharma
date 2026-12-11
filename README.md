@@ -53,16 +53,21 @@ retrieval, in either mode. The refusal is:
 The model is not the primary search index and does not receive the expected
 evaluation answers.
 
-Generated answers must use source wording verbatim, one factual sentence per
-line, with a matching citation. The pipeline checks each sentence against a
-complete sentence in the retrieved source text (including its local text file
-when available), adds a citation only when an exact source match exists, and
-blocks unmatched claims. This is a conservative exact-text check, not a general
-semantic entailment system; paraphrases may be blocked and cited passages
-should still be reviewed. If a draft wraps a verbatim source sentence in
-quotation or explanatory text, the verifier can recover the source sentence
-only when the quoted words occur in the retrieved local evidence; unsupported
-claims remain blocked.
+Model-generated answers must use source wording verbatim, with a matching
+citation. The pipeline checks claims against retrieved source text (and the
+corresponding local text file when available), adds citations only for exact
+source matches, and blocks unsupported claims. This is a conservative
+exact-text check, not a general semantic-entailment system; paraphrases may be
+blocked and cited passages should still be reviewed.
+
+For a question about a named product's adverse effects, when its ANPP leaflet
+is retrieved, the app extracts the product's section 4.8 locally instead of
+asking the model to summarize the table. The output omits PDF table headings,
+frequency definitions, and page-break noise; it groups wrapped lines when
+possible and cites each retained source entry. Frequencies are not inferred
+when the extracted table does not clearly associate them with individual
+effects. The source remains an extracted document, so its formatting and
+table associations should be checked against the official leaflet.
 
 ## Repository layout
 
@@ -768,20 +773,32 @@ not bypass this safety check. Use factual questions about what local sources
 say to test retrieval; do not use the assistant to decide what someone should
 take.
 
-For each non-empty question, the app:
+To check product-specific adverse-effect retrieval, enable the agent checkbox
+and ask:
+
+> Quels effets indésirables sont mentionnés dans la notice du Panadol Extra ?
+
+The answer should come from `anpp_paracétamol_PanadolExtra.txt`, show a
+readable list rather than the raw PDF table layout, and contain only effects
+supported by that leaflet. Open **Execution trace** to inspect the search
+query, retrieved passages, and citation-verification result. The agent's
+planning step uses Groq; the adverse-effects section itself is extracted from
+the local source rather than summarized by the model.
+
+For other non-empty questions, the app:
 
 1. loads the local chunk corpus;
 2. tokenizes the question with lowercase and accent removal;
-3. retrieves matches using the configured retrieval mode;
-4. selects up to four distinct source documents;
-5. limits retrieved excerpts to 12,000 characters, then detects recognized
-   medicine names in interaction and contraindication questions and evaluates
-   the corresponding local graph rules;
-6. sends retrieved passages and structured rule findings to Groq together;
-7. preserves graph severity labels and cites only retrieved or rule-backed
-   source files;
-8. tells the model to disclose missing information instead of inventing it;
-9. displays the answer and deduplicated official URLs.
+3. retrieves passages using the configured local search mode (standard search
+   selects up to four distinct documents; agent mode calls the single
+   allowlisted search tool and returns up to five passages);
+4. evaluates local graph rules for supported interaction and contraindication
+   questions;
+5. uses deterministic graph results for those checks, or sends the retrieved
+   evidence to Groq when a generated answer is needed;
+6. checks generated claims against retrieved evidence and blocks unsupported
+   claims;
+7. displays the answer and official source URLs.
 
 Graph-backed safety findings are generated from
 `data/graph/triples_merged.csv`. A missing interaction record is explicitly
@@ -963,6 +980,8 @@ The tests cover:
 - provenance, accepted-document and rejected-row reconciliation;
 - citation extraction, retrieved-source validation, missing/unsupported
   citation handling, exact claim-to-evidence matching, and refusal grading;
+- product-specific adverse-effect retrieval, removal of PDF table noise,
+  grouping of wrapped rows, and verification of the retained source entries;
 - graph interaction severity, two-hop and three-hop class traversal, unknown
   medicines, explicit not-found responses, and product-specific
   contraindications;
