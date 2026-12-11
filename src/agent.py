@@ -22,7 +22,8 @@ def plan_and_search_documents(
         system=(
             "Tu planifies une recherche documentaire locale. Tu ne peux "
             "choisir que search_documents. La requête doit rester liée à la "
-            "question et ne doit pas contenir de conseils médicaux."
+            "question, conserver exactement les noms de médicaments et de "
+            "marques, et ne doit pas contenir de conseils médicaux."
         ),
         temperature=0,
     )
@@ -39,5 +40,11 @@ def plan_and_search_documents(
         raise RuntimeError("Agent search_documents query must be a non-empty string.")
 
     query = plan["query"].strip()
-    documents = retrieve_passages(query, top_k=5, mode=mode)
-    return query, documents
+    original_question = question.strip()
+    search_query = (
+        original_question
+        if query.casefold() == original_question.casefold()
+        else f"{query} {original_question}".strip()
+    )
+    documents = retrieve_passages(search_query, top_k=5, mode=mode)
+    return search_query, documents

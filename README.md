@@ -39,7 +39,11 @@ call to the single allowlisted `search_documents` tool. The application
 validates the tool name and query, searches only the local corpus, and returns
 at most five passages; it does not execute arbitrary model-generated code or
 other tools. The answer then uses the same evidence and citation checks as
-standard search. Agent mode makes an additional model request for planning.
+standard search. When a query names a medicine found in corpus metadata, the
+agent search prefers passages whose medicine metadata matches that query.
+Recognized English/French leaflet and side-effect terms are expanded across
+both languages before local retrieval. Agent mode makes an additional model
+request for planning.
 
 Recognized personal medication-selection requests are refused before
 retrieval, in either mode. The refusal is:
@@ -55,7 +59,10 @@ complete sentence in the retrieved source text (including its local text file
 when available), adds a citation only when an exact source match exists, and
 blocks unmatched claims. This is a conservative exact-text check, not a general
 semantic entailment system; paraphrases may be blocked and cited passages
-should still be reviewed.
+should still be reviewed. If a draft wraps a verbatim source sentence in
+quotation or explanatory text, the verifier can recover the source sentence
+only when the quoted words occur in the retrieved local evidence; unsupported
+claims remain blocked.
 
 ## Repository layout
 

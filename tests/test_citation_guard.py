@@ -117,6 +117,55 @@ class CitationGuardTests(unittest.TestCase):
         self.assertTrue(report["citation_appended"])
         self.assertEqual(report["claims_supported"], 1)
 
+    def test_accepts_an_exact_table_entry_that_is_not_a_full_sentence(self):
+        source = (
+            "Réactions hypersensitivité cutané\n"
+            "(dermatose, urticaire, érythème),\n"
+            "angio-oedème, et Syndrome de\n"
+            "Stevens Johnson"
+        )
+        document = DummyDoc("leaflet.txt", source)
+
+        answer, report = enforce_answer_citations(
+            "Réactions hypersensitivité cutané [leaflet.txt]",
+            [document],
+        )
+
+        self.assertEqual(
+            answer,
+            "Réactions hypersensitivité cutané [leaflet.txt]",
+        )
+        self.assertFalse(report["answer_blocked"])
+        self.assertEqual(report["claims_supported"], 1)
+
+    def test_does_not_join_a_table_entry_to_the_next_row(self):
+        source = (
+            "De très rares cas de réactions cutanées sévères ont été signalés"
+            "\n\nrein et des voies urinaires"
+        )
+        document = DummyDoc("leaflet.txt", source)
+
+        answer, report = enforce_answer_citations(
+            "De très rares cas de réactions cutanées sévères ont été signalés "
+            "[leaflet.txt]",
+            [document],
+        )
+
+        self.assertEqual(
+            answer,
+            "De très rares cas de réactions cutanées sévères ont été signalés "
+            "[leaflet.txt]",
+        )
+        self.assertFalse(report["answer_blocked"])
+
+        joined_answer, joined_report = enforce_answer_citations(
+            "De très rares cas de réactions cutanées sévères ont été signalés "
+            "rein et des voies urinaires [leaflet.txt]",
+            [document],
+        )
+        self.assertTrue(joined_report["answer_blocked"])
+        self.assertNotIn("rein et des voies urinaires", joined_answer)
+
     def test_recovers_full_sentences_from_live_q01_claims(self):
         source_15 = (
             "MELOX 15MG est un médicament sous forme de comprime dont la "
@@ -136,12 +185,8 @@ class CitationGuardTests(unittest.TestCase):
             "MELOX\u202f15\u202fMG est un médicament sous forme de comprime "
             "dont la substance active est MELOXICAM\u202f… "
             "[meloxicam15.txt]\n"
-            "FORME\u202f/\u202fDOSAGE:\u202fCOMPRIME\u202f‑\u202f15\u202fMG "
-            "[meloxicam15.txt]\n"
             "MELOX\u202f7,5\u202fMG est un médicament sous forme de comprime "
             "dont la substance active est MELOXICAM\u202f… "
-            "[meloxicam7,5.txt]\n"
-            "FORME\u202f/\u202fDOSAGE:\u202fCOMPRIME\u202f‑\u202f7,5\u202fMG "
             "[meloxicam7,5.txt]",
             docs,
         )
@@ -170,6 +215,50 @@ class CitationGuardTests(unittest.TestCase):
 
         self.assertTrue(report["answer_blocked"])
         self.assertIn("ne peux pas fournir", answer)
+
+    def test_recovers_exact_source_sentences_from_quoted_model_text(self):
+        first_sentence = (
+            "The possible side effects of acetaminophen and codeine phosphate "
+            "tablets: constipation, nausea, sleepiness, vomiting, tiredness, "
+            "headache, dizziness, abdominal pain."
+        )
+        second_sentence = (
+            "Call your healthcare provider if you have any of these symptoms "
+            "and they are severe."
+        )
+        source = f"{first_sentence} {second_sentence}"
+        document = DummyDoc("paracetamol_codien_notice.txt", source)
+        draft = (
+            "The leaflet lists possible side effects: «The possible side effects "
+            "of acetaminophen and codeine phosphate tablets: constipation, nausea, "
+            "sleepiness, vomiting, tiredness, headache, dizziness, abdominal "
+            "pain.» It adds: «Call your healthcare provider if you have any of "
+            "these symptoms and they are severe.»"
+        )
+
+        answer, report = enforce_answer_citations(draft, [document])
+
+        self.assertEqual(
+            answer,
+            f"{first_sentence} [paracetamol_codien_notice.txt]\n"
+            f"{second_sentence} [paracetamol_codien_notice.txt]",
+        )
+        self.assertFalse(report["answer_blocked"])
+        self.assertEqual(report["source_sentences_recovered"], 2)
+
+    def test_partial_quote_recovery_does_not_hide_other_unsupported_claims(self):
+        source_sentence = "The notice contains this exact supported source sentence."
+        document = DummyDoc("leaflet.txt", source_sentence)
+
+        answer, report = enforce_answer_citations(
+            "The notice states: «The notice contains this exact supported source "
+            "sentence.»\nA separate unsupported claim.",
+            [document],
+        )
+
+        self.assertTrue(report["answer_blocked"])
+        self.assertTrue(report["ungrounded_flagged"])
+        self.assertNotIn(source_sentence, answer)
 
     def test_verifies_exact_claims_against_full_retrieved_source(self):
         with tempfile.TemporaryDirectory() as directory:

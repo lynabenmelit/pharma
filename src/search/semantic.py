@@ -70,6 +70,8 @@ class SemanticRetriever:
                     "text": chunk["text"],
                     "score": float(score),
                     "source": chunk.get("document_path") or chunk.get("source", ""),
+                    "drug_norm": str(chunk.get("drug_norm", "")),
+                    "chunk_index": int(chunk.get("chunk_index", 0)),
                 }
             )
         return results

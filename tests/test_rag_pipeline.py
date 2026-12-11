@@ -201,6 +201,88 @@ class RAGPipelineTests(unittest.TestCase):
         ask.assert_called_once()
 
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
+    @patch("src.search.rag_pipeline.ask")
+    def test_returns_retrieved_adverse_effect_section_verbatim(self, ask, infer):
+        source = (
+            "4.8. Effets indésirables\n"
+            "Nausées\n"
+            "Vomissement\n"
+            "Déclaration des effets indésirables suspectés\n"
+            "Texte de pharmacovigilance.\n"
+            "4.9. Surdosage\n"
+        )
+        document = rag_pipeline.SourceDocument(
+            "anpp_panadol.txt",
+            source,
+            "",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quels effets indésirables sont mentionnés dans cette notice ?",
+            [document],
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertIn("- Nausées [anpp_panadol.txt]", answer)
+        self.assertIn("- Vomissement [anpp_panadol.txt]", answer)
+        self.assertNotIn("Texte de pharmacovigilance", answer)
+        self.assertNotIn("Classe de", answer)
+        self.assertNotIn("fréquences sont définies", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "Returned the retrieved adverse-effects section verbatim.",
+            trace.steps,
+        )
+        ask.assert_not_called()
+
+    def test_adverse_effect_answer_removes_pdf_table_noise_and_groups_wrapped_rows(self):
+        question = (
+            "Quels effets indésirables sont mentionnés dans la notice "
+            "du Panadol Extra ?"
+        )
+        document = rag_pipeline.SourceDocument(
+            "anpp_panadol.txt",
+            "",
+            "",
+        )
+
+        with patch(
+            "src.search.rag_pipeline.read_document_evidence",
+            return_value=(
+                "4.8. Effets indésirables\n"
+                "Les fréquences sont définies ici.\n"
+                "Classe de\n"
+                "d'organe\n"
+                "Paracétamol\n"
+                "hématologiques\n"
+                "Thrombocytopénie\n"
+                "Réactions hypersensitivité cutané\n"
+                "(dermatose, urticaire, érythème),\n"
+                "angio-oedème, et Syndrome de\n"
+                "Stevens Johnson\n"
+                "Déclaration des effets indésirables suspectés\n"
+            ),
+        ):
+            answer = rag_pipeline._form_adverse_effect_source_answer(
+                question,
+                [document],
+            )
+
+        self.assertIsNotNone(answer)
+        assert answer is not None
+        self.assertIn(
+            "- Réactions hypersensitivité cutané "
+            "(dermatose, urticaire, érythème), angio-oedème, et Syndrome de "
+            "[anpp_panadol.txt]",
+            answer,
+        )
+        self.assertNotIn("Classe de", answer)
+        self.assertNotIn("Les fréquences sont définies", answer)
+        self.assertLess(answer.count("\n"), 40)
+
+    @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
     @patch("src.search.rag_pipeline.retrieve_documents", return_value=[])
     @patch("src.search.rag_pipeline.ask")
     def test_says_information_is_not_in_local_sources_when_none_are_retrieved(
@@ -305,6 +387,11 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertLess(prompt.index("anpp_rcp.txt"), prompt.index("dailymed_label.txt"))
         self.assertIn("Ne confonds pas date de collecte", prompt)
         self.assertIn("signale-le et cite les sources en désaccord", prompt)
+        self.assertIn(
+            "Ne généralise pas une information propre à une spécialité",
+            prompt,
+        )
+        self.assertIn("couvre les effets pertinents", prompt)
         self.assertIn(
             "Je ne trouve pas cette information dans les sources locales fournies.",
             " ".join(prompt.split()),
