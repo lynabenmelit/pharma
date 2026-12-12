@@ -1690,7 +1690,7 @@
       <data key="d3">contraindicated_in</data>
       <data key="d4">contraindication_hypersensibilite_a_la_substance_active_ou_aux_excipient</data>
       <data key="d5">contraindication</data>
-      <data key="d6">data/text_clean/anpp/anpp_IBUPRANE.txt</data>
+      <data key="d6">data/text_clean/anpp/anpp_GELFEN_5_gel.txt</data>
       <data key="d7">1</data>
       <data key="d8">2026-11-15</data>
       <data key="d9">Hypersensibilité à la substance active ou à l'un des excipients mentionnés à la rubrique 6.1 " liste des excipients ".</data>
@@ -1699,7 +1699,7 @@
       <data key="d3">contraindicated_in</data>
       <data key="d4">contraindication_grossesse</data>
       <data key="d5">contraindication</data>
-      <data key="d6">data/text_clean/anpp/anpp_IBUPRANE.txt</data>
+      <data key="d6">data/text_clean/anpp/anpp_GELFEN_5_gel.txt</data>
       <data key="d7">1</data>
       <data key="d8">2026-11-15</data>
       <data key="d9">grossesse, à partir du début du 6ème mois (au-delà de 24 semaines d'aménorrhée) (voir rubrique 4.6)</data>
@@ -1708,7 +1708,7 @@
       <data key="d3">contraindicated_in</data>
       <data key="d4">contraindication_peau_lesee</data>
       <data key="d5">contraindication</data>
-      <data key="d6">data/text_clean/anpp/anpp_IBUPRANE.txt</data>
+      <data key="d6">data/text_clean/anpp/anpp_GELFEN_5_gel.txt</data>
       <data key="d7">1</data>
       <data key="d8">2026-11-15</data>
       <data key="d9">peau lésée, quelque soit la lésion: dermatoses suintantes, eczéma, lésion infectée, brûlure ou plaie.</data>

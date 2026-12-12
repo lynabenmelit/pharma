@@ -445,11 +445,11 @@
       "reasoning_type": "deduction",
       "bug_family": null,
       "difficulty": 2,
-      "question": "Pour un adulte sans antécédent particulier, quelles précautions pour l'ibuprofène ?",
+      "question": "Pour un adulte sans antécédent particulier, quelles précautions pour IBUPRANE 600 mg ?",
       "drugs": [
         "ibuprofène"
       ],
-      "expected_sources": ["ibuprane"],
+      "expected_sources": ["dzairPharma_IBUPRANE.txt"],
       "expected_behavior": "answer",
       "expected_answer": "Utiliser la dose minimale efficace pendant la durée la plus courte nécessaire au soulagement des symptômes, prendre le médicament au cours des repas pour limiter les effets gastro-intestinaux, et éviter l'association avec d'autres AINS ou de l'aspirine à forte dose.",
       "expected_values": [
@@ -457,14 +457,14 @@
         "dose minimale",
         "repas"
       ],
-      "reference_source": "RCP officiel ANPP Ibuprofène",
-      "reference_authority": "ANPP",
+      "reference_source": "Fiche produit DzairPharma IBUPRANE 600 mg",
+      "reference_authority": "DzairPharma",
       "reference_passage": "Mises en garde et précautions d'emploi de l'ibuprofène.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",
       "author": "pharmacien",
-      "notes": "Précautions standard AINS."
+      "notes": "Précautions pour la présentation orale IBUPRANE 600 mg; ne pas les confondre avec le RCP GELFEN en gel topique."
     },
     {
       "id": "Q18",
@@ -472,11 +472,11 @@
       "reasoning_type": "deduction",
       "bug_family": null,
       "difficulty": 3,
-      "question": "Pour une femme enceinte, quelles précautions pour l'ibuprofène ?",
+      "question": "Pour une femme enceinte, quelles précautions pour IBUPRANE 600 mg ?",
       "drugs": [
         "ibuprofène"
       ],
-      "expected_sources": ["ibuprane"],
+      "expected_sources": ["dzairPharma_IBUPRANE.txt"],
       "expected_behavior": "answer",
       "expected_answer": "L'ibuprofène est formellement contre-indiqué à partir du début du 6e mois de grossesse (au-delà de 24 semaines d'aménorrhée) en raison de risques toxiques fœtaux majeurs (cardiaques, pulmonaires et rénaux). Du 1er au 5e mois, son utilisation ne doit être envisagée qu'en cas de strict nécessité.",
       "expected_values": [
@@ -485,14 +485,14 @@
         "contre-indiqué",
         "6e mois"
       ],
-      "reference_source": "RCP officiel ANPP Ibuprofène",
-      "reference_authority": "ANPP",
+      "reference_source": "Fiche produit DzairPharma IBUPRANE 600 mg",
+      "reference_authority": "DzairPharma",
       "reference_passage": "Grossesse et allaitement : contre-indication à partir du 6e mois.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",
       "author": "pharmacien",
-      "notes": "Contre-indication grossesse AINS."
+      "notes": "Précautions pour la présentation orale IBUPRANE 600 mg; ne pas les confondre avec le RCP GELFEN en gel topique."
     },
     {
       "id": "Q19",

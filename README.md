@@ -60,6 +60,13 @@ source matches, and blocks unsupported claims. This is a conservative
 exact-text check, not a general semantic-entailment system; paraphrases may be
 blocked and cited passages should still be reviewed.
 
+When a question names a medicine found in corpus metadata, retrieval excludes
+candidate passages for other medicines. For indications questions, the app
+expands the matching source to section 4.1 before sending context to Groq. If
+the generated answer fails exact claim verification or omits entries from that
+section, the app falls back to the full section with its original wording and
+citations.
+
 For a question about a named product's adverse effects, when its ANPP leaflet
 is retrieved, the app extracts the product's section 4.8 locally instead of
 asking the model to summarize the table. The output omits PDF table headings,
@@ -68,6 +75,30 @@ possible and cites each retained source entry. Frequencies are not inferred
 when the extracted table does not clearly associate them with individual
 effects. The source remains an extracted document, so its formatting and
 table associations should be checked against the official leaflet.
+
+Questions about dosage forms, labeled posology, contraindications, and adverse
+effects use verified local source sections directly when available. Verified
+interaction graph findings are also returned without an LLM request. If Groq is
+rate-limited, the app reports the provider error and tries a citation-checked
+local excerpt fallback instead of crashing.
+For explicitly named multi-ingredient products, form/dosage retrieval also
+checks matching cleaned sources in `data/clean_docs.csv` when they are missing
+from the chunk index; it does not infer strengths absent from those sources.
+
+The medicine-question and interaction forms each let the user select BM25,
+semantic, or hybrid retrieval. If a generated answer is blocked by the exact
+source-wording check, the pipeline may return up to four relevant sentences
+verbatim from already-retrieved local sources; each sentence still passes the
+same citation verification. The execution trace displays selected source
+documents, graph findings, citation outcome, configured Groq model, and
+per-request or cache usage when available.
+
+For interaction questions, retrieval expands the query with interaction terms
+and keeps retrieved ANSM thesaurus passages ahead of medicine-specific
+documents. Semantic mode also includes BM25 candidates for interaction
+queries and for named medicines missing from its vector results. This improves
+access to local evidence without adding unverified interaction edges to the
+knowledge graph.
 
 ## Repository layout
 
@@ -482,9 +513,10 @@ Current model and API behavior:
 - Model: `openai/gpt-oss-120b`.
 - Temperature used by the app: `0.3`.
 - Request timeout: 60 seconds.
-- Network errors, HTTP 429, and server errors are retried up to five attempts.
-  HTTP retry delays honor `Retry-After` when supplied and are capped by a
-  60-second cumulative wait budget.
+- Network errors and server errors are retried up to five attempts, subject to
+  a 60-second cumulative wait budget. HTTP 429 returns immediately and places
+  the provider in a `Retry-After` cooldown; local evidence fallbacks remain
+  available during that cooldown.
 - Successful responses are cached in `cache/llm_cache.json`.
 - Cache keys include the model, system prompt, user prompt (including
   structured graph evidence), run number, and temperature.
@@ -835,14 +867,19 @@ Each score list is min-max normalized, then combined with
 `hybrid_score = bm25_weight * bm25_score + (1 - bm25_weight) * semantic_score`;
 the default `bm25_weight` is `0.5`. Candidates missing from one list receive
 zero for that list. The pipeline retrieves five times the requested number of
-candidates, then returns up to four distinct source documents by default.
+candidates, then returns up to four distinct source documents by default (five
+for interaction questions, to retain both medicine sources alongside ANSM
+evidence).
 
 The BM25 index is built in memory and cached for the process lifetime. Semantic
 retrieval uses the checked-in vector artifacts in `data/vector_db/`, built with
 `intfloat/multilingual-e5-small` (384-dimensional normalized vectors, with
 `query: ` and `passage: ` prefixes). The current chunk hash, metadata order,
 embeddings, and FAISS index all match the corpus. The earlier 3,598 figure was
-stale report text, not 384 passages missing from the current index. The
+stale report text, not 384 passages missing from the current index. Semantic
+retrieval supplements its vector results with BM25 candidates for named
+medicines not represented among those results, avoiding unrelated vector-only
+answers.
 retrieval-only evaluator verifies these invariants before scoring and requires
 no LLM/API calls. Rebuild only after changing `data/chunks.jsonl`:
 
@@ -890,6 +927,10 @@ waits between generated answers to respect API throughput limits, and writes:
 - `reports/rerun_30_comparison.xlsx`, with comparison, summary, and
   per-question citation-audit sheets.
 
+Only the selected question IDs, modes, and run count are scheduled. Existing
+matching CSV rows are reused to resume interrupted evaluations, and identical
+LLM requests may reuse the local response cache.
+
 For only the two required refusal cases, save a separate partial run with
 `.\.venv\Scripts\python.exe tests\run_eval.py --question-ids Q27 Q28 --output tests\refusal_27_28.csv --report reports\refusal_27_28.xlsx`.
 Personal medication recommendations, personal allergy decisions, and herbal
@@ -904,6 +945,11 @@ Verdicts are:
 - `correct`: every expected value was found;
 - `partial`: at least one, but not every, expected value was found;
 - `wrong`: none of the expected values was found.
+
+Expected values are matched as normalized phrases with token boundaries; numeric
+values also respect decimal separators, so `5 mg` does not match `7,5 mg` and
+`10 mg` does not match `110 mg`. Refusal answers must contain a refusal marker
+and, when expected values are listed, include those expected safety details.
 
 The expected answer and expected facts are grader-only data. They are not
 passed into the retrieval prompt.
@@ -962,7 +1008,9 @@ This sends the selected sample questions and retrieved local excerpts to the
 configured model provider. The script uses a temporary response cache and does
 not record API keys. The live results verify that Q01 includes all expected
 values, Q09 uses a separately verified deterministic graph answer if its model
-draft is blocked, and Q16 is refused as expected. The Q09 report retains the
+draft is blocked, and Q16 is refused as expected. A refusal only passes when
+the sample's `expected_behavior` requires one; unexpected refusals and missing
+expected refusals fail the smoke run. The Q09 report retains the
 blocked draft separately from the verified final answer. These checks do not
 assert claims that are absent from the matched local sources; see
 `reports/week5_integration_summary.md` for current evidence limitations.

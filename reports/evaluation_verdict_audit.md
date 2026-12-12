@@ -13,20 +13,19 @@ modes, and 3 runs per question and mode. Its automatic verdicts are:
 | **Total** | **270** | **84** | **186** | **0** |
 
 These are rubric-matching results, not a human assessment of answer quality.
-For answer questions, `tests/run_eval.py` normalizes each expected value and
-checks whether that string occurs in the generated answer; it labels an answer
-`partial` when at least one, but not all, expected strings occur. Refusal
-questions use a separate phrase-marker check. Thus a partial can indicate
-missing content, a strict wording mismatch, or an incomplete expected-value
-rubric. The count alone cannot distinguish those causes or prove retrieval
-failed.
+These saved verdicts were generated with the earlier normalized-substring
+matcher. The current grader uses normalized phrase boundaries, protects
+numeric values from decimal/number substring matches, and checks expected safety
+values for refusal questions in addition to the refusal marker. Existing CSV
+verdicts have not been recalculated, so these historical totals should not be
+compared directly with results from the updated grader.
 
 ### Automatic missing-fact indicators
 
-The following checks reuse the same normalized expected-value matching as the
-grader and count how many required values each partial answer omitted. The
-source column is a filename-level signal from the saved evaluation rows; it
-does not prove that the retrieved passages contained the needed fact.
+The following checks count the expected-value strings omitted from historical
+partial rows using the earlier substring-matching rubric. The source column is
+a filename-level signal from the saved evaluation rows; it does not prove that
+the retrieved passages contained the needed fact.
 
 | Mode | Partial answers | Omitted expected-value instances | Mean omitted per partial | All expected source titles retrieved | At least one expected source title missing |
 |---|---:|---:|---:|---:|---:|
@@ -88,8 +87,8 @@ completed review of the 30-answer sample, not a review of all 270 answers.
 ## Manual Audit Summary (30-Answer Sample & Partial Cause Breakdown)
 
 ### Explanation of 186 / 270 Partial Answers
-The high count of **186 / 270** automatic `partial` verdicts reflects a combination of:
-1. **Strict substring rubric behavior:** `tests/run_eval.py` assigns `partial` whenever at least one—but not all—expected strings match as normalized substrings in `llm_answer` (leaving `0` `wrong` verdicts in `results_rerun_30.csv`). Valid clinical phrasing that differs from an exact rubric string (e.g., phrasing equivalents without exact literal tokens) gets penalized as `partial`.
+The historical count of **186 / 270** automatic `partial` verdicts reflects a combination of:
+1. **Strict substring rubric behavior:** the earlier `tests/run_eval.py` scorer assigned `partial` whenever at least one—but not all—expected strings matched as normalized substrings in `llm_answer` (leaving `0` `wrong` verdicts in `results_rerun_30.csv`). Valid clinical phrasing that differed from an exact rubric string (e.g., phrasing equivalents without exact literal tokens) could be penalized as `partial`, while numeric substrings could also be credited incorrectly.
 2. **Corpus gaps and retrieval misses:** Some reference facts (such as specific pediatric dosing thresholds or unrecorded drug-pair interactions in local files) are absent from the local corpus, while in other runs retrieval surfaces non-target or incomplete passages.
 
 ### Automatic Verdicts per Mode (Out of 90 Runs Each)

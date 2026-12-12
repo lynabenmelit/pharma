@@ -73,11 +73,13 @@ The five duplicate groups are:
 
 ## Known source/document identity notes
 
-- `anpp_ibuprofen_ibuprane` points at a live GELFEN 5% gel RCP, not IBUPRANE.
+- The ANPP file previously labeled `anpp_IBUPRANE` was confirmed as GELFEN 5%
+  topical gel and reclassified as `anpp_GELFEN_5_gel`; oral IBUPRANE is a
+  separate DzairPharma source. Q17/Q18 now expect that oral product source.
 - `anpp_piroxicam_cycladol` points at a live PAINOXAM 20 mg suppository RCP,
   not CYCLADOL.
-- The doc IDs are retained for continuity; the metadata comes from the live PDF
-  and the mismatch is recorded in `remarks`.
+- Remaining mismatched catalog labels, such as `anpp_piroxicam_cycladol`, are
+  documented in `remarks`; their metadata reflects the live PDF.
 - MIPH publication date is the workbook/file publication date (2026-01-05),
   not a statement inside the nomenclature that the edition was published on
   that day. The edition itself is December 2025.

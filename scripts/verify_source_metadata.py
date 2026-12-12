@@ -82,7 +82,7 @@ ANPP_URL_OVERRIDES = {
 
 ANPP_EXPECTED = {
     "anpp_ketoprofene": ("2020-02-01", "Text update 02/2020"),
-    "anpp_ibuprofen_ibuprane": ("2022-09-21", "Text update 21/09/2022"),
+    "anpp_ibuprofen_gelfen_5_gel": ("2022-09-21", "Text update 21/09/2022"),
     "anpp_paracetamol_panadol_extra": (
         "2024-11-01",
         "Text update 11/2024 (origin-country RCP 04/2023)",
@@ -120,9 +120,9 @@ ANPP_EXPECTED = {
 }
 
 ANPP_NOTES = {
-    "anpp_ibuprofen_ibuprane": (
-        "Live PDF is GELFEN 5% gel (ibuprofen), not IBUPRANE; doc_id retained "
-        "for continuity and metadata taken from the live PDF."
+    "anpp_ibuprofen_gelfen_5_gel": (
+        "GELFEN 5% topical gel (ibuprofen); this is not the oral IBUPRANE "
+        "product."
     ),
     "anpp_piroxicam_cycladol": (
         "Live PDF is PAINOXAM 20 mg suppository, not CYCLADOL; doc_id retained "

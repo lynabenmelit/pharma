@@ -15,6 +15,11 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_faiss_index import (  # noqa: E402
+    DEFAULT_CHUNKS as CHUNKS_FILE,
+    load_chunks,
+    sha256_file,
+)
 from embedder import ModelSpec, encode_queries, load_model  # noqa: E402
 from vector_store import VectorStore  # noqa: E402
 
@@ -24,20 +29,52 @@ META_NAME = "chunk_metadata.json"
 INFO_NAME = "index_info.json"
 
 
+def _validate_index_alignment(
+    info: dict[str, Any],
+    metadata: list[dict[str, Any]],
+    chunks_path: Path = CHUNKS_FILE,
+) -> None:
+    chunks = load_chunks(chunks_path)
+    chunk_hash = sha256_file(chunks_path)
+    metadata_ids = [str(chunk.get("chunk_id", "")) for chunk in metadata]
+    corpus_ids = [str(chunk.get("chunk_id", "")) for chunk in chunks]
+    metadata_positions = [
+        chunk.get("faiss_id") for chunk in metadata
+    ]
+    if (
+        info.get("chunks_sha256") != chunk_hash
+        or info.get("n_chunks") != len(chunks)
+        or metadata_ids != corpus_ids
+        or metadata_positions != list(range(len(chunks)))
+    ):
+        raise RuntimeError(
+            "The semantic index is stale or its metadata no longer matches "
+            "the chunk corpus. Rebuild it with: "
+            "python src\\search\\build_faiss_index.py"
+        )
+
+
 class SemanticRetriever:
-    def __init__(self, vector_dir: Path = VECTOR_DIR, device: str | None = None) -> None:
+    def __init__(
+        self,
+        vector_dir: Path = VECTOR_DIR,
+        device: str | None = None,
+        chunks_path: Path = CHUNKS_FILE,
+    ) -> None:
         try:
             info = json.loads(
                 (vector_dir / INFO_NAME).read_text(encoding="utf-8"))
             self.metadata: list[dict[str, Any]] = json.loads(
                 (vector_dir / META_NAME).read_text(encoding="utf-8")
             )
-            self.store = VectorStore.load(vector_dir)
         except (OSError, json.JSONDecodeError) as error:
             raise RuntimeError(
                 f"Could not load the vector index from {vector_dir}. "
                 "Run: python src\\search\\build_faiss_index.py"
             ) from error
+
+        _validate_index_alignment(info, self.metadata, chunks_path)
+        self.store = VectorStore.load(vector_dir)
 
         if self.store.ntotal != len(self.metadata):
             raise RuntimeError(

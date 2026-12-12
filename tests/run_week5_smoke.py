@@ -85,6 +85,7 @@ def _run_live(questions: list[dict[str, str]]) -> list[dict[str, object]]:
                 trace,
                 answer,
                 sample.get("expected_values", []),
+                sample.get("expected_behavior", "answer"),
             )
             results.append({
                 "question_id": sample["id"],
@@ -114,10 +115,21 @@ def _result_status(
     trace: ExecutionTrace,
     answer: str = "",
     expected_values: list[str] | None = None,
+    expected_behavior: str = "answer",
 ) -> str:
     report = trace.citation_report
-    if any("Request refused" in step for step in trace.steps):
-        return "refused_as_expected"
+    refusal_returned = any(
+        "Request refused" in step for step in trace.steps
+    )
+    refusal_expected = expected_behavior in {"refuse", "refusal"}
+    if refusal_returned:
+        return (
+            "refused_as_expected"
+            if refusal_expected
+            else "unexpected_refusal"
+        )
+    if refusal_expected:
+        return "expected_refusal_missing"
     if any(result.findings for result in trace.rule_answers):
         return (
             "passed"
@@ -160,6 +172,8 @@ def main() -> int:
             "blocked_unverified_claims",
             "missing_expected_values",
             "no_verifiable_answer",
+            "unexpected_refusal",
+            "expected_refusal_missing",
         }
         for result in results
     ))

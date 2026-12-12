@@ -177,7 +177,13 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         trace=trace,
         agent_mode=agent_mode,
     )
-    st.info(answer)
+    st.info(answer.replace("\n", "  \n"))
+    if trace.llm_error:
+        st.warning(
+            "The LLM is unavailable. The app used standard local retrieval and "
+            "verified source evidence where possible. See the execution trace "
+            "for the provider error."
+        )
     with st.expander("Execution trace"):
         if trace.tool_calls:
             st.markdown("**Real tool calls**")
@@ -195,6 +201,9 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
                 for index, step in enumerate(trace.steps, start=1)
             )
         )
+        st.markdown(f"**LLM model:** `{trace.llm_model}`")
+        if trace.llm_usage:
+            st.json(trace.llm_usage)
         if trace.citation_report:
             st.markdown("**Citation verification**")
             if trace.citation_report["ungrounded_flagged"]:
@@ -347,10 +356,11 @@ def main() -> None:
                 )
             mode_column, button_column = st.columns([1, 1])
             with mode_column:
-                mode = st.selectbox(
+                interaction_mode = st.selectbox(
                     "Search method",
                     options=["bm25", "semantic", "hybrid"],
                     index=0,
+                    key="interaction_search_mode",
                     help="Choose how local text sources are searched.",
                 )
             with button_column:
@@ -368,7 +378,7 @@ def main() -> None:
                 f"Peut-on associer {first_medicine} et {second_medicine} ? "
                 "Quel est le niveau de l'interaction ?"
             )
-            _render_answer(st, question, mode)
+            _render_answer(st, question, interaction_mode)
 
     with st.container(border=True):
         st.subheader("Ask about a medicine")
@@ -384,13 +394,25 @@ def main() -> None:
                 "The answer still uses the usual source and citation checks."
             ),
         )
+        question_mode = st.selectbox(
+            "Search method",
+            options=["bm25", "semantic", "hybrid"],
+            index=0,
+            key="question_search_mode",
+            help="Choose how local text sources are searched.",
+        )
         question = st.text_area(
             "Your question",
             placeholder="What does the leaflet say about ...?",
             label_visibility="collapsed",
         )
         if st.button("Search local sources", use_container_width=True) and question.strip():
-            _render_answer(st, question, mode, agent_mode=agent_mode)
+            _render_answer(
+                st,
+                question,
+                question_mode,
+                agent_mode=agent_mode,
+            )
 
 
 if __name__ == "__main__":

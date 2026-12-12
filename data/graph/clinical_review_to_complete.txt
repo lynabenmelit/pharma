@@ -1882,7 +1882,7 @@ Correction / remarque : ________________________________________________________
 --------------------------------------------------------------------------------
 [104] INDICATION | Ligne de evidence_candidates.csv : 117
 Sujet candidat : ibuprofen
-Source : data/text_clean/anpp/anpp_IBUPRANE.txt
+Source : data/text_clean/anpp/anpp_GELFEN_5_gel.txt
 Emplacement : 4.1. Indications thérapeutiques / paragraph 1
 Verification automatique de la citation : quote_found
 Extrait :
@@ -3853,7 +3853,7 @@ Correction / remarque : ________________________________________________________
 --------------------------------------------------------------------------------
 [215] EFFET INDESIRABLE | Ligne de evidence_candidates.csv : 119
 Sujet candidat : ibuprofen
-Source : data/text_clean/anpp/anpp_IBUPRANE.txt
+Source : data/text_clean/anpp/anpp_GELFEN_5_gel.txt
 Emplacement : 4.8. Effets indésirables / paragraph 1
 Verification automatique de la citation : quote_found
 Extrait :
@@ -3868,7 +3868,7 @@ Correction / remarque : ________________________________________________________
 --------------------------------------------------------------------------------
 [216] EFFET INDESIRABLE | Ligne de evidence_candidates.csv : 120
 Sujet candidat : ibuprofen
-Source : data/text_clean/anpp/anpp_IBUPRANE.txt
+Source : data/text_clean/anpp/anpp_GELFEN_5_gel.txt
 Emplacement : 4.8. Effets indésirables / paragraph 2
 Verification automatique de la citation : quote_found
 Extrait :
@@ -3885,7 +3885,7 @@ Correction / remarque : ________________________________________________________
 --------------------------------------------------------------------------------
 [217] EFFET INDESIRABLE | Ligne de evidence_candidates.csv : 121
 Sujet candidat : ibuprofen
-Source : data/text_clean/anpp/anpp_IBUPRANE.txt
+Source : data/text_clean/anpp/anpp_GELFEN_5_gel.txt
 Emplacement : 4.8. Effets indésirables / paragraph 3
 Verification automatique de la citation : quote_found
 Extrait :
@@ -6168,7 +6168,7 @@ Correction / remarque : ________________________________________________________
 --------------------------------------------------------------------------------
 [365] CONTRE-INDICATION | Ligne de evidence_candidates.csv : 118
 Sujet candidat : ibuprofen
-Source : data/text_clean/anpp/anpp_IBUPRANE.txt
+Source : data/text_clean/anpp/anpp_GELFEN_5_gel.txt
 Emplacement : 4.3. Contre-indications / paragraph 1
 Verification automatique de la citation : quote_found
 Extrait :

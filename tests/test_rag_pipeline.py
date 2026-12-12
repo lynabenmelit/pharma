@@ -1,9 +1,10 @@
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from src.search import rag_pipeline
 from src.normalize.normalizer import MedicineRecord, MedicineResolver
@@ -119,6 +120,388 @@ class RAGPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mode must be"):
             rag_pipeline.retrieve_documents("question", mode="unknown")
 
+    @patch("src.search.rag_pipeline._source_urls", return_value={})
+    @patch("src.search.rag_pipeline._retrieve_candidates")
+    def test_retrieval_excludes_sources_for_other_named_medicines(
+        self, retrieve_candidates, source_urls
+    ):
+        retrieve_candidates.return_value = [
+            {
+                "id": "cipro",
+                "text": "Infections urinaires.",
+                "source": "data/text_clean/anpp/anpp_ciprofloxacine.txt",
+                "drug_norm": "ciprofloxacine",
+            },
+            {
+                "id": "rynza",
+                "text": "Fièvre et douleurs.",
+                "source": "data/text_clean/anpp/anpp_paracétamol_Rynza.txt",
+                "drug_norm": "paracetamol",
+            },
+        ]
+
+        documents = rag_pipeline.retrieve_documents(
+            "Quelles sont les indications de la ciprofloxacine ?"
+        )
+
+        self.assertEqual(
+            [document.title for document in documents],
+            ["anpp_ciprofloxacine.txt"],
+        )
+        source_urls.assert_called_once()
+
+    def test_ibuprofen_chunks_distinguish_gelfen_gel_from_oral_ibuprane(self):
+        root = Path(__file__).resolve().parents[1]
+        chunks_path = root / "data" / "chunks.jsonl"
+        gelfen_text = []
+        document_paths = set()
+        with chunks_path.open(encoding="utf-8") as handle:
+            for line in handle:
+                chunk = json.loads(line)
+                path = chunk["document_path"]
+                document_paths.add(path)
+                if path == "data/text_clean/anpp/anpp_GELFEN_5_gel.txt":
+                    gelfen_text.append(chunk["text"])
+
+        self.assertTrue(gelfen_text)
+        self.assertIn("GELFEN", " ".join(gelfen_text).upper())
+        self.assertIn(
+            "data/text_clean/dzairPharma/dzairPharma_IBUPRANE.txt",
+            document_paths,
+        )
+        self.assertNotIn(
+            "data/text_clean/anpp/anpp_IBUPRANE.txt",
+            document_paths,
+        )
+
+    def test_brand_specific_ibuprane_query_retrieves_oral_leaflet_first(self):
+        documents = rag_pipeline.retrieve_documents(
+            "Pour une femme enceinte, quelles précautions pour IBUPRANE 600 mg ?",
+            top_k=4,
+            mode="bm25",
+        )
+
+        self.assertTrue(documents)
+        self.assertEqual(documents[0].title, "dzairPharma_IBUPRANE.txt")
+
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "La ciprofloxacine traite les infections urinaires et respiratoires."
+        ),
+    )
+    def test_indication_query_falls_back_to_verified_local_section(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelles sont les indications de la ciprofloxacine ?",
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertIn("Indications thérapeutiques", answer)
+        self.assertIn("Infections urinaires", answer)
+        self.assertIn("Cystite aiguë non compliquée", answer)
+        self.assertIn(
+            "Infections gastro-intestinales (par ex. diarrhée du voyageur)",
+            answer,
+        )
+        self.assertIn("[anpp_ciprofloxacine.txt]", answer)
+        self.assertNotIn("Rynza", answer)
+        self.assertEqual(
+            [document.title for document in trace.retrieved_documents],
+            ["anpp_ciprofloxacine.txt"],
+        )
+        self.assertIn(
+            "Cystite aiguë non compliquée",
+            ask.call_args.args[0],
+        )
+        self.assertNotIn("Sildénafil", ask.call_args.args[0])
+        self.assertIn(
+            "Expanded the matching source to its indications section "
+            "for the Groq context.",
+            trace.steps,
+        )
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "Used the verified local indications section after blocking "
+            "the model draft.",
+            trace.steps,
+        )
+        ask.assert_called_once()
+
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "Infections urinaires [anpp_ciprofloxacine.txt]\n"
+            "Cystite aiguë non compliquée. [anpp_ciprofloxacine.txt]"
+        ),
+    )
+    def test_indication_query_falls_back_when_model_omits_source_entries(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelles sont les indications de la ciprofloxacine ?",
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertIn("Pneumonies", answer)
+        self.assertIn("Infections gastro-intestinales", answer)
+        self.assertIn("Chez l'enfant et l'adolescent", answer)
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        self.assertIn(
+            "Used the verified local indications section after "
+            "the Groq draft omitted source entries.",
+            trace.steps,
+        )
+        ask.assert_called_once()
+
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "AMLOCARDINE 10 MG est une gélule et AMLIBON est un comprimé."
+        ),
+    )
+    def test_form_dosage_answers_use_brand_source_fields(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelle est la forme et le dosage de l'amlodipine ?",
+            mode="bm25",
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertIn(
+            "GELULE - 10MG [dzairPharma_AMLOCARDINE 10 mg gelule.txt]",
+            answer,
+        )
+        self.assertIn(
+            "COMPRIME - 10MG [dzairPharma_AMLIBON 10 mg comprime.txt]",
+            answer,
+        )
+        self.assertIn(
+            "COMPRIME - 5MG [dzairPharma_AMLIBON 5 mg comprime.txt]",
+            answer,
+        )
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertEqual(trace.citation_report["claims_supported"], 6)
+        self.assertIn(
+            "Answered from the verified form/dosage",
+            " ".join(trace.steps),
+        )
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_dci_question_uses_the_matching_brand_source(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelle est la DCI de Doliprane ?",
+            mode="bm25",
+            trace=trace,
+        )
+
+        self.assertIn("Paracétamol", answer)
+        self.assertIn("[anpp_paracétamol_Doliprane 2.4%.txt]", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_unindexed_combination_source_answers_form_and_dosage(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelle est la forme et le dosage de l'amoxicilline + acide clavulanique ?",
+            mode="bm25",
+            trace=trace,
+        )
+
+        self.assertIn("TABUKLAV 500MG/100MG", answer)
+        self.assertIn(
+            "PDRE. ET SOLV. SOL. INJ. - 500MG/100MG",
+            answer,
+        )
+        self.assertNotIn("1000MG/125MG", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "dzairPharma_AMOXICILLINE_ACIDE CLAVULANIQUE.txt",
+            [document.title for document in trace.retrieved_documents],
+        )
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_class_interactions_return_verified_graph_answers_without_llm(self, ask):
+        questions = (
+            "Peut-on associer l'ibuprofène et le ramipril ? "
+            "Quel est le niveau de l'interaction ?",
+            "Peut-on associer le diclofénac et le périndopril ? "
+            "Quel est le niveau de l'interaction ?",
+        )
+
+        for question in questions:
+            trace = rag_pipeline.ExecutionTrace()
+            answer = rag_pipeline.answer_question(
+                question,
+                mode="bm25",
+                trace=trace,
+            )
+
+            self.assertIn("PE — Précaution d'emploi", answer)
+            self.assertFalse(trace.citation_report["answer_blocked"])
+            self.assertEqual(
+                trace.citation_report["final_answer_type"],
+                "deterministic_graph",
+            )
+
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_bisoprolol_posology_uses_the_verified_local_section(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelle est la posologie du bisoprolol chez l'adulte ?",
+            mode="bm25",
+            trace=trace,
+        )
+
+        self.assertIn("1,25 mg une fois par jour", answer)
+        self.assertIn("5 mg une fois par jour", answer)
+        self.assertIn("10 mg une fois par jour", answer)
+        self.assertIn("[anpp_cardensiel_bisoprolol_2-5mg.txt]", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "Answered from the verified posology section",
+            " ".join(trace.steps),
+        )
+        ask.assert_not_called()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_ketoprofen_contraindications_use_the_rCP_section(self, ask):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quelles sont les contre-indications du kétoprofène ?",
+            mode="bm25",
+            trace=trace,
+        )
+
+        self.assertIn("KOPROFEN® 2.5 %, Gel", answer)
+        self.assertIn("4.3. [anpp_KETOPROFENE.txt]", answer)
+        self.assertIn("Contre-indications [anpp_KETOPROFENE.txt]", answer)
+        self.assertIn("Antécédent de réactions de photosensibilité", answer)
+        self.assertIn("début du 6ème mois de la grossesse", answer)
+        self.assertIn("[anpp_KETOPROFENE.txt]", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        ask.assert_not_called()
+
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value="The elimination period is several hours.",
+    )
+    def test_blocked_general_draft_returns_relevant_exact_source_lines(self, ask):
+        title = "anpp_ciprofloxacine.txt"
+        document = rag_pipeline.SourceDocument(
+            title=title,
+            content="La demi-vie d'élimination est de 4 à 7 heures.",
+            source="",
+            drug_norm="ciprofloxacine",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quel est le délai d'élimination de la ciprofloxacine ?",
+            documents=[document],
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertEqual(
+            answer,
+            f"La demi-vie d'élimination est de 4 à 7 heures. [{title}]",
+        )
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        self.assertIn(
+            "Returned exact relevant source excerpts after blocking "
+            "the Groq draft.",
+            trace.steps,
+        )
+        ask.assert_called_once()
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_groq_429_returns_verified_local_evidence_without_crashing(self, ask):
+        title = "anpp_ciprofloxacine.txt"
+        document = rag_pipeline.SourceDocument(
+            title=title,
+            content="La demi-vie d'élimination est de 4 à 7 heures.",
+            source="",
+            drug_norm="ciprofloxacine",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        def unavailable(*args, **kwargs):
+            kwargs["usage"]["api_requests"] = 1
+            raise rag_pipeline.LLMUnavailableError(
+                "Groq returned HTTP 429.",
+                status_code=429,
+                retry_after=60,
+            )
+
+        ask.side_effect = unavailable
+        answer = rag_pipeline.answer_question(
+            "Quel est le délai d'élimination de la ciprofloxacine ?",
+            documents=[document],
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertEqual(
+            answer,
+            f"La demi-vie d'élimination est de 4 à 7 heures. [{title}]",
+        )
+        self.assertEqual(trace.llm_usage, {"api_requests": 1})
+        self.assertIn("HTTP 429", trace.llm_error)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        ask.assert_called_once()
+
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value="This combination has a contraindication.",
+    )
+    def test_source_fallback_remains_available_when_graph_has_no_findings(
+        self,
+        ask,
+    ):
+        title = "ansm_thesaurus_interactions_2023-09.txt"
+        document = rag_pipeline.SourceDocument(
+            title=title,
+            content="Interaction médicamenteuse : AINS et IEC.",
+            source="",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Peut-on associer ibuprofen et ramipril ? Quel est le niveau de "
+            "l'interaction ?",
+            documents=[document],
+            rule_answers=[
+                RuleAnswer("not_found_in_sources", "No graph edge was found.")
+            ],
+            trace=trace,
+        )
+
+        self.assertIn("No graph edge was found.", answer)
+        self.assertIn(
+            f"Interaction médicamenteuse: AINS et IEC. [{title}]",
+            answer,
+        )
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        ask.assert_called_once()
+
     def test_hybrid_rejects_invalid_bm25_weight(self):
         with self.assertRaisesRegex(ValueError, "bm25_weight"):
             rag_pipeline.retrieve_documents("question", mode="hybrid", bm25_weight=1.5)
@@ -180,8 +563,168 @@ class RAGPipelineTests(unittest.TestCase):
         rag_pipeline._retrieve_candidates("question", 4, "bm25")
         rag_pipeline._retrieve_candidates("question", 4, "SEMANTIC")
 
-        bm25.assert_called_once_with("question", top_k=20)
+        bm25.assert_has_calls([
+            call("question", top_k=20),
+            call("question", top_k=20),
+        ])
         semantic.assert_called_once_with("question", top_k=20)
+
+    @patch("src.search.rag_pipeline.retrieve_semantic")
+    @patch("src.search.rag_pipeline.retrieve_bm25")
+    def test_semantic_uses_bm25_when_it_misses_the_named_medicine(
+        self,
+        bm25,
+        semantic,
+    ):
+        semantic.return_value = [
+            {
+                "id": "wrong-medicine",
+                "text": "Unrelated source passage",
+                "score": 0.9,
+                "source": "other.txt",
+                "drug_norm": "amlodipine",
+            }
+        ]
+        expected = [
+            {
+                "id": "bisoprolol",
+                "text": "Relevant source passage",
+                "score": 2.0,
+                "source": "bisoprolol.txt",
+                "drug_norm": "bisoprolol",
+            }
+        ]
+        bm25.return_value = expected
+
+        candidates = rag_pipeline._retrieve_candidates(
+            "Quelle est la posologie du bisoprolol ?",
+            4,
+            "semantic",
+        )
+
+        self.assertEqual(
+            [candidate["id"] for candidate in candidates],
+            ["wrong-medicine", "bisoprolol"],
+        )
+        self.assertEqual(
+            rag_pipeline._filter_candidates_by_medicine(
+                "Quelle est la posologie du bisoprolol ?",
+                candidates,
+            ),
+            expected,
+        )
+        semantic.assert_called_once_with(
+            "Quelle est la posologie du bisoprolol ?",
+            top_k=20,
+        )
+        bm25.assert_called_once_with(
+            "Quelle est la posologie du bisoprolol ?",
+            top_k=20,
+        )
+
+    @patch("src.search.rag_pipeline.retrieve_semantic")
+    @patch("src.search.rag_pipeline.retrieve_bm25")
+    def test_semantic_supplements_a_missing_named_medicine(
+        self,
+        bm25,
+        semantic,
+    ):
+        question = (
+            "Pour un patient sous périndopril, quelles précautions pour le "
+            "diclofénac ?"
+        )
+        diclofenac = {
+            "id": "diclofenac",
+            "text": "Diclofenac leaflet",
+            "score": 0.9,
+            "source": "biofenac.txt",
+            "drug_norm": "diclofenac",
+        }
+        perindopril = {
+            "id": "perindopril",
+            "text": "Perindopril leaflet",
+            "score": 2.0,
+            "source": "perindopril.txt",
+            "drug_norm": "perindopril",
+        }
+        semantic.return_value = [diclofenac]
+        bm25.return_value = [perindopril]
+
+        candidates = rag_pipeline._retrieve_candidates(
+            question,
+            4,
+            "semantic",
+        )
+
+        self.assertEqual(candidates, [diclofenac, perindopril])
+
+    @patch("src.search.rag_pipeline.retrieve_semantic")
+    @patch("src.search.rag_pipeline.retrieve_bm25")
+    def test_semantic_interaction_search_includes_bm25_source_candidates(
+        self,
+        bm25,
+        semantic,
+    ):
+        semantic.return_value = [
+            {
+                "id": "ramipril",
+                "text": "Ramipril source passage",
+                "score": 0.9,
+                "source": "ramipril.txt",
+                "drug_norm": "ramipril",
+            }
+        ]
+        ansm_candidate = {
+            "id": "ansm-interaction",
+            "text": "ANSM interaction passage",
+            "score": 0.5,
+            "source": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+            "drug_norm": "all",
+        }
+        bm25.return_value = [ansm_candidate]
+
+        candidates = rag_pipeline._retrieve_candidates(
+            "Peut-on associer ibuprofene et ramipril ?",
+            4,
+            "semantic",
+        )
+
+        self.assertIn(ansm_candidate, candidates)
+        semantic.assert_called_once_with(
+            "Peut-on associer ibuprofene et ramipril ?",
+            top_k=40,
+        )
+        bm25.assert_called_once_with(
+            "Peut-on associer ibuprofene et ramipril ?",
+            top_k=40,
+        )
+
+    def test_interaction_filter_keeps_authoritative_ansm_candidate_first(self):
+        ansm_candidate = {
+            "id": "ansm",
+            "source": "data/text/ansm/ansm_thesaurus_interactions_2023-09.txt",
+            "drug_norm": "all",
+        }
+        ramipril_candidate = {
+            "id": "ramipril",
+            "source": "data/text/ramipril.txt",
+            "drug_norm": "ramipril",
+        }
+        ibuprofen_candidate = {
+            "id": "ibuprofen",
+            "source": "data/text/ibuprofen.txt",
+            "drug_norm": "ibuprofen",
+        }
+
+        candidates = rag_pipeline._filter_candidates_by_medicine(
+            "Can I combine ibuprofen and ramipril?",
+            [ramipril_candidate, ansm_candidate, ibuprofen_candidate],
+        )
+
+        self.assertEqual(
+            candidates,
+            [ansm_candidate, ramipril_candidate, ibuprofen_candidate],
+        )
 
     @patch("src.search.rag_pipeline.ask")
     @patch("src.search.rag_pipeline.retrieve_documents")
@@ -261,9 +804,91 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertFalse(trace.citation_report["ungrounded_flagged"])
         ask.assert_called_once()
 
-    @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
     @patch("src.search.rag_pipeline.ask")
-    def test_returns_retrieved_adverse_effect_section_verbatim(self, ask, infer):
+    def test_execution_trace_records_live_llm_usage(self, ask):
+        def response(*args, **kwargs):
+            self.assertTrue(args)
+            kwargs["usage"].update(
+                {"api_requests": 1, "successful_responses": 1}
+            )
+            return "The leaflet reports a verified fact."
+
+        ask.side_effect = response
+        document = rag_pipeline.SourceDocument(
+            "retrieved.txt",
+            "The leaflet reports a verified fact.",
+            "",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        rag_pipeline.answer_question(
+            "Question ordinaire",
+            documents=[document],
+            rule_answers=(),
+            trace=trace,
+        )
+
+        self.assertTrue(trace.llm_model)
+        self.assertEqual(
+            trace.llm_usage,
+            {"api_requests": 1, "successful_responses": 1},
+        )
+
+    @patch("src.agent.retrieve_passages")
+    @patch("src.agent.ask")
+    @patch("src.search.rag_pipeline.ask")
+    def test_execution_trace_sums_agent_planning_and_answer_usage(
+        self,
+        answer_ask,
+        agent_ask,
+        retrieve_passages,
+    ):
+        document = rag_pipeline.SourceDocument(
+            "retrieved.txt",
+            "The leaflet reports a verified fact.",
+            "",
+        )
+        retrieve_passages.return_value = [document]
+
+        def planner_response(*args, **kwargs):
+            self.assertTrue(args)
+            kwargs["usage"].update(
+                {"api_requests": 1, "successful_responses": 1}
+            )
+            return '{"tool":"search_documents","query":"verified fact"}'
+
+        def answer_response(*args, **kwargs):
+            self.assertTrue(args)
+            kwargs["usage"].update(
+                {"api_requests": 1, "successful_responses": 1}
+            )
+            return "The leaflet reports a verified fact."
+
+        agent_ask.side_effect = planner_response
+        answer_ask.side_effect = answer_response
+        trace = rag_pipeline.ExecutionTrace()
+
+        rag_pipeline.answer_question(
+            "Question ordinaire",
+            rule_answers=(),
+            trace=trace,
+            agent_mode=True,
+        )
+
+        self.assertEqual(
+            trace.llm_usage,
+            {"api_requests": 2, "successful_responses": 2},
+        )
+
+    @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "- Nausées [anpp_panadol.txt]\n"
+            "- Vomissement [anpp_panadol.txt]"
+        ),
+    )
+    def test_uses_a_verified_model_answer_for_adverse_effects(self, ask, infer):
         source = (
             "4.8. Effets indésirables\n"
             "Nausées\n"
@@ -293,8 +918,8 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertNotIn("fréquences sont définies", answer)
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertIn(
-            "Returned the retrieved adverse-effects section verbatim.",
-            trace.steps,
+            "Answered from the verified adverse-effects section",
+            " ".join(trace.steps),
         )
         ask.assert_not_called()
 
@@ -479,15 +1104,41 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("dailymed_doxycycline.txt", titles)
         self.assertNotIn("anpp_ACIDE_ACETYLSALICYLIQUE.txt", titles)
         self.assertNotIn("dzairPharma_naproxène_275mg.txt", titles)
+        self.assertIn("Gastrointestinal:", answer)
         self.assertIn("nausea, vomiting, diarrhea", answer)
+        self.assertIn("Skin:", answer)
         self.assertIn("Photosensitivity manifested", answer)
-        self.assertIn("vaginal candidiasis", answer)
-        self.assertIn("include headache", answer)
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertFalse(trace.citation_report["unsupported_claims"])
         self.assertIn(
             "dailymed_doxycycline.txt",
             trace.citation_report["verified"],
+        )
+        ask.assert_not_called()
+        self.assertIn(
+            "Answered from the verified adverse-effects section",
+            " ".join(trace.steps),
+        )
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_doxycycline_adverse_effects_fall_back_to_verified_extraction(
+        self, ask
+    ):
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Quels sont les effets indésirables de la doxycycline ?",
+            trace=trace,
+        )
+
+        self.assertIn("nausea, vomiting, diarrhea", answer)
+        self.assertIn("Photosensitivity manifested", answer)
+        self.assertIn("vaginal candidiasis", answer)
+        self.assertNotIn("Clinical manifestations of IH include headache", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertIn(
+            "Answered from the verified adverse-effects section",
+            " ".join(trace.steps),
         )
         ask.assert_not_called()
 

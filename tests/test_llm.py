@@ -69,7 +69,7 @@ class LLMRetryTests(unittest.TestCase):
             {"api_requests": 2, "successful_responses": 1, "cache_hits": 1},
         )
 
-    def test_stops_instead_of_waiting_for_long_retry_after(self):
+    def test_http_429_fails_fast_and_cools_down_further_requests(self):
         response = Mock()
         response.status_code = 429
         response.headers = {"Retry-After": "900"}
@@ -79,13 +79,18 @@ class LLMRetryTests(unittest.TestCase):
             with (
                 patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
                 patch.object(llm, "CACHE_FILE", cache_path),
+                patch.object(llm, "_RATE_LIMITED_UNTIL", 0.0),
                 patch("src.llm.requests.post", return_value=response) as post,
                 patch("src.llm.time.sleep") as sleep,
             ):
                 with self.assertRaisesRegex(
-                    RuntimeError, "Retry-After: 900"
+                    llm.LLMUnavailableError, "HTTP 429"
                 ):
                     llm.ask("test prompt")
+                with self.assertRaisesRegex(
+                    llm.LLMUnavailableError, "limité"
+                ):
+                    llm.ask("another prompt")
 
         post.assert_called_once()
         sleep.assert_not_called()

@@ -241,13 +241,22 @@ def _ask_for_action(
     *,
     system: str,
     retries: int = 2,
+    usage: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     """Ask for one action and repair malformed JSON before failing."""
     last_raw = ""
     last_error: Exception | None = None
     current_prompt = prompt
     for attempt in range(retries + 1):
-        raw = ask(current_prompt, system=system, temperature=0)
+        if usage is None:
+            raw = ask(current_prompt, system=system, temperature=0)
+        else:
+            raw = ask(
+                current_prompt,
+                system=system,
+                temperature=0,
+                usage=usage,
+            )
         last_raw = raw
         try:
             return _normalise_action(extract_json_object(raw))
@@ -497,6 +506,7 @@ def format_trace(result: AgentResult) -> str:
 def plan_and_search_documents(
     question: str,
     mode: str = "bm25",
+    usage: dict[str, int] | None = None,
 ) -> tuple[str, list[SourceDocument]]:
     """Ask the model to plan one local search, then execute that tool."""
     action = _ask_for_action(
@@ -511,6 +521,7 @@ def plan_and_search_documents(
             "question, conserver exactement les noms de médicaments et de "
             "marques, et ne doit pas contenir de conseils médicaux."
         ),
+        usage=usage,
     )
     if action["tool"] != "search_documents":
         raise RuntimeError(
