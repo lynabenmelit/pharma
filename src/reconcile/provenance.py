@@ -70,6 +70,18 @@ def reconcile(
         for key, count in sorted(Counter(provenance_paths).items())
         if count > 1
     }
+    duplicate_documents: dict[str, list[str]] = {}
+    for row in provenance_rows:
+        text_path = row.get("text_path", "")
+        if not text_path:
+            continue
+        key = _path_key(text_path)
+        duplicate_documents.setdefault(key, []).append(row.get("doc_id", ""))
+    duplicate_documents = {
+        key: sorted(doc_ids)
+        for key, doc_ids in sorted(duplicate_documents.items())
+        if len(doc_ids) > 1
+    }
 
     return {
         "row_counts": {
@@ -95,6 +107,7 @@ def reconcile(
         "accepted_without_clean_text": sorted(clean_set - text_set),
         "clean_text_without_accepted_row": sorted(text_set - clean_set),
         "duplicate_provenance_paths": duplicate_paths,
+        "duplicate_provenance_documents": duplicate_documents,
         "provenance_rows_without_text_path": [
             row.get("doc_id", "") for row in provenance_rows if not row.get("text_path")
         ],

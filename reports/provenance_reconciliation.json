@@ -5,9 +5,9 @@
     "rejected": 2
   },
   "unique_document_names": {
-    "provenance": 131,
+    "provenance": 127,
     "accepted_clean_docs": 127,
-    "clean_text_files": 129
+    "clean_text_files": 127
   },
   "source_counts": {
     "provenance": {
@@ -28,19 +28,37 @@
     }
   },
   "accepted_without_provenance": [],
-  "provenance_without_accepted_document": [
-    "biprotens.txt",
-    "dzairpharma_ariclare_500mg.txt",
-    "dzairpharma_ceftriaxone.txt",
-    "dzairpharma_claridar_250mg.txt"
-  ],
+  "provenance_without_accepted_document": [],
   "accepted_without_clean_text": [],
-  "clean_text_without_accepted_row": [
-    "anpp_diclofénac.txt",
-    "dzairpharma_ceftriaxone.txt"
-  ],
+  "clean_text_without_accepted_row": [],
   "duplicate_provenance_paths": {
-    "data/text/dailymed/dailymed_paracetamol.txt": 2
+    "data/text/dailymed/dailymed_paracetamol.txt": 2,
+    "data/text/dzairpharma/dzairpharma_ ceftriaxone.txt": 2,
+    "data/text_clean/dzairpharma/dzairpharma_bisoprolol.txt": 2,
+    "data/text_clean/dzairpharma/dzairpharma_clarithromycine_250mg.txt": 2,
+    "data/text_clean/dzairpharma/dzairpharma_clarithromycine_500mg.txt": 2
+  },
+  "duplicate_provenance_documents": {
+    "data/text/dailymed/dailymed_paracetamol.txt": [
+      "dailymed_paracetamol",
+      "dailymed_paracetamol"
+    ],
+    "data/text/dzairpharma/dzairpharma_ ceftriaxone.txt": [
+      "dzairPharma_ceftriaxone",
+      "dzairPharma_ceftriaxone_cetrial_1g"
+    ],
+    "data/text_clean/dzairpharma/dzairpharma_bisoprolol.txt": [
+      "dzair_biprotens_10mg",
+      "dzairpharma_bisoprolol"
+    ],
+    "data/text_clean/dzairpharma/dzairpharma_clarithromycine_250mg.txt": [
+      "dzairPharma_clarithromycine_claridar_250mg",
+      "dzairpharma_clarithromycine_250mg"
+    ],
+    "data/text_clean/dzairpharma/dzairpharma_clarithromycine_500mg.txt": [
+      "dzairPharma_clarithromycine_ariclare_500mg",
+      "dzairpharma_clarithromycine_500mg"
+    ]
   },
   "provenance_rows_without_text_path": []
 }
