@@ -13,22 +13,36 @@ Date: 2026-12-10
   detection, deterministic precedence guidance, and dated manual-review
   handling are present. Provenance now has `published_on` and `source_version`
   fields; conflict ordering uses verified publication dates and never
-  `collected_on`. The duplicate ANSM index entry was consolidated and its
-  existing text path/hash corrected. The current provenance reconciliation
-  reports 132 provenance rows and 127 accepted clean documents; four
-  provenance rows have no accepted clean-document match, two clean-text files
-  have no accepted provenance row, and one normalized DailyMed text path is
-  duplicated. The previous 133-record/hash-coverage tally is stale and is not
-  repeated because the current reconciliation report does not recalculate
-  hash coverage.
+  `collected_on`.
 
-  Metadata status is documented in
-  `reports/dailymed_metadata_verification_2026-12-10.csv`: all 40 DailyMed
-  provenance rows now have verified publication dates and SPL versions; these
-  represent 39 unique IDs because the paracetamol row is duplicated. In the
-  current provenance CSV, 47 of 132 rows have both metadata fields populated;
-  seven non-DailyMed rows among these are not covered by the DailyMed
-  verification sheet. Populated fields alone do not establish verification.
+  The 2026-12-12 verification pass filled **all 132 rows**: 0 missing
+  `published_on` and 0 missing `source_version` (previously 85 and 67
+  respectively; only 47 rows had both). Every row was checked against its live
+  source; the per-row evidence is in
+  `reports/source_metadata_verification_2026-12-12.csv`, with the summary in
+  `reports/source_metadata_verification_summary_2026-12-12.md`. All 40
+  DailyMed rows were rechecked through the SPL history API; 39 matched and
+  `dailymed_céfixime` was updated to the live `Dec 03, 2026` / `SPL version
+  15` entry. The older 2026-12-10 DailyMed sheet is historical.
+
+  `reports/provenance_reconciliation.json` now reports 132 provenance rows,
+  127 unique document names, 127 accepted clean documents, and 2 rejected
+  duplicate texts. There are 0 accepted documents without provenance, 0
+  provenance rows without an accepted document, 0 accepted documents without
+  clean text, and 0 clean-text files without an accepted row. Five
+  intentionally duplicated provenance paths remain and are documented in
+  `remarks`: DailyMed paracetamol (one SETID), BIPROTENS/bisoprolol,
+  ARICLARE/clarithromycin 500 mg, CLARIDAR/clarithromycin 250 mg, and the two
+  ceftriaxone rows. The previous 133-record/hash-coverage tally and the
+  four-missing-document count are stale and are not repeated.
+
+  68 URLs were corrected: 53 DzairPharma product URLs that had drifted to
+  other products, 12 MIPH rows now pointing at the December 2025 workbook,
+  and 3 ANPP rows. The saved CARDENSIEL label (previously Exforge) and the
+  cotrimoxazole tablet (previously 400/80 mg instead of the named 200/40/5 ml
+  suspension) were replaced with the correct live documents, and their text
+  and hashes were regenerated. The DzairPharma mapping is recorded in
+  `reports/dzair_url_resolution_2026-12-12.csv`.
 - **Person 3 - execution trace:** The app displays retrieved documents,
   graph findings/triples, pipeline steps, tool calls, and citation status.
 - **Person 4 - real tool:** The dose unit checker is available in the UI and
@@ -51,21 +65,25 @@ Date: 2026-12-10
 Focused integration and regression command:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest tests.test_week5_integration tests.test_rag_pipeline tests.test_citation_guard
+python -m unittest tests.test_week5_integration tests.test_rag_pipeline tests.test_citation_guard
 ```
 
-Result: 44 tests passed.
+Result: 50 tests passed (re-run 2026-12-12).
 
 Full test suite:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p "test_*.py"
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
-Result: 122 tests passed. Local integration tests stub model generation and
-retrieval. `reports/week5_live_smoke.json` is retained as the historical
-pre-fix run. A post-fix live run on 2026-12-10 is recorded in
-`reports/week5_live_smoke_postfix_2026-12-10_144702.json`:
+Result: 143 tests passed (re-run 2026-12-12). Local integration tests stub model
+generation and retrieval. `reports/week5_live_smoke.json` is retained as the
+historical pre-fix run, and the non-timestamped
+`reports/week5_live_smoke_postfix_2026-12-10.json` is an intermediate run in
+which Q01 was still blocked. The authoritative post-fix run is
+`reports/week5_live_smoke_postfix_2026-12-10_144702.json` (Q01, Q09, Q16 all
+as expected); the sequence is documented in
+`reports/week5_live_smoke_reconciliation_2026-12-12.md`:
 
 - Q01 passed with both 7.5 mg and 15 mg tablet products; both emitted source
   sentences were verified against their citations. The corpus does not support
@@ -89,13 +107,13 @@ that claims absent from the local corpus have been verified.
 Run the app locally:
 
 ```powershell
-.\.venv\Scripts\python.exe -m streamlit run app\app.py
+python -m streamlit run app\app.py
 ```
 
 For an explicitly opted-in live run of the sample questions:
 
 ```powershell
-.\.venv\Scripts\python.exe tests\run_week5_smoke.py --live --question-ids Q01 Q09 Q16
+python tests\run_week5_smoke.py --live --question-ids Q01 Q09 Q16
 ```
 
 This sends the selected questions and retrieved local excerpts to Groq. It
