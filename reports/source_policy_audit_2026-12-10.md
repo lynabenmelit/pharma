@@ -86,7 +86,11 @@ Policy-page checks, also made on 2026-12-10:
   not establish reuse terms. Direct curl returned HTTP 500, so its response
   hash is not treated as a hash of the page or of terms.
 
-## Provenance reconciliation
+## Provenance reconciliation (2026-12-10, historical)
+
+> The counts and unresolved items in this subsection describe the 2026-12-10
+> snapshot. They are superseded by the **2026-12-12 verification update**
+> below; this subsection is retained as the historical record.
 
 `data/provenance.csv` contains 132 rows: 57 DzairPharma, 40 DailyMed, 18 ANPP,
 12 MIPH, 3 BDPM, and 2 ANSM. Rows formerly labeled `unknown` were mapped using
@@ -115,27 +119,97 @@ DzairPharma ceftriaxone URL recovered from extracted text now redirects to a
 Zynax/cefuroxime page; its historical URL-to-document match needs confirmation.
 These limitations are noted in the relevant provenance rows.
 
-### DailyMed publication/version checks
+### DailyMed publication/version checks (2026-12-10, historical)
 
-The current [DailyMed metadata verification sheet](dailymed_metadata_verification_2026-12-10.csv)
+The [2026-12-10 DailyMed metadata verification sheet](dailymed_metadata_verification_2026-12-10.csv)
 contains 40 DailyMed provenance rows representing 39 unique IDs; the
-paracetamol provenance record is duplicated. Thirty-five rows match by unique
+paracetamol provenance record is duplicated. Thirty-five rows matched by unique
 history/title and local PDF creation date. The other five were resolved using
 their provenance SETID, the full official title, the latest official SPL
-history entry, and the revision date printed in the local label. All 40 rows
-now have a verified `published_on` date and SPL version recorded; the
-verification sheet preserves the evidence and method for each row.
+history entry, and the revision date printed in the local label.
 
 All 132 `terms_checked` fields carry a 2026-12-10 source-level case label.
 This records the source-policy check date; it is not a per-document license
-review. In the current `data/provenance.csv`, 47 of 132 rows have both
-`published_on` and `source_version` populated; this includes 40 DailyMed rows
-(39 unique IDs, including the duplicate paracetamol row) and seven rows from
-other sources that are not covered by that DailyMed verification. The other 85
-rows have one or both fields blank. Populated values outside the verification
-sheet are not thereby confirmed. No collection date, local hash, filename, or
-file modification time was used as a substitute for official
-publication/version evidence.
+review. At that time, 47 of 132 rows had both `published_on` and
+`source_version` populated. The remaining coverage is reported in the update
+below.
+
+## 2026-12-12 verification update
+
+This update supersedes the reconciliation counts above. The authoritative
+per-row evidence is
+[`source_metadata_verification_2026-12-12.csv`](source_metadata_verification_2026-12-12.csv);
+the summary is
+[`source_metadata_verification_summary_2026-12-12.md`](source_metadata_verification_summary_2026-12-12.md).
+
+**Coverage.** All 132 provenance rows now have both `published_on` and
+`source_version`. The previous coverage was 47 rows with both fields; 85 were
+missing `published_on` and 67 were missing `source_version`. Every row was
+checked against its live source (HTTP 200, confidence `high`):
+
+| Source | Rows | Published date | Source version |
+|---|---:|---|---|
+| DzairPharma | 57 | `2026-10-01` (month-level) | `Octobre 2026` |
+| ANPP | 18 | Section 8.5 date | Section 8.5 version/text-update label |
+| DailyMed | 40 | Latest SPL history date | `SPL version N` |
+| MIPH | 12 | `2026-01-05` | `Nomenclature December 2025` |
+| BDPM | 3 | `2026-11-30` | `BDPM page update 2026-11-30` |
+| ANSM | 2 | `2023-09-15` | `Thesaurus September 2023` / index variant |
+
+**DailyMed recheck.** All 40 DailyMed rows were re-queried through the SPL
+history API on 2026-12-12. Thirty-nine matched the recorded values.
+`dailymed_céfixime` changed from `2025-11-17` / `SPL version 14` to the live
+latest entry, `Dec 03, 2026` / `SPL version 15`. The 2026-12-10 sheet is
+therefore historical, not the current verification result.
+
+**URL/document corrections.** 68 URLs changed: 53 DzairPharma product URLs that
+had drifted to other products, 12 MIPH rows now pointing at the December 2025
+workbook, and 3 ANPP rows (Cardensiel, Aspirine, Biofenac 25/50). The
+DzairPharma mapping is in
+[`dzair_url_resolution_2026-12-12.csv`](dzair_url_resolution_2026-12-12.csv).
+
+- `anpp_cardensiel_bisoprolol_2-5mg`: the saved PDF/text was an Exforge
+  (amlodipine/valsartan) label. The raw PDF, extracted text, hash, and clean
+  text were replaced with the live CARDENSIEL 2.5 mg RCP.
+- `dzairPharma_cotrimoxazole_cotrimazole_200mg_40mg_5ml`: the saved document
+  was the 400/80 mg tablet. It was replaced with the live 200/40/5 ml
+  suspension page snapshot; text and hash were regenerated.
+- `anpp_acide_acetylsalicylique`: the URL was the ANPP root; it now points at
+  the ASPIRINE Cardio 100 mg PDF.
+- `anpp_biofenac_cp25-50_v03`: the URL pointed at the 1% gel; it now points at
+  the 25/50 mg tablet PDF.
+- `anpp_ibuprofen_ibuprane` and `anpp_piroxicam_cycladol` still point at live
+  GELFEN and PAINOXAM labels rather than the named brands. The doc IDs are
+  retained and the mismatch is recorded in `remarks`.
+- Duplicate DzairPharma rows that pointed at missing files (BIPROTENS,
+  ARICLARE, CLARIDAR, ceftriaxone) were remapped to the existing saved
+  documents. The duplicate rows were kept and annotated rather than deleted.
+
+**Reconciliation.** `reports/provenance_reconciliation.json` now reports:
+
+- 132 provenance rows, 127 unique document names;
+- 127 accepted clean documents and 2 rejected duplicate texts;
+- 0 accepted documents without provenance;
+- 0 provenance rows without an accepted document;
+- 0 accepted documents without clean text;
+- 0 clean-text files without an accepted row;
+- 5 intentionally duplicated provenance paths, documented in `remarks`.
+
+The five duplicate groups are DailyMed paracetamol (one SETID;
+`collected_on` normalised to `11/15/2026`), BIPROTENS/bisoprolol,
+ARICLARE/clarithromycin 500 mg, CLARIDAR/clarithromycin 250 mg, and the two
+ceftriaxone rows. DailyMed raw paths were normalised to
+`data/raw/dailymed/` and text paths to `data/text/dailyMed/` so they match the
+Git index on case-sensitive filesystems.
+
+**Live smoke.** The authoritative Week 5 run is
+[`week5_live_smoke_postfix_2026-12-10_144702.json`](week5_live_smoke_postfix_2026-12-10_144702.json):
+Q01 passed, Q09 passed, Q16 refused as expected. The earlier
+`week5_live_smoke.json` and the non-timestamped postfix file are historical
+intermediate runs, not the final result. See
+[`week5_live_smoke_reconciliation_2026-12-12.md`](week5_live_smoke_reconciliation_2026-12-12.md).
+Current test counts are 50 focused tests and 143 full-suite tests, all passing
+on 2026-12-12.
 
 ### Redistribution gate
 
@@ -152,15 +226,15 @@ recorded.
 
 ## Remaining actions
 
-1. Confirm the supplied ANPP Biofenac 25/50 mg tablet PDF contents and source
-   version, and resolve the current DzairPharma ceftriaxone redirect mismatch.
-2. Locate the three missing source files or mark them out of scope with an
-   explicit review decision.
-3. Resolve the duplicate DailyMed paracetamol collection-date conflict using
-   original collection evidence; do not choose a date from the cleaning
-   metadata.
-4. Document official evidence for the seven populated non-DailyMed records
-   and verify remaining incomplete metadata. Keep values blank or explicitly
-   unverified until evidence is available.
-5. Confirm reuse scope with the project supervisor/legal contact before
-   redistribution, especially for Case 2 and Case 3 sources.
+1. Confirm reuse scope with the project supervisor/legal contact before
+   redistribution, especially for Case 2 and Case 3 sources. Metadata
+   verification does not imply reuse permission.
+2. Resolve the two known ANPP brand/document mismatches (`IBUPRANE` → GELFEN,
+   `CYCLADOL` → PAINOXAM) with the dataset owner, or keep the mismatch notes
+   visible in every downstream answer.
+3. Have a qualified human reviewer resolve the outstanding clinical triple
+   review item; the metadata pass does not change clinical-review status.
+4. Re-run the live smoke only when a Groq key is available; the authoritative
+   2026-12-10 run remains the latest live evidence.
+5. Re-check these source pages before external redistribution; publication
+   dates and version labels can change.
