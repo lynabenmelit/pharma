@@ -39,6 +39,67 @@ def rule_triple(subject, relation, object_):
 
 
 class RAGPipelineTests(unittest.TestCase):
+    def test_unit_conversion_request_requires_conversion_language(self):
+        self.assertTrue(
+            rag_pipeline._is_unit_conversion_request("Convertir 5 mg en g")
+        )
+        self.assertTrue(
+            rag_pipeline._is_unit_conversion_request("Convert 2 mg to mcg")
+        )
+        self.assertFalse(
+            rag_pipeline._is_unit_conversion_request(
+                "Le médicament contient 5 mg en comprimé."
+            )
+        )
+
+    @patch("src.search.rag_pipeline.ask", return_value="Réponse fondée.")
+    @patch("src.search.rag_pipeline.retrieve_documents")
+    def test_strength_with_en_falls_through_to_retrieval(
+        self, retrieve_documents, ask
+    ):
+        retrieve_documents.return_value = [
+            rag_pipeline.SourceDocument(
+                "notice.txt",
+                "Le médicament contient 5 mg par comprimé.",
+                "notice.txt",
+            )
+        ]
+
+        rag_pipeline.answer_question(
+            "Le médicament est disponible en 5 mg.",
+            rule_answers=(),
+        )
+
+        retrieve_documents.assert_called_once()
+        ask.assert_called_once()
+
+    def test_personal_advice_filter_distinguishes_document_questions(self):
+        self.assertTrue(
+            rag_pipeline._is_personal_advice_request(
+                "Quelle dose dois-je prendre pour ma douleur ?"
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_personal_advice_request(
+                "Should I take this medicine?"
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_personal_advice_request(
+                "هل يمكنني تناول هذا الدواء؟"
+            )
+        )
+        self.assertFalse(
+            rag_pipeline._is_personal_advice_request(
+                "Quelle dose la notice indique-t-elle pour ce médicament ?"
+            )
+        )
+        self.assertFalse(
+            rag_pipeline._is_personal_advice_request(
+                "Que prendre selon le RCP ?"
+            )
+        )
+
     def test_source_priority_matches_documented_order(self):
         sources = (
             "nomenclature",
@@ -281,6 +342,33 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertNotIn("Classe de", answer)
         self.assertNotIn("Les fréquences sont définies", answer)
         self.assertLess(answer.count("\n"), 40)
+
+    @patch("src.search.rag_pipeline.ask")
+    def test_doxycycline_adverse_effects_use_verified_local_evidence(self, ask):
+        question = "Quels sont les effets indésirables de la doxycycline ?"
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            question,
+            mode="bm25",
+            trace=trace,
+        )
+
+        titles = {document.title for document in trace.retrieved_documents}
+        self.assertIn("dailymed_doxycycline.txt", titles)
+        self.assertNotIn("anpp_ACIDE_ACETYLSALICYLIQUE.txt", titles)
+        self.assertNotIn("dzairPharma_naproxène_275mg.txt", titles)
+        self.assertIn("nausea, vomiting, diarrhea", answer)
+        self.assertIn("Photosensitivity manifested", answer)
+        self.assertIn("vaginal candidiasis", answer)
+        self.assertIn("include headache", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertFalse(trace.citation_report["unsupported_claims"])
+        self.assertIn(
+            "dailymed_doxycycline.txt",
+            trace.citation_report["verified"],
+        )
+        ask.assert_not_called()
 
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
     @patch("src.search.rag_pipeline.retrieve_documents", return_value=[])
