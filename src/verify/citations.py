@@ -64,11 +64,54 @@ def _contains_exact_claim(claim: str, evidence: str) -> bool:
         if sentence.strip()
     ):
         return True
-    return any(
+    if any(
         _tokens(line) == claim_tokens
         for line in evidence.splitlines()
         if line.strip()
-    )
+    ):
+        return True
+
+    incomplete_endings = {
+        "a",
+        "and",
+        "avec",
+        "de",
+        "des",
+        "du",
+        "et",
+        "for",
+        "in",
+        "of",
+        "ou",
+        "to",
+        "with",
+    }
+    previous = ""
+    for raw_line in evidence.splitlines():
+        line = raw_line.strip()
+        if not line:
+            previous = ""
+            continue
+        if previous:
+            previous_words = _tokens(previous)
+            continues = (
+                not previous.rstrip().endswith((".", "!", "?", ";", ":"))
+                and (
+                    line[0].islower()
+                    or line.startswith(("(", ","))
+                    or bool(previous_words and previous_words[-1] in incomplete_endings)
+                )
+            )
+            if continues:
+                previous = f"{previous} {line}"
+                if any(
+                    _tokens(sentence.strip()) == claim_tokens
+                    for sentence in CLAIM_SEPARATOR.split(previous)
+                ):
+                    return True
+                continue
+        previous = line
+    return False
 
 
 def read_document_evidence(document: object) -> str:

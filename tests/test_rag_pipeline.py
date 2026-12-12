@@ -336,12 +336,133 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn(
             "- Réactions hypersensitivité cutané "
             "(dermatose, urticaire, érythème), angio-oedème, et Syndrome de "
-            "[anpp_panadol.txt]",
+            "Stevens Johnson [anpp_panadol.txt]",
             answer,
         )
         self.assertNotIn("Classe de", answer)
-        self.assertNotIn("Les fréquences sont définies", answer)
+        self.assertIn("Les fréquences sont définies", answer)
         self.assertLess(answer.count("\n"), 40)
+
+    def test_adverse_effect_rows_keep_frequency_class_legend_and_citations(self):
+        question = "Quels effets indésirables sont mentionnés dans la notice ?"
+        source = (
+            "4.8. Effets indésirables\n"
+            "Les fréquences sont définies comme suit :\n"
+            "• Très fréquent (≥ 1/10)\n"
+            "Fréquent (≥ 1/100 et < 1/10)\n"
+            "Peu fréquent (≥ 1/1 000 et < 1/100)\n"
+            "Rare (≥ 1/10 000 et < 1/1 000)\n"
+            "Très rare (< 1/10 000)\n"
+            "Fréquence indéterminée (ne peut être estimée).\n"
+            "LIÉS À LA PRÉSENCE DE PARACÉTAMOL :\n"
+            "Classe de système organe\n"
+            "Fréquence\n"
+            "Effets indésirables\n"
+            "Affections hématologiques et du système lymphatique\n"
+            "Fréquence\n"
+            "indéterminée\n"
+            "Thrombopénies.\n"
+            "Leucopénie.\n"
+            "Affections cardiaques\n"
+            "Palpitations.\n"
+            "Rare\n"
+            "Tachycardie.\n"
+            "Affections du système immunitaire\n"
+            "Rare\n"
+            "Œdème de\n"
+            "Quincke.\n"
+            "Affections gastro-intestinales\n"
+            "Fréquent\n"
+            "Nausées.\n"
+            "LIÉS À LA PRÉSENCE DE CHLORPHÉNAMINE :\n"
+            "Affections hématologiques et du système lymphatique\n"
+            "Très fréquent\n"
+            "Anémie.\n"
+            "Affections du système immunitaire\n"
+            "Fréquence\n"
+            "indéterminée\n"
+            "Somnolence.\n"
+            "Affections gastro-intestinales\n"
+            "Rare\n"
+            "Vomissements.\n"
+            "Déclaration des effets indésirables suspectés\n"
+        )
+        document = rag_pipeline.SourceDocument("notice.txt", source, "")
+
+        answer = rag_pipeline._form_adverse_effect_source_answer(
+            question,
+            [document],
+        )
+
+        self.assertIsNotNone(answer)
+        assert answer is not None
+        self.assertIn("LIÉS À LA PRÉSENCE DE PARACÉTAMOL", answer)
+        self.assertIn("LIÉS À LA PRÉSENCE DE CHLORPHÉNAMINE", answer)
+        self.assertIn(
+            "- Affections du système immunitaire [notice.txt]\n"
+            "  - Rare [notice.txt]\n"
+            "    - Œdème de Quincke. [notice.txt]",
+            answer,
+        )
+        self.assertIn(
+            "- Affections hématologiques et du système lymphatique [notice.txt]\n"
+            "  - Fréquence indéterminée [notice.txt]\n"
+            "    - Thrombopénies. [notice.txt]\n"
+            "    - Leucopénie. [notice.txt]",
+            answer,
+        )
+        self.assertIn(
+            "- Affections gastro-intestinales [notice.txt]\n"
+            "  - Fréquent [notice.txt]\n"
+            "    - Nausées. [notice.txt]",
+            answer,
+        )
+        self.assertIn("- Affections cardiaques [notice.txt]", answer)
+        self.assertIn("- Palpitations. [notice.txt]", answer)
+        self.assertNotIn("Affections cardiaques — Rare:", answer)
+        for frequency in (
+            "Très fréquent",
+            "Fréquent",
+            "Peu fréquent",
+            "Rare",
+            "Très rare",
+            "Fréquence indéterminée",
+        ):
+            self.assertIn(frequency, answer)
+        self.assertNotIn("Classe de système organe", answer)
+        self.assertNotIn("Effets indésirables\n", answer)
+        self.assertFalse(answer.startswith("- 4.8."))
+        self.assertIn("- Très fréquent (≥ 1/10)", answer)
+        self.assertNotIn("- • Très fréquent", answer)
+
+        verified, report = rag_pipeline.enforce_answer_citations(
+            answer,
+            [document],
+        )
+        self.assertFalse(report["answer_blocked"], report)
+        self.assertFalse(report["unsupported_claims"])
+        self.assertIn("[notice.txt]", verified)
+
+        filtered = rag_pipeline._form_adverse_effect_source_answer(
+            "Quels effets indésirables hématologiques et immunitaires "
+            "sont mentionnés ?",
+            [document],
+        )
+        self.assertIsNotNone(filtered)
+        assert filtered is not None
+        self.assertIn("LIÉS À LA PRÉSENCE DE PARACÉTAMOL", filtered)
+        self.assertIn("LIÉS À LA PRÉSENCE DE CHLORPHÉNAMINE", filtered)
+        self.assertIn("Thrombopénies.", filtered)
+        self.assertIn("Somnolence.", filtered)
+        self.assertNotIn("Palpitations.", filtered)
+        self.assertNotIn("Nausées.", filtered)
+        self.assertNotIn("Vomissements.", filtered)
+        _, filtered_report = rag_pipeline.enforce_answer_citations(
+            filtered,
+            [document],
+        )
+        self.assertFalse(filtered_report["answer_blocked"])
+        self.assertFalse(filtered_report["unsupported_claims"])
 
     @patch("src.search.rag_pipeline.ask")
     def test_doxycycline_adverse_effects_use_verified_local_evidence(self, ask):
@@ -566,6 +687,124 @@ class RAGPipelineTests(unittest.TestCase):
         )
         load_brand_aliases.assert_called_once()
         self.assertEqual(answers, [rules.check_interaction.return_value])
+
+    def test_interaction_intent_ignores_combination_product_descriptions(self):
+        self.assertFalse(
+            rag_pipeline._is_interaction_request(
+                "La notice décrit une association paracétamol chlorphénamine."
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_interaction_request(
+                "Peut-on associer l'ibuprofène et le losartan ?"
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_interaction_request(
+                "Do ibuprofen and losartan interact?"
+            )
+        )
+
+    def test_interaction_without_a_medicine_pair_does_not_block_retrieval(self):
+        rules = SimpleNamespace(
+            brand_to_drug={},
+            contraindication_rows=[],
+            resolver=SimpleNamespace(
+                records=[],
+                resolve=lambda token: SimpleNamespace(
+                    status="unknown",
+                    record=None,
+                ),
+            ),
+        )
+        with (
+            patch(
+                "src.search.rag_pipeline._load_medicine_rules",
+                return_value=rules,
+            ),
+            patch(
+                "src.search.rag_pipeline._load_nomenclature_brand_aliases",
+                return_value={},
+            ),
+        ):
+            answers = rag_pipeline._infer_rule_answers(
+                "Quelles interactions sont mentionnées dans la notice ?"
+            )
+
+        self.assertIsNone(answers)
+
+    @patch("src.search.rag_pipeline.ask", return_value="Réponse à vérifier.")
+    @patch("src.search.rag_pipeline.retrieve_documents")
+    def test_unpaired_interaction_question_reaches_retrieval_and_llm(
+        self, retrieve_documents, ask
+    ):
+        rules = SimpleNamespace(
+            brand_to_drug={},
+            contraindication_rows=[],
+            resolver=SimpleNamespace(
+                records=[],
+                resolve=lambda token: SimpleNamespace(
+                    status="unknown",
+                    record=None,
+                ),
+            ),
+        )
+        retrieve_documents.return_value = [
+            rag_pipeline.SourceDocument(
+                "notice.txt",
+                "La notice décrit les informations du médicament.",
+                "notice.txt",
+            )
+        ]
+        trace = rag_pipeline.ExecutionTrace()
+
+        with (
+            patch(
+                "src.search.rag_pipeline._load_medicine_rules",
+                return_value=rules,
+            ),
+            patch(
+                "src.search.rag_pipeline._load_nomenclature_brand_aliases",
+                return_value={},
+            ),
+        ):
+            rag_pipeline.answer_question(
+                "Quelles interactions sont mentionnées dans la notice ?",
+                trace=trace,
+            )
+
+        self.assertIn("No graph rule matched this question type.", trace.steps)
+        retrieve_documents.assert_called_once()
+        ask.assert_called_once()
+
+    def test_unresolved_explicit_interaction_pair_requests_clarification(self):
+        rules = SimpleNamespace(
+            brand_to_drug={},
+            contraindication_rows=[],
+            resolver=SimpleNamespace(
+                records=[],
+                resolve=lambda token: SimpleNamespace(
+                    status="unknown",
+                    record=None,
+                ),
+            ),
+        )
+        with (
+            patch(
+                "src.search.rag_pipeline._load_medicine_rules",
+                return_value=rules,
+            ),
+            patch(
+                "src.search.rag_pipeline._load_nomenclature_brand_aliases",
+                return_value={},
+            ),
+        ):
+            answers = rag_pipeline._infer_rule_answers(
+                "What interaction is there between unknownmedone and "
+                "unknownmedtwo?"
+            )
+
+        self.assertEqual(answers[0].status, "unknown_medicine")
 
     def test_interaction_question_fuzzy_resolves_english_ibuprofen(self):
         answers = rag_pipeline._infer_rule_answers(

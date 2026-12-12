@@ -573,6 +573,36 @@ def _form_adverse_effect_source_answer(
                 )
 
         lines = section_lines
+        structured_answer = _form_structured_adverse_effect_rows(
+            lines,
+            document.title,
+            question,
+        )
+        if structured_answer:
+            return structured_answer
+        if _requested_adverse_effect_class_terms(question):
+            return None
+
+        context_lines = _join_wrapped_adverse_effect_lines(lines)
+        legend_indices = _adverse_effect_frequency_legend_indices(context_lines)
+        preserved_context = [
+            line
+            for index, line in enumerate(context_lines)
+            if (
+                index in legend_indices
+                or _is_component_heading(line)
+                or re.match(r"^4\s+8\b", normalize_name(line))
+            )
+        ]
+        table_start = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if normalize_name(line).startswith("classe de ")
+                or _is_adverse_effect_table_header(line)
+            ),
+            None,
+        )
         start = 0
         end = len(lines)
 
@@ -614,13 +644,20 @@ def _form_adverse_effect_source_answer(
             "rare",
         }
         source_rows = [
-            line.strip()
-            for line in lines[start:end]
+            (index, line.strip())
+            for index, line in enumerate(lines[start:end], start)
             if line.strip() and not line.strip().isdigit()
         ]
         effect_rows: list[str] = []
-        for line in source_rows:
+        for index, line in source_rows:
+            if table_start is not None and index < table_start:
+                continue
             normalized = " ".join(tokenize(line))
+            frequency = _frequency_and_effect_text(line)
+            if frequency:
+                if frequency[1]:
+                    effect_rows.append(frequency[1])
+                continue
             if (
                 normalized in excluded_rows
                 or normalized.startswith(
@@ -633,26 +670,316 @@ def _form_adverse_effect_source_answer(
                         "indeterminee",
                     )
                 )
+                or _is_adverse_effect_table_header(line)
+                or _is_component_heading(line)
             ):
                 continue
             effect_rows.append(line)
 
-        grouped_rows: list[str] = []
-        for line in effect_rows:
-            if grouped_rows and (line[0].islower() or line.startswith("(")):
-                grouped_rows[-1] = f"{grouped_rows[-1]} {line}"
-            else:
-                grouped_rows.append(line)
+        grouped_rows = _join_wrapped_adverse_effect_lines(effect_rows)
 
         if grouped_rows:
             answer_rows = [
-                f"- Effets indésirables [{document.title}]"
+                (
+                    f"{line} [{document.title}]"
+                    if re.match(r"^4\s+8\b", normalize_name(line))
+                    else f"- {_strip_legend_bullet(line)} [{document.title}]"
+                )
+                for line in preserved_context
             ]
             answer_rows.extend(
                 f"- {line} [{document.title}]" for line in grouped_rows
             )
             return "\n".join(answer_rows)
     return None
+
+
+_ADVERSE_EFFECT_FREQUENCY_PATTERN = re.compile(
+    r"^\s*(?:[•·]\s*)?(Très\s+fréquents?|Fréquents?|Peu\s+fréquents?|Rares?|"
+    r"Très\s+rares?|Fréquence\s+indéterminée)\b\s*"
+    r"(?::|[-–])?\s*(.*?)\s*$",
+    re.IGNORECASE,
+)
+_ADVERSE_EFFECT_CLASS_GROUPS = (
+    (("hematolog", "blood"), ("hematolog", "blood", "lymphatic")),
+    (("immun",), ("immun",)),
+    (("infect", "infest"), ("infect", "infest")),
+    (("tumor", "neoplas"), ("tumor", "neoplas")),
+    (("endocrin",), ("endocrin",)),
+    (("metabol", "nutrition"), ("metabol", "nutrition")),
+    (("psychiatr", "psych"), ("psychiatr", "psych")),
+    (("nerv", "neurolog"), ("nerv", "neurolog")),
+    (("ocul", "ophthalm", "eye"), ("ocul", "ophthalm", "eye")),
+    (("ear", "oreille", "labyrinth"), ("ear", "oreille", "labyrinth")),
+    (("cardia", "cardio"), ("cardia", "cardio")),
+    (("vascul",), ("vascul",)),
+    (("respir", "thorac", "mediastin"), ("respir", "thorac", "mediastin")),
+    (("gastro", "digest"), ("gastro", "digest")),
+    (("hepat", "foie"), ("hepat", "foie")),
+    (("cutan", "peau", "dermat"), ("cutan", "peau", "dermat")),
+    (("muscul", "articul", "osseux"), ("muscul", "articul", "osseux")),
+    (("renal", "rein", "urinar", "urinaire"), ("renal", "rein", "urinar")),
+    (("reproduct", "genital", "sein"), ("reproduct", "genital", "sein")),
+    (("grossesse", "gestation", "perinatal", "congenital"),
+     ("grossesse", "gestation", "perinatal", "congenital")),
+    (("investig", "biologique"), ("investig", "biologique")),
+    (("lesion", "intoxication", "complication"), ("lesion", "intoxication", "complication")),
+    (("general", "administration"), ("general", "administration")),
+)
+
+
+def _requested_adverse_effect_class_terms(question: str) -> set[str]:
+    normalized = normalize_name(question)
+    requested_terms: set[str] = set()
+    for query_stems, class_stems in _ADVERSE_EFFECT_CLASS_GROUPS:
+        if any(
+            re.search(rf"\b{re.escape(stem)}\w*\b", normalized)
+            for stem in query_stems
+        ):
+            requested_terms.update(class_stems)
+    return requested_terms
+
+
+def _class_matches_request(
+    system_class: str,
+    requested_terms: set[str],
+) -> bool:
+    if not requested_terms:
+        return True
+    normalized = normalize_name(system_class)
+    return any(
+        re.search(rf"\b{re.escape(stem)}\w*\b", normalized)
+        for stem in requested_terms
+    )
+
+
+def _strip_legend_bullet(line: str) -> str:
+    return re.sub(r"^\s*[•·]\s*", "", line)
+
+
+def _frequency_and_effect_text(line: str) -> tuple[str, str] | None:
+    match = _ADVERSE_EFFECT_FREQUENCY_PATTERN.match(line)
+    if not match:
+        return None
+    effect_text = match.group(2).strip()
+    threshold = re.match(r"^[\(\[][^)\]]*[)\]]\s*[:\-–]?\s*(.*)$", effect_text)
+    if threshold:
+        effect_text = threshold.group(1).strip()
+    if effect_text and re.match(r"^[<>≤≥]\s*\d", effect_text):
+        effect_text = ""
+    return match.group(1).strip(), effect_text
+
+
+def _is_component_heading(line: str) -> bool:
+    return bool(
+        re.match(
+            r"^(?:lies|liees|associes|associees)\s+a\s+la\s+presence\s+de\b",
+            normalize_name(line),
+        )
+    )
+
+
+def _is_system_organ_class(line: str) -> bool:
+    normalized = normalize_name(line)
+    return bool(
+        re.match(
+            r"^(?:affections?|troubles?|infections?|infestations?|"
+            r"investigations?|lesions?|intoxications?|complications?|"
+            r"tumeurs?|anomalies?|maladies?|syndromes?|manifestations?|"
+            r"atteintes?)\b",
+            normalized,
+        )
+    )
+
+
+def _is_adverse_effect_table_header(line: str) -> bool:
+    normalized = normalize_name(line)
+    if normalized in {
+        "classe de systeme organe",
+        "classe de systeme d organe",
+        "classe de systemes organes",
+        "classe de d organe",
+        "system organ class",
+        "evenement effet indesirable",
+        "effet indesirable",
+        "effets indesirables",
+        "frequence",
+        "adverse effects",
+        "frequency",
+    }:
+        return True
+    return normalized.startswith("classe de ") and normalized.endswith(" organe")
+
+
+def _adverse_effect_frequency_legend_indices(lines: Sequence[str]) -> set[int]:
+    indices: set[int] = set()
+    active = False
+    has_class = False
+    for index, line in enumerate(lines):
+        normalized = normalize_name(line)
+        if (
+            re.search(r"\bfrequenc\w*\b.*\b(?:defin\w*|convention)\b", normalized)
+            or (
+                not active
+                and not has_class
+                and normalized not in {"frequence", "frequences"}
+                and _frequency_and_effect_text(line) is not None
+            )
+        ):
+            active = True
+        if _is_system_organ_class(line):
+            has_class = True
+        if (
+            _is_component_heading(line)
+            or _is_system_organ_class(line)
+            or _is_adverse_effect_table_header(line)
+        ):
+            active = False
+            continue
+        if active:
+            indices.add(index)
+    return indices
+
+
+def _join_wrapped_adverse_effect_lines(lines: Sequence[str]) -> list[str]:
+    joined: list[str] = []
+    incomplete_endings = {
+        "a",
+        "au",
+        "aux",
+        "avec",
+        "de",
+        "des",
+        "du",
+        "et",
+        "la",
+        "le",
+        "les",
+        "ou",
+        "par",
+        "pour",
+        "sous",
+        "sur",
+    }
+    for raw_line in lines:
+        line = raw_line.strip()
+        if not line or re.fullmatch(r"(?:page\s+)?\d+(?:\s+sur\s+\d+)?", line, re.I):
+            continue
+        if joined:
+            previous = joined[-1]
+            previous_frequency = _frequency_and_effect_text(previous)
+            previous_words = normalize_name(previous).split()
+            can_continue = (
+                not previous.rstrip().endswith((".", "!", "?", ";", ":"))
+                and not _is_component_heading(previous)
+                and not (
+                    previous_frequency
+                    and not previous_frequency[1]
+                )
+                and (
+                    line[0].islower()
+                    or line.startswith(("(", ","))
+                    or bool(previous_words and previous_words[-1] in incomplete_endings)
+                )
+            )
+            if can_continue:
+                joined[-1] = f"{previous} {line}"
+                continue
+        joined.append(line)
+    return joined
+
+
+def _form_structured_adverse_effect_rows(
+    source_lines: Sequence[str],
+    title: str,
+    question: str,
+) -> str | None:
+    lines = _join_wrapped_adverse_effect_lines(source_lines)
+    if not any(_is_system_organ_class(line) for line in lines):
+        return None
+
+    legend_indices = _adverse_effect_frequency_legend_indices(lines)
+    requested_terms = _requested_adverse_effect_class_terms(question)
+
+    output: list[str] = []
+    has_adverse_rows = False
+    current_class = ""
+    current_component = ""
+    current_frequency_line = ""
+    frequency_allowed = False
+    inline_frequency_effect = False
+    effect_text: list[str] = []
+    emitted_components: set[str] = set()
+
+    def flush_row() -> None:
+        nonlocal has_adverse_rows, effect_text, inline_frequency_effect
+        if (
+            current_class
+            and _class_matches_request(current_class, requested_terms)
+            and (effect_text or inline_frequency_effect)
+        ):
+            if current_component and current_component not in emitted_components:
+                output.append(f"- {current_component} [{title}]")
+                emitted_components.add(current_component)
+            output.append(f"- {current_class} [{title}]")
+            if current_frequency_line and not inline_frequency_effect:
+                output.append(
+                    f"  - {_strip_legend_bullet(current_frequency_line)} "
+                    f"[{title}]"
+                )
+            output.extend(
+                f"    - {effect} [{title}]"
+                for effect in effect_text
+            )
+            has_adverse_rows = True
+        effect_text = []
+        inline_frequency_effect = False
+
+    for index, line in enumerate(lines):
+        if index in legend_indices or _is_adverse_effect_table_header(line):
+            if index in legend_indices:
+                output.append(f"- {_strip_legend_bullet(line)} [{title}]")
+            continue
+        if re.match(r"^4\s+8\b", normalize_name(line)):
+            output.append(f"{line} [{title}]")
+            continue
+        if _is_component_heading(line):
+            flush_row()
+            current_class = ""
+            current_component = line
+            current_frequency_line = ""
+            frequency_allowed = False
+            continue
+        if _is_system_organ_class(line):
+            flush_row()
+            current_class = line
+            current_frequency_line = ""
+            frequency_allowed = True
+            continue
+        frequency = _frequency_and_effect_text(line)
+        if frequency:
+            flush_row()
+            if current_class and (
+                frequency_allowed or current_frequency_line
+            ):
+                current_frequency_line = line
+                if frequency[1]:
+                    effect_text.append(line)
+                    inline_frequency_effect = True
+                    frequency_allowed = False
+            elif current_class:
+                current_frequency_line = ""
+            continue
+        if current_class:
+            effect_text.append(line)
+            frequency_allowed = False
+
+    flush_row()
+    return (
+        "\n".join(output)
+        if has_adverse_rows or requested_terms
+        else None
+    )
 
 
 @lru_cache(maxsize=1)
@@ -719,20 +1046,48 @@ def _mentions(question: str, aliases: Sequence[str]) -> list[str]:
     return [alias for _, _, alias in sorted(selected)]
 
 
+def _is_interaction_request(question: str) -> bool:
+    normalized = normalize_name(question)
+    interaction_patterns = (
+        r"\binteractions?\b",
+        r"\binterag\w*\b",
+        r"\binteract\w*\b",
+        r"\bprendre\s+ensemble\b",
+        r"\btake\s+together\b",
+        r"\bpeut\s+on\s+associer\b",
+        r"\bpuis\s+je\s+associer\b",
+        r"\b(?:associer|associe|associez|associent|combiner|combine|combinez|"
+        r"prendre|prends|prenez|take|combine|combine\s+with)\b"
+        r".{0,80}\b(?:avec|with)\b",
+        r"\bcompatible\s+(?:avec|with)\b",
+        r"\bassociation\b.{0,50}\b(?:entre|avec|between|with)\b",
+        r"\b\w+\s+(?:et|and)\s+\w+\s+(?:ensemble|together)\b",
+        r"\b(?:associer|associe|associez|combiner|combine)\b"
+        r".{0,80}\b(?:et|and)\b",
+    )
+    return any(re.search(pattern, normalized) for pattern in interaction_patterns)
+
+
+def _has_explicit_interaction_pair(question: str) -> bool:
+    normalized = normalize_name(question)
+    pair_patterns = (
+        r"\b(?:interaction\w*|interag\w*|interact\w*)\b.{0,60}"
+        r"\b(?:entre|between)\b.{1,80}\b(?:et|and)\b.{1,80}\w+",
+        r"\b(?:associer|associe|associez|associent|combiner|combine|combinez|"
+        r"prendre|prends|prenez|take|combine|associate)\b.{0,80}"
+        r"\b(?:avec|with|et|and)\b.{1,80}\w+",
+        r"\bpeut\s+on\s+associer\b.{0,80}\b(?:et|and)\b.{1,80}\w+",
+        r"\b\w+\s+(?:et|and)\s+\w+\s+(?:ensemble|together)\b",
+        r"\b\w+\s+compatible\s+(?:avec|with)\s+\w+",
+        r"\bassociation\b.{0,50}\b(?:entre|between)\b.{1,80}"
+        r"\b(?:et|and)\b.{1,80}\w+",
+    )
+    return any(re.search(pattern, normalized) for pattern in pair_patterns)
+
+
 def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
     normalized = normalize_name(question)
-    interaction_query = any(
-        term in normalized
-        for term in (
-            "interaction",
-            "interagir",
-            "associer",
-            "association",
-            "prendre ensemble",
-            "compatible",
-            "combiner",
-        )
-    )
+    interaction_query = _is_interaction_request(question)
     contraindication_query = any(
         term in normalized
         for term in ("contre indication", "contre indications", "contraindication")
@@ -756,6 +1111,7 @@ def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
     if interaction_query:
         resolved: list[tuple[str, str]] = []
         seen_drugs: set[str] = set()
+        explicit_pair = _has_explicit_interaction_pair(question)
         for mention in mentions:
             result = rules.resolve_brand_to_drug(mention)
             if result.status != "matched" and mention in brand_aliases:
@@ -779,9 +1135,13 @@ def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
                 ):
                     resolved.append((result.dci or match.record.dci, result.drug_id))
                     seen_drugs.add(result.drug_id)
-                if len(resolved) == 2:
+                if len(resolved) > 2:
                     break
+        if len(resolved) > 2:
+            return None
         if len(resolved) != 2:
+            if not explicit_pair:
+                return None
             return [RuleAnswer(
                 "unknown_medicine",
                 "Je n'ai pas pu identifier exactement deux médicaments dans "
