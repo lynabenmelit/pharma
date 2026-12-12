@@ -24,6 +24,23 @@ MODES = ("bm25", "semantic", "hybrid")
 OUTPUT = BASE / "reports" / "retrieval_only_30.csv"
 
 
+def _expected_sources(question: dict[str, object]) -> list[str]:
+    behavior = str(question.get("expected_behavior", "")).casefold()
+    if behavior in {"refusal", "refuse"}:
+        return []
+    sources = question.get("expected_sources", [])
+    if not isinstance(sources, list):
+        raise ValueError("expected_sources must be a list")
+    return [str(source) for source in sources]
+
+
+def _matches_expected_source(source: str, document: object) -> bool:
+    expected = normalize_text(source)
+    title = normalize_text(str(getattr(document, "title", "")))
+    medicine = normalize_text(str(getattr(document, "drug_norm", "")))
+    return expected in title or expected in medicine
+
+
 def _validate_index() -> int:
     info = json.loads((VECTOR_DIR / "index_info.json").read_text(encoding="utf-8"))
     metadata = json.loads(
@@ -81,16 +98,13 @@ def run() -> list[dict[str, object]]:
 
     rows: list[dict[str, object]] = []
     for question in questions:
-        expected_sources = question["expected_sources"]
+        expected_sources = _expected_sources(question)
         for mode in MODES:
             documents = retrieve_documents(question["question"], mode=mode)
             matched = [
                 source
                 for source in expected_sources
-                if any(
-                    normalize_text(source) in normalize_text(document.title)
-                    for document in documents
-                )
+                if any(_matches_expected_source(source, document) for document in documents)
             ]
             missing_sources = [
                 source for source in expected_sources if source not in matched

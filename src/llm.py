@@ -9,6 +9,23 @@ URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
 CACHE_FILE = BASE_DIR / "cache" / "llm_cache.json"
 RETRY_WAIT_BUDGET_SECONDS = 60
+RATE_LIMIT_COOLDOWN_DEFAULT_SECONDS = 60
+_RATE_LIMITED_UNTIL = 0.0
+
+
+class LLMUnavailableError(RuntimeError):
+    """A provider or configuration failure that allows a local-only fallback."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        status_code: int | None = None,
+        retry_after: float | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.status_code = status_code
+        self.retry_after = retry_after
 
 
 def _load():
@@ -30,6 +47,7 @@ def ask(
     usage=None,
     evidence_context="",
 ):
+    global _RATE_LIMITED_UNTIL
     if evidence_context:
         prompt = (
             f"{prompt}\n\n"
@@ -46,7 +64,15 @@ def ask(
         return cache[key]
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
-        raise RuntimeError("GROQ_API_KEY manquante dans .env")
+        raise LLMUnavailableError("GROQ_API_KEY manquante dans .env")
+    cooldown_remaining = _RATE_LIMITED_UNTIL - time.monotonic()
+    if cooldown_remaining > 0:
+        raise LLMUnavailableError(
+            "Groq reste limité après HTTP 429; "
+            f"nouvel essai possible dans {cooldown_remaining:.0f} secondes.",
+            status_code=429,
+            retry_after=cooldown_remaining,
+        )
     attempts = 5
     retry_waited = 0.0
     for attempt in range(attempts):
@@ -62,24 +88,39 @@ def ask(
                 timeout=60)
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as error:
             if attempt == attempts - 1:
-                raise RuntimeError(
+                raise LLMUnavailableError(
                     f"Groq request failed after {attempts} network attempts"
                 ) from error
             time.sleep(min(10 * (2 ** attempt), 60))
             continue
 
-        if r.status_code == 429 or r.status_code >= 500:
+        if r.status_code == 429:
+            retry_after = r.headers.get("Retry-After")
+            try:
+                delay = max(1.0, float(retry_after))
+            except (TypeError, ValueError):
+                delay = float(RATE_LIMIT_COOLDOWN_DEFAULT_SECONDS)
+            _RATE_LIMITED_UNTIL = time.monotonic() + delay
+            raise LLMUnavailableError(
+                "Groq returned HTTP 429. "
+                f"Retry after {delay:g} seconds; using local sources meanwhile.",
+                status_code=429,
+                retry_after=delay,
+            )
+
+        if r.status_code >= 500:
             if attempt == attempts - 1:
-                if r.status_code == 429:
-                    raise RuntimeError("Quota / 429 : prevenir l'enseignant")
-                r.raise_for_status()
+                raise LLMUnavailableError(
+                    f"Groq returned HTTP {r.status_code} after {attempts} attempts.",
+                    status_code=r.status_code,
+                )
             retry_after = r.headers.get("Retry-After")
             try:
                 delay = max(0.0, float(retry_after))
             except (TypeError, ValueError):
                 delay = min(10 * (2 ** attempt), 60)
             if retry_waited + delay > RETRY_WAIT_BUDGET_SECONDS:
-                raise RuntimeError(
+                raise LLMUnavailableError(
                     f"Groq returned HTTP {r.status_code} and requested a "
                     f"{delay:g}s retry delay (Retry-After: "
                     f"{retry_after or 'not provided'}), exceeding the "
@@ -96,7 +137,11 @@ def ask(
             retry_waited += delay
             continue
 
-        r.raise_for_status()
+        if r.status_code >= 400:
+            raise LLMUnavailableError(
+            f"Groq returned HTTP {r.status_code}.",
+            status_code=r.status_code,
+            )
         answer = r.json()["choices"][0]["message"]["content"]
         cache[key] = answer
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -107,7 +152,7 @@ def ask(
                 usage.get("successful_responses", 0) + 1
             )
         return answer
-    raise RuntimeError("Groq request failed after all retry attempts")
+    raise LLMUnavailableError("Groq request failed after all retry attempts")
 
 
 if __name__ == "__main__":

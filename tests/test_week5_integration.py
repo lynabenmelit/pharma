@@ -90,10 +90,10 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         self.assertEqual(trace.citation_report["claims_supported"], 2)
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertIn(
-            "Used exact retrieved source sentences for form and dosage.",
+            "Answered from the verified form/dosage; no LLM request was needed.",
             trace.steps,
         )
-        ask.assert_called_once()
+        ask.assert_not_called()
         infer.assert_called_once_with(question)
 
     @patch("src.search.rag_pipeline._source_urls", return_value={})
@@ -106,7 +106,7 @@ class WeekFiveIntegrationTests(unittest.TestCase):
             "Consultez le passage [retrieved_interaction.txt]."
         ),
     )
-    def test_sample_interaction_traces_graph_and_flags_removed_citation(
+    def test_verified_graph_interaction_bypasses_model_and_untrusted_sources(
         self, ask, retrieve_documents, infer, source_urls
     ):
         question = _sample_question("Q09")
@@ -171,22 +171,15 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         self.assertNotIn("[missing_source.txt]", answer)
         self.assertEqual(trace.rule_answers[0].findings[0].triples, triples)
         self.assertEqual(trace.retrieved_documents, [document])
-        self.assertTrue(
-            trace.citation_report["model_draft_report"][
-                "unsupported_citations_removed"
-            ]
-        )
-        self.assertTrue(trace.citation_report["model_draft_blocked"])
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertTrue(trace.citation_report["final_answer_verified"])
         self.assertEqual(trace.citation_report["claims_checked"], 1)
         self.assertEqual(trace.citation_report["claims_supported"], 1)
-        self.assertIn("Removed unsupported citations.", trace.steps)
         self.assertIn(
-            "Returned deterministic graph evidence after blocking the model draft.",
+            "Returned the verified deterministic interaction result without an LLM request.",
             trace.steps,
         )
-        ask.assert_called_once()
+        ask.assert_not_called()
         source_urls.assert_called_once()
 
     @patch("src.search.rag_pipeline._infer_rule_answers", return_value=[])
@@ -195,7 +188,7 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         "src.search.rag_pipeline.ask",
         return_value="La dose maximale est de 300 mg par jour [leaflet.txt].",
     )
-    def test_blocks_a_cited_claim_that_is_not_verbatim_source_evidence(
+    def test_unsupported_dose_draft_is_replaced_by_verified_source_evidence(
         self, ask, retrieve_documents, infer
     ):
         question = _sample_question("Q25")
@@ -211,10 +204,15 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         answer = rag_pipeline.answer_question(question, trace=trace)
 
         self.assertNotIn("300 mg", answer)
-        self.assertTrue(trace.citation_report["answer_blocked"])
-        self.assertTrue(trace.citation_report["ungrounded_flagged"])
+        self.assertIn("200 mg par jour", answer)
+        self.assertIn("[leaflet.txt]", answer)
+        self.assertFalse(trace.citation_report["answer_blocked"])
+        self.assertTrue(trace.citation_report["model_draft_blocked"])
+        self.assertEqual(trace.citation_report["claims_supported"], 1)
         self.assertEqual(
-            trace.citation_report["unsupported_claims"][0]["claim"],
+            trace.citation_report["model_draft_report"]["unsupported_claims"][0][
+                "claim"
+            ],
             "La dose maximale est de 300 mg par jour.",
         )
         ask.assert_called_once()
@@ -302,6 +300,34 @@ class WeekFiveIntegrationTests(unittest.TestCase):
         )
 
         self.assertEqual(_result_status(trace), "passed")
+
+    def test_live_smoke_accepts_refusal_only_when_expected(self):
+        trace = SimpleNamespace(
+            citation_report={},
+            rule_answers=[],
+            steps=["Request refused: outside the pharmaceutical scope."],
+        )
+
+        self.assertEqual(
+            _result_status(trace, expected_behavior="refuse"),
+            "refused_as_expected",
+        )
+        self.assertEqual(
+            _result_status(trace, expected_behavior="answer"),
+            "unexpected_refusal",
+        )
+
+    def test_live_smoke_fails_when_an_expected_refusal_is_not_returned(self):
+        trace = SimpleNamespace(
+            citation_report={"claims_supported": 1, "answer_blocked": False},
+            rule_answers=[],
+            steps=["Retrieved 1 document(s) using hybrid search."],
+        )
+
+        self.assertEqual(
+            _result_status(trace, expected_behavior="refusal"),
+            "expected_refusal_missing",
+        )
 
     def test_live_smoke_blocks_unverified_graph_fallback(self):
         trace = SimpleNamespace(

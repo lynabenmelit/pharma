@@ -9,10 +9,15 @@ from pathlib import Path
 
 
 CITATION_PATTERN = re.compile(r"\[([^\[\]]+)\]|【([^【】]+)】")
-CLAIM_SEPARATOR = re.compile(r"(?<=[.!?])\s+")
+CLAIM_SEPARATOR = re.compile(
+    r"(?i:(?<!par ex\.)(?<!pdre\.)(?<!solv\.)(?<!sol\.)(?<!inj\.)"
+    r"(?<=[.!?])\s+)"
+)
 QUOTED_TEXT_PATTERN = re.compile(r"[«“\"]\s*(.+?)\s*[»”\"]", re.DOTALL)
 SOURCE_SENTENCE_BREAKS = re.compile(
-    r"(?<=[.!?])\s+|\n{2,}|\n+(?=[A-ZÀ-ÖØ-Þ])"
+    r"(?i:(?<!par ex\.)(?<!pdre\.)(?<!solv\.)(?<!sol\.)(?<!inj\.)"
+    r"(?<=[.!?])\s+)|\n{2,}|\n+(?=[A-ZÀ-ÖØ-Þ])"
+    r"|\n+(?=[ \t]*[•*+\-]\s+)"
 )
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 

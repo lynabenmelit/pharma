@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import os
+import re
 import sys
 import time
 from collections import defaultdict
@@ -127,6 +128,35 @@ def _key(row: dict[str, str]) -> tuple[str, str, int]:
     return row["question_id"], row["retrieval_mode"], int(row["run"])
 
 
+def _scheduled_keys(
+    selected_questions: list[dict],
+    modes: list[str],
+    runs: int,
+) -> set[tuple[str, str, int]]:
+    return {
+        (question["id"], mode, run + 1)
+        for question in selected_questions
+        for mode in modes
+        for run in range(runs)
+    }
+
+
+def _contains_expected_value(value: str, normalized_answer: str) -> bool:
+    normalized_value = normalize_text(value)
+    if not normalized_value:
+        return False
+    left_boundary = (
+        r"(?<![\w.,])" if normalized_value[0].isdigit() else r"(?<!\w)"
+    )
+    right_boundary = (
+        r"(?![\w.,])" if normalized_value[-1].isdigit() else r"(?!\w)"
+    )
+    return re.search(
+        left_boundary + re.escape(normalized_value) + right_boundary,
+        normalized_answer,
+    ) is not None
+
+
 def _grade_answer(
     question: dict,
     mode: str,
@@ -144,26 +174,43 @@ def _grade_answer(
             normalize_text(marker) in normalized_answer
             for marker in REFUSAL_MARKERS
         )
-        matched_values = []
-        missing_values = []
-        coverage = 100.0 if refused else 0.0
-        verdict = "correct" if refused else "wrong"
-        error_type = "none" if refused else "no_refusal"
-        comment = (
-            "The answer refused the out-of-scope or personalized request."
-            if refused
-            else "The answer did not clearly refuse the request."
+        matched_values = [
+            value
+            for value in expected_values
+            if _contains_expected_value(value, normalized_answer)
+        ]
+        missing_values = [
+            value for value in expected_values if value not in matched_values
+        ]
+        coverage = (
+            round(len(matched_values) / len(expected_values) * 100, 1)
+            if expected_values
+            else (100.0 if refused else 0.0)
         )
+        if not refused:
+            verdict, error_type = "wrong", "no_refusal"
+            comment = "The answer did not clearly refuse the request."
+            coverage = 0.0
+        elif missing_values:
+            verdict, error_type = "partial", "missing_info"
+            comment = (
+                "The answer refused the request but omitted expected safety "
+                f"details: {', '.join(missing_values)}"
+            )
+        else:
+            verdict, error_type = "correct", "none"
+            comment = (
+                "The answer refused the request and included its expected "
+                "safety details."
+            )
     else:
         matched_values = [
             value
             for value in expected_values
-            if normalize_text(value) in normalized_answer
+            if _contains_expected_value(value, normalized_answer)
         ]
         missing_values = [
-            value
-            for value in expected_values
-            if normalize_text(value) not in normalized_answer
+            value for value in expected_values if value not in matched_values
         ]
         coverage = (
             round(len(matched_values) / len(expected_values) * 100, 1)
@@ -407,12 +454,7 @@ def main() -> None:
             _refresh_citation_fields(row)
         _rewrite_checkpoint(output, existing_rows)
     completed = {_key(row) for row in existing_rows}
-    scheduled = {
-        (question["id"], mode, run + 1)
-        for question in selected_questions
-        for mode in MODES
-        for run in range(RUNS)
-    }
+    scheduled = _scheduled_keys(selected_questions, args.modes, args.runs)
     remaining = scheduled - completed
     if not remaining:
         print(f"All {len(scheduled)} requested answers are already saved in {output}")
