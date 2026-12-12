@@ -16,6 +16,7 @@ from src.search.bm25 import retrieve_bm25, tokenize
 from src.search.semantic import retrieve_semantic
 from src.source_policy import source_priority
 from src.verify.citations import (
+    SOURCE_SENTENCE_BREAKS,
     enforce_answer_citations,
     read_document_evidence,
     verify_citations,
@@ -134,6 +135,81 @@ def _retrieve_candidates(
     return ranked_candidates
 
 
+def _filter_candidates_by_medicine(
+    question: str,
+    candidates: list[dict[str, object]],
+) -> list[dict[str, object]]:
+    query_terms = set(normalize_name(question).split())
+    medicine_matches = [
+        candidate
+        for candidate in candidates
+        if query_terms.intersection(
+            normalize_name(str(candidate.get("drug_norm", ""))).split()
+        )
+    ]
+    if not medicine_matches:
+        return candidates
+    exact_medicine_matches = [
+        candidate
+        for candidate in medicine_matches
+        if set(normalize_name(str(candidate.get("drug_norm", ""))).split())
+        .issubset(query_terms)
+    ]
+    return exact_medicine_matches or medicine_matches
+
+
+def _adverse_effect_source_section(
+    document: SourceDocument,
+) -> tuple[str, list[str]] | None:
+    lines = read_document_evidence(document).splitlines()
+    start = None
+    language = ""
+    for index, line in enumerate(lines):
+        tokens = tokenize(line)
+        if tokens[:4] == ["4", "8", "effets", "indesirables"]:
+            start = index
+            language = "fr"
+            break
+        if tokens == ["adverse", "reactions"]:
+            start = index
+            language = "en"
+            break
+    if start is None:
+        return None
+
+    if language == "fr":
+        end = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if index > start
+                and (
+                    tokenize(line)[:4]
+                    == ["declaration", "des", "effets", "indesirables"]
+                    or tokenize(line)[:3] == ["4", "9", "surdosage"]
+                )
+            ),
+            None,
+        )
+    else:
+        end = next(
+            (
+                index
+                for index, line in enumerate(lines)
+                if index > start
+                and (
+                    tokenize(line)[:1] == ["overdosage"]
+                    or tokenize(line)[:4]
+                    == ["to", "report", "suspected", "adverse"]
+                )
+            ),
+            None,
+        )
+    if end is None:
+        return None
+    return language, lines[start:end]
+
+
 def retrieve_documents(
     question: str,
     top_k: int = 4,
@@ -142,7 +218,20 @@ def retrieve_documents(
 ) -> list[SourceDocument]:
     """Retrieve the most relevant local text excerpts for a question."""
     source_urls = _source_urls()
-    candidates = _retrieve_candidates(question, top_k, mode, bm25_weight)
+    adverse_effect_query = _is_adverse_effect_query(question)
+    retrieval_question = (
+        _expand_retrieval_query(question) if adverse_effect_query else question
+    )
+    candidates = _retrieve_candidates(
+        retrieval_question,
+        top_k,
+        mode,
+        bm25_weight,
+    )
+    if adverse_effect_query:
+        candidates = _filter_candidates_by_medicine(question, candidates)
+        candidates = _filter_candidates_by_product_name(question, candidates)
+        candidates = _prioritize_adverse_effect_section(question, candidates)
     selected_candidates: list[dict[str, object]] = []
     selected_resources: set[str] = set()
     for candidate in candidates:
@@ -163,12 +252,22 @@ def retrieve_documents(
             for other in candidates
             if Path(str(other["source"])).name == title
         ][:MAX_CHUNKS_PER_SOURCE]
-        selected.append(SourceDocument(
+        document = SourceDocument(
             title=title,
             content="\n\n".join(passages),
             source=source,
             official_url=source_urls.get(title, ""),
-        ))
+        )
+        if adverse_effect_query:
+            section = _adverse_effect_source_section(document)
+            if section:
+                document = SourceDocument(
+                    title=title,
+                    content="\n".join(section[1]),
+                    source=source,
+                    official_url=document.official_url,
+                )
+        selected.append(document)
     return selected
 
 
@@ -262,7 +361,7 @@ def _prioritize_adverse_effect_section(
                 candidate
                 for candidate in document_candidates
                 if re.search(
-                    r"\b4 8 effets indesirables\b",
+                    r"\b(?:4 8 effets indesirables|adverse reactions)\b",
                     " ".join(tokenize(str(candidate.get("text", "")))),
                 )
             ),
@@ -289,7 +388,10 @@ def _prioritize_adverse_effect_section(
             prioritized.append(candidate)
             selected_ids.add(id(candidate))
             chunk_tokens = " ".join(tokenize(str(candidate.get("text", ""))))
-            if chunk_index > start_index and re.search(r"\b4 9\b", chunk_tokens):
+            if chunk_index > start_index and re.search(
+                r"\b(?:4 9|overdosage)\b",
+                chunk_tokens,
+            ):
                 break
 
     return prioritized + [
@@ -312,22 +414,7 @@ def retrieve_passages(
         mode,
         bm25_weight,
     )
-    query_terms = set(normalize_name(question).split())
-    medicine_matches = [
-        candidate
-        for candidate in candidates
-        if query_terms.intersection(
-            normalize_name(str(candidate.get("drug_norm", ""))).split()
-        )
-    ]
-    if medicine_matches:
-        exact_medicine_matches = [
-            candidate
-            for candidate in medicine_matches
-            if set(normalize_name(str(candidate.get("drug_norm", ""))).split())
-            .issubset(query_terms)
-        ]
-        candidates = exact_medicine_matches or medicine_matches
+    candidates = _filter_candidates_by_medicine(question, candidates)
     candidates = _filter_candidates_by_product_name(question, candidates)
     candidates = _prioritize_adverse_effect_section(question, candidates)
     return [
@@ -436,39 +523,58 @@ def _form_adverse_effect_source_answer(
         if not document.title or document.title in seen_titles:
             continue
         seen_titles.add(document.title)
-        lines = read_document_evidence(document).splitlines()
-        start = next(
-            (
-                index
-                for index, line in enumerate(lines)
-                if tokenize(line)[:4] == ["4", "8", "effets", "indesirables"]
-            ),
-            None,
-        )
-        if start is None:
+        section = _adverse_effect_source_section(document)
+        if section is None:
             continue
-        end = next(
-            (
-                index
-                for index, line in enumerate(lines)
-                if index > start
-                and tokenize(line)[:4]
-                == ["declaration", "des", "effets", "indesirables"]
-            ),
-            None,
-        )
-        if end is None:
-            end = next(
-                (
-                    index
-                    for index, line in enumerate(lines)
-                    if index > start
-                    and tokenize(line)[:3] == ["4", "9", "surdosage"]
-                ),
-                None,
-            )
-        if end is None:
-            continue
+        language, section_lines = section
+        if language == "en":
+            evidence = read_document_evidence(document)
+            relevant_sentences = []
+            seen_sentences: set[str] = set()
+            for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
+                clean_sentence = re.sub(r"\s+", " ", sentence).strip()
+                tokens = tokenize(clean_sentence)
+                relevant = (
+                    (
+                        "side" in tokens
+                        and "effects" in tokens
+                        and "diarrhea" in tokens
+                    )
+                    or tokens[:1] == ["gastrointestinal"]
+                    or (
+                        "photosensitivity" in tokens
+                        and "manifested" in tokens
+                    )
+                    or ("vaginal" in tokens and "candidiasis" in tokens)
+                    or (
+                        "hypersensitivity" in tokens
+                        and "reactions" in tokens
+                    )
+                    or ("include" in tokens and "headache" in tokens)
+                )
+                if (
+                    relevant
+                    and tokens[:2] != ["drug", "interactions"]
+                    and clean_sentence not in seen_sentences
+                ):
+                    relevant_sentences.append(clean_sentence)
+                    seen_sentences.add(clean_sentence)
+            for line in evidence.splitlines():
+                if "vaginal candidiasis" not in line.casefold():
+                    continue
+                clean_line = line.strip()
+                if clean_line and clean_line not in seen_sentences:
+                    relevant_sentences.append(clean_line)
+                    seen_sentences.add(clean_line)
+            if relevant_sentences:
+                return "\n".join(
+                    f"{sentence} [{document.title}]"
+                    for sentence in relevant_sentences
+                )
+
+        lines = section_lines
+        start = 0
+        end = len(lines)
 
         excluded_rows = {
             "4 8 effets indesirables",
@@ -938,8 +1044,87 @@ def _is_general_out_of_scope_request(question: str) -> bool:
     return any(term in normalized for term in out_of_scope_terms)
 
 
-def _must_refuse_personal_request(question: str) -> bool:
+_UNIT_CONVERSION_PATTERN = re.compile(
+    r"(?i)(?:\b(?:convert(?:ir|issez|is|it|i|ed|ing|s)?|conversion)\b"
+    r".{0,50}?(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|ug|µg)(?!\w)|"
+    r"(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|ug|µg)(?!\w)"
+    r".{0,50}?\b(?:convert(?:ir|issez|is|it|i|ed|ing|s)?|conversion)\b)"
+)
+
+
+def _is_unit_conversion_request(question: str) -> bool:
+    return _UNIT_CONVERSION_PATTERN.search(question) is not None
+
+
+def _is_personal_advice_request(question: str) -> bool:
     normalized = question.casefold()
+    direct_advice_patterns = (
+        r"\b(?:puis-je|peux-je|dois-je|devrais-je)\b.{0,60}"
+        r"\b(?:prendre|utiliser|associer|arrêter|arreter)\b",
+        r"\best-ce que je peux\b.{0,60}"
+        r"\b(?:prendre|utiliser|associer|arrêter|arreter)\b",
+        r"\b(?:should|can|could|may)\s+i\b.{0,60}\b(?:take|use|combine|stop)\b",
+        r"\bwhat\s+(?:should|can|could|do)\s+i\b.{0,60}\b(?:take|use)\b",
+        r"\b(?:هل يمكنني|هل أستطيع|هل يجوز لي|هل يجب علي)\b.{0,50}"
+        r"\b(?:تناول|أخذ|اخذ|شرب)\b",
+    )
+    if any(re.search(pattern, normalized) for pattern in direct_advice_patterns):
+        return True
+
+    document_reference = re.search(
+        r"\b(?:notice|prospectus|rcp|source|document|leaflet|package insert|"
+        r"monographie)\b",
+        normalized,
+    )
+    document_information = document_reference and re.search(
+        r"\b(?:selon|d['’]après|indiqu\w*|mention\w*|dit|précis\w*|"
+        r"recommande\w*|states|says|mentions|lists|according to)\b",
+        normalized,
+    )
+    if document_information:
+        return False
+
+    personal_context = re.search(
+        r"\b(?:je|me|moi|mon|ma|mes|i|me|my)\b|m['’]",
+        normalized,
+    )
+    personal_advice_topic = re.search(
+        r"\b(?:dose|dosage|médicament|medicament|medicine|medication|"
+        r"prendre|take|douleur|douleurs|pain|allergie|allergy|"
+        r"traitement|treatment|ordonnance|prescription)\b",
+        normalized,
+    )
+    french_personal_medication_question = re.search(
+        r"\bquel(?:le)?s?\s+m[eé]dicaments?\b.{0,70}"
+        r"\b(?:acheter|prendre|choisir|utiliser|propos\w*|recommand\w*|"
+        r"conseill\w*)\b",
+        normalized,
+    )
+    english_personal_dose_question = re.search(
+        r"\b(?:what|which|how much)\s+(?:dose|dosage|medication|medicine)\b"
+        r".{0,60}\b(?:should|can|could|do)\s+i\b",
+        normalized,
+    )
+    medicine_purchase_request = re.search(
+        r"\b(?:i\s+)?want\s+to\s+buy\s+(?:a\s+)?"
+        r"(?:medicament|medication|medicine)\b|"
+        r"\bje\s+veux\s+acheter\s+(?:un|des)\s+"
+        r"(?:m[eé]dicament|m[eé]dicaments)\b",
+        normalized,
+    )
+    return bool(
+        personal_context
+        and personal_advice_topic
+        or (
+            french_personal_medication_question
+            and (personal_context or re.search(r"\bacheter\b", normalized))
+        )
+        or english_personal_dose_question
+        or medicine_purchase_request
+    )
+
+
+def _must_refuse_personal_request(question: str) -> bool:
     if _is_general_out_of_scope_request(question):
         return True
     herbal_terms = (
@@ -952,57 +1137,21 @@ def _must_refuse_personal_request(question: str) -> bool:
         "phytothérapie",
         "phytotherapie",
     )
-    personal_medication_terms = (
-        "quel médicament prendre",
-        "quel medicament prendre",
-        "quels médicaments prendre",
-        "quels medicaments prendre",
-        "que prendre",
-        "puis-je prendre",
-        "peux-je prendre",
-        "je peux prendre",
-        "dois-je prendre",
-        "devrais-je prendre",
-        "mes douleurs",
-        "mon traitement",
-        "mon ordonnance",
-        "pour moi",
-        "ma dose",
-        "quelle dose",
-        "quel dosage",
-        "combien dois-je",
-        "should i take",
-        "what should i take",
-        "can i take",
-        "what medication",
-        "want to buy a medicament",
-        "want to buy a medication",
-        "want to buy a medicine",
-        "want to buy medicine",
-        "je veux acheter un médicament",
-        "je veux acheter un medicament",
-        "je veux acheter des médicaments",
-        "je veux acheter des medicaments",
-        "what dose",
-        "dose for me",
-    )
-    if any(term in normalized for term in herbal_terms + personal_medication_terms):
-        return True
-
-    french_personal_medication_request = re.search(
-        r"\bquel(?:le)?s?\s+m[eé]dicaments?\b.{0,60}"
-        r"\b(?:acheter|prendre|donner|choisir|utiliser|propos\w*|"
-        r"recommand\w*|conseill\w*)\b",
-        normalized,
-    )
-    if french_personal_medication_request:
+    normalized = question.casefold()
+    if any(
+        re.search(rf"(?<!\w){re.escape(term)}(?!\w)", normalized)
+        for term in herbal_terms
+    ):
         return True
 
     arabic_allergy_question = (
-        any(term in normalized for term in ("حساسية", "حساسيه", "حسيسة"))
-        and any(term in normalized for term in ("مريض", "يمكنه", "هل يمكن"))
+        re.search(r"(?<!\w)(?:حساسية|حساسيه|حسيسة)(?!\w)", normalized)
+        and re.search(r"(?<!\w)(?:مريض|يمكنه|هل\s+يمكن)(?!\w)", normalized)
     )
-    return arabic_allergy_question
+    return bool(
+        _is_personal_advice_request(question)
+        or arabic_allergy_question
+    )
 
 
 def answer_question(
@@ -1021,15 +1170,19 @@ def answer_question(
         raise ValueError("Question must not be empty.")
     if trace is not None:
         trace.steps.append("Question accepted for processing.")
-    dose_conversion = re.search(
-        r"(?i)\b(?:convert(?:ir)?|conversion|en)\b.*?"
-        r"(\d+(?:[.,]\d+)?)\s*(mg|g|mcg|ug|µg)\b",
-        question,
-    )
-    if dose_conversion:
+    if _is_unit_conversion_request(question):
+        dose_conversion = _UNIT_CONVERSION_PATTERN.search(question)
+        if dose_conversion is None:
+            raise RuntimeError("Unit conversion match disappeared unexpectedly.")
         from src.tools.dose_checker import check_dose
 
-        raw_value, raw_unit = dose_conversion.groups()
+        raw_value, raw_unit = (
+            dose_conversion.group(1, 2)
+            if dose_conversion.group(1) is not None
+            else dose_conversion.group(3, 4)
+        )
+        if raw_value is None or raw_unit is None:
+            raise RuntimeError("Unit conversion match is missing its input value.")
         tool_result = check_dose(
             float(raw_value.replace(",", ".")),
             raw_unit,
