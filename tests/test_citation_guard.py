@@ -312,6 +312,44 @@ class CitationGuardTests(unittest.TestCase):
         self.assertEqual(res["verified"], ["known.txt"])
         self.assertEqual(res["unsupported"], ["unknown.txt"])
 
+    def test_rejects_a_number_borrowed_from_an_unrelated_sentence(self):
+        docs = [
+            DummyDoc(
+                "notice.txt",
+                "Paragraphe administratif: 1000 mg de principe actif par flacon.\n\n"
+                "Posologie: la dose maximale recommandee est de 300 mg par jour "
+                "chez l adulte.",
+            )
+        ]
+
+        out, report = enforce_answer_citations(
+            "La dose maximale recommandee est de 1000 mg par jour chez l adulte "
+            "[notice.txt].",
+            docs,
+            allow_paraphrase=True,
+        )
+
+        self.assertTrue(report["answer_blocked"], report)
+        self.assertNotIn("1000 mg", out)
+
+    def test_accepts_a_paraphrase_whose_number_stays_in_the_same_sentence(self):
+        docs = [
+            DummyDoc(
+                "leaflet.txt",
+                "La dose maximale recommandee est de 300 mg par jour chez l adulte.",
+            )
+        ]
+
+        out, report = enforce_answer_citations(
+            "Chez l adulte, la dose maximale recommandee est de 300 mg par jour "
+            "[leaflet.txt].",
+            docs,
+            allow_paraphrase=True,
+        )
+
+        self.assertFalse(report["answer_blocked"], report)
+        self.assertIn("300 mg", out)
+
 
 if __name__ == "__main__":
     unittest.main()
