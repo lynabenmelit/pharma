@@ -124,14 +124,24 @@ def _loosely_supported(claim: str, evidence: str, min_overlap: float = 0.6) -> b
     def score(sentence: str) -> int:
         return len(cset & set(_tokens(sentence)))
 
-    # anchors: source sentences that carry the claim's "120 mg"/"5 ml" pairs
-    anchors = [
-        i for i, x in enumerate(sentences)
-        if claim_pairs and claim_pairs & _number_unit_pairs(x)
-    ] or [
-        i for i, x in enumerate(sentences)
-        if claim_nums & _numbers(_flat(x))
-    ] or list(range(len(sentences)))
+    # A number may support a paraphrase only when it occurs in the same
+    # sentence as the claim's other content words.  Looking for a number
+    # anywhere in the document previously let "1000 mg per vial" support
+    # "maximum dose 1000 mg per day" when the actual maximum was 300 mg.
+    if claim_pairs:
+        anchors = [
+            i for i, x in enumerate(sentences)
+            if claim_pairs <= _number_unit_pairs(x)
+        ]
+    elif claim_nums:
+        anchors = [
+            i for i, x in enumerate(sentences)
+            if claim_nums <= _numbers(_flat(x))
+        ]
+    else:
+        anchors = list(range(len(sentences)))
+    if not anchors:
+        return False
     best = max(anchors, key=lambda i: score(sentences[i]))
     if score(sentences[best]) == 0:
         return False
@@ -139,8 +149,13 @@ def _loosely_supported(claim: str, evidence: str, min_overlap: float = 0.6) -> b
         claim_tokens
     ):
         return False
+    # For any claim carrying a number, the anchor sentence itself must also
+    # contain most of the claim's content words.  Otherwise the number was
+    # borrowed from an unrelated administrative or storage sentence.
+    if claim_nums and score(sentences[best]) / len(content) < 0.5:
+        return False
     # every number must exist in the cited document; every number+unit pair
-    # near the anchor; words may come from the anchor area or the doc header
+    # must also be close together in the anchor area
     if not claim_nums <= _numbers(_flat(evidence)):
         return False
     near = " ".join(sentences[max(0, best - 8): best + 9])
