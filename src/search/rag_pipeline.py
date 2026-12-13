@@ -2555,6 +2555,7 @@ Sources locales :
     answer, citation_report = enforce_answer_citations(
         draft_answer,
         all_documents,
+        allow_paraphrase=True,
     )
     if citation_report["answer_blocked"] and adverse_effect_answer:
         model_draft_report = dict(citation_report)
