@@ -829,25 +829,227 @@ def _form_section_source_answer(
             heading_terms,
         )
         if section_lines:
+            cleaned_lines = []
+            for line in section_lines:
+                text = re.sub(r"\s+", " ", line).strip()
+                if not text:
+                    continue
+                # Bullets, page headers and numbered section titles are not
+                # factual claims and must not become the "short answer".
+                if not re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ]{3}", text):
+                    continue
+                if re.match(r"^\d+\.\d+\.\s", text):
+                    continue
+                if re.match(r"^(?:page\s+\d+|©|constantine\b)", text, re.I):
+                    continue
+                cleaned_lines.append(text)
+            if not cleaned_lines:
+                continue
             return "\n".join(
-                f"{line} [{document.title}]"
-                for line in section_lines
-                if line.strip()
+                f"{line} [{document.title}]" for line in cleaned_lines
             )
     return None
+
+
+def _form_atc_source_answer(
+    question: str,
+    documents: Sequence[SourceDocument],
+) -> str | None:
+    """Return exact ATC-code lines when the question asks for the ATC code."""
+    terms = set(tokenize(question))
+    if "atc" not in terms:
+        return None
+    pattern = re.compile(r"\b[A-Z]\d{2}[A-Z]{2}\d{2}\b")
+    lines_out: list[str] = []
+    seen: set[tuple[str, str]] = set()
+    for document in documents:
+        if not document.title:
+            continue
+        for line in read_document_evidence(document).splitlines():
+            text = re.sub(r"\s+", " ", line).strip()
+            if not text or not pattern.search(text):
+                continue
+            if "atc" not in normalize_name(text):
+                continue
+            key = (normalize_name(text), document.title)
+            if key in seen:
+                continue
+            seen.add(key)
+            lines_out.append(f"{text} [{document.title}]")
+            break
+        if len(lines_out) >= 3:
+            break
+    return "\n".join(lines_out) if lines_out else None
 
 
 def _form_posology_source_answer(
     question: str,
     documents: Sequence[SourceDocument],
 ) -> str | None:
-    return _form_section_source_answer(
-        question,
-        documents,
-        query_match=_is_posology_query(question),
-        section_number=("4", "2"),
-        heading_terms={"posologie", "posology", "dosage"},
+    if not _is_posology_query(question):
+        return None
+
+    question_terms = set(tokenize(question))
+    asks_for_age = bool(
+        question_terms.intersection(
+            {"enfant", "enfants", "child", "children", "pediatrique", "pédiatrique", "adolescent"}
+        )
     )
+    focus_terms = {
+        term
+        for term in question_terms
+        if len(term) >= 5
+        and term
+        not in {
+            "quelle", "quelles", "posologie", "posology", "dose", "doses",
+            "dosage", "maximum", "maximale", "maximal", "medicament",
+            "médicament", "combien", "comment", "quand", "quelle",
+        }
+    }
+    dose_pattern = re.compile(
+        r"\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ml|ui)\b", re.I
+    )
+    max_pattern = re.compile(
+        r"maxim|maximum|sans dépasser|ne doit pas être dépassé|au plus",
+        re.I,
+    )
+    day_pattern = re.compile(r"\b(?:jour|jours|quotidien|24 heures|daily)\b", re.I)
+    animal_pattern = re.compile(
+        r"grossesse|fertilit|allaitement|surdosage|rat\b|rats\b|souris|"
+        r"étude|études|pharmacocin|toxicit|mg/kg|mg/m2|mg/m²",
+        re.I,
+    )
+    age_pattern = re.compile(r"enfant|adolescent|pédiatri|pediatri", re.I)
+    adult_pattern = re.compile(r"adulte", re.I)
+    combination_terms = {
+        "tramadol", "codeine", "codéine", "cafeine", "caféine",
+        "chlorpheniramine", "chlorphéniramine", "opium", "pseudoephedrine",
+        "pseudoéphédrine", "paracetamol", "paracétamol",
+    }
+
+    def score(text: str) -> int:
+        value = 0
+        if dose_pattern.search(text):
+            value += 4
+        if max_pattern.search(text):
+            value += 5
+        if day_pattern.search(text):
+            value += 3
+        if adult_pattern.search(text):
+            value += 2
+        if age_pattern.search(text) and not asks_for_age:
+            value -= 2
+        if animal_pattern.search(text):
+            value -= 8
+        if re.search(r"posologie|dose", text, re.I):
+            value += 1
+        text_terms = set(tokenize(text))
+        extra_ingredients = (
+            combination_terms.intersection(text_terms)
+            - question_terms
+            - {"paracetamol", "paracétamol"}
+        )
+        if extra_ingredients:
+            value -= 12
+        value += 3 * len(focus_terms.intersection(text_terms))
+        return value
+
+    ranked: list[tuple[int, int, int, str, str]] = []
+    seen_documents: set[str] = set()
+    for document_index, document in enumerate(documents):
+        if not document.title or document.title in seen_documents:
+            continue
+        section_lines = _numbered_section(
+            document,
+            ("4", "2"),
+            {"posologie", "posology", "dosage"},
+        )
+        if not section_lines:
+            continue
+        # Never answer a dose question from another medicine's document.
+        # A misspelling (e.g. "amllodipine") must yield no local posology
+        # answer rather than the bisoprolol section (audit N02).
+        if focus_terms:
+            evidence_terms = set(
+                tokenize(
+                    f"{document.title} {document.drug_norm} "
+                    f"{read_document_evidence(document)[:10000]}"
+                )
+            )
+            if not focus_terms.intersection(evidence_terms):
+                continue
+        seen_documents.add(document.title)
+        for line_index, line in enumerate(section_lines):
+            text = re.sub(r"\s+", " ", line).strip()
+            if not text or not re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ]{3}", text):
+                continue
+            if re.match(r"^\d+\.\d+\.\s", text):
+                continue
+            if re.match(r"^(?:page\s+\d+|©|constantine\b)", text, re.I):
+                continue
+            for sentence in SOURCE_SENTENCE_BREAKS.split(text):
+                sentence = re.sub(r"\s+", " ", sentence).strip()
+                if not sentence or not re.search(
+                    r"[A-Za-zÀ-ÖØ-öø-ÿ]{3}", sentence
+                ):
+                    continue
+                ranked.append(
+                    (
+                        score(sentence),
+                        document_index,
+                        line_index,
+                        sentence,
+                        document.title,
+                    )
+                )
+
+    if not ranked:
+        return None
+
+    asks_max = bool(
+        question_terms.intersection(
+            {"maximale", "maximum", "maximal", "max", "plafond"}
+        )
+    )
+    if asks_max:
+        max_lines = [
+            item
+            for item in ranked
+            if max_pattern.search(item[3]) and day_pattern.search(item[3])
+        ]
+        if max_lines:
+            ranked = max_lines
+        else:
+            dose_lines = [
+                item for item in ranked if dose_pattern.search(item[3])
+            ]
+            if dose_lines:
+                ranked = dose_lines
+    else:
+        meaningful = [item for item in ranked if dose_pattern.search(item[3])]
+        if meaningful:
+            ranked = meaningful
+
+    ranked.sort(key=lambda item: (-item[0], item[1], item[2]))
+    selected: list[tuple[str, str]] = []
+    seen_text: set[str] = set()
+    per_document: dict[str, int] = {}
+    limit = 6 if asks_max else 8
+    for _, _, _, text, title in ranked:
+        key = normalize_name(text)
+        if not key or key in seen_text:
+            continue
+        if per_document.get(title, 0) >= 2:
+            continue
+        selected.append((text, title))
+        seen_text.add(key)
+        per_document[title] = per_document.get(title, 0) + 1
+        if len(selected) >= limit:
+            break
+
+    if not selected:
+        return None
+    return "\n".join(f"{text} [{title}]" for text, title in selected)
 
 
 def _form_contraindication_source_answer(
@@ -889,11 +1091,11 @@ def _form_dci_source_answer(
     documents: Sequence[SourceDocument],
 ) -> str | None:
     question_terms = set(tokenize(question))
-    if "dci" not in question_terms and not {
-        "denomination",
-        "commune",
-        "internationale",
-    }.issubset(question_terms):
+    if (
+        "dci" not in question_terms
+        and not {"denomination", "commune", "internationale"}.issubset(question_terms)
+        and not {"principe", "actif"}.issubset(question_terms)
+    ):
         return None
 
     ignored_terms = {
@@ -918,10 +1120,21 @@ def _form_dci_source_answer(
         for term in question_terms
         if len(term) >= 4 and term not in ignored_terms
     }
+    specific_terms = product_terms - {"principe", "actif"}
     for document in documents:
-        if not document.title or not product_terms.intersection(
-            tokenize(document.title)
-        ):
+        if not document.title:
+            continue
+        title_match = bool(
+            product_terms.intersection(tokenize(document.title))
+        )
+        evidence_match = False
+        if specific_terms and not title_match:
+            evidence_match = bool(
+                specific_terms.intersection(
+                    tokenize(read_document_evidence(document)[:12000])
+                )
+            )
+        if not (title_match or evidence_match):
             continue
         lines = read_document_evidence(document).splitlines()
         for index, line in enumerate(lines):
@@ -936,9 +1149,11 @@ def _form_dci_source_answer(
                 None,
             )
             if value:
+                # Value first: the numbered heading ("1.2.") would otherwise
+                # become the meaningless short answer after sentence splitting.
                 return (
-                    f"{line.strip()} [{document.title}]\n"
-                    f"{value} [{document.title}]"
+                    f"{value} [{document.title}]\n"
+                    f"{line.strip()} [{document.title}]"
                 )
     return None
 
@@ -1803,8 +2018,14 @@ def _load_nomenclature_brand_aliases() -> dict[str, str]:
     aliases: dict[str, str] = {}
     for _, row in frame.iterrows():
         dci = normalize_name(row.get("dci_nom_de_la_substance", ""))
-        remarks = str(row.get("remarques", ""))
-        brand_list = remarks.split("|", 1)[0]
+        brands_value = row.get("brands", "")
+        if brands_value is None or (isinstance(brands_value, float) and brands_value != brands_value):
+            brands_value = ""
+        if str(brands_value).strip():
+            brand_list = str(brands_value)
+        else:
+            remarks = str(row.get("remarques", ""))
+            brand_list = remarks.split("|", 1)[0]
         for brand in brand_list.split(","):
             normalized_brand = normalize_name(brand)
             if normalized_brand and dci:
@@ -2490,7 +2711,7 @@ def _must_refuse_personal_request(question: str) -> bool:
     )
 
 
-def answer_question(
+def _answer_question_core(
     question: str,
     documents: list[SourceDocument] | None = None,
     run: int = 0,
@@ -2752,6 +2973,7 @@ def answer_question(
                 return graph_answer
 
     local_answers = (
+        ("ATC section", _form_atc_source_answer(question, answer_documents)),
         ("DCI section", _form_dci_source_answer(question, answer_documents)),
         ("form/dosage", _form_dosage_source_answer(question, answer_documents)),
         ("posology section", _form_posology_source_answer(question, answer_documents)),
@@ -2928,17 +3150,23 @@ Sources locales :
             all_documents,
         )
         if citation_report["answer_blocked"]:
-            raise RuntimeError(
-                "The local adverse-effects extraction failed citation "
-                "verification."
-            )
-        citation_report["model_draft_blocked"] = True
-        citation_report["model_draft_report"] = model_draft_report
-        if trace is not None:
-            trace.steps.append(
-                "Used verified local adverse-effects evidence after blocking "
-                "the model draft."
-            )
+            # Degrade gracefully: keep the blocked report so the generic
+            # LLM-unavailable / relevant-excerpt fallback below can answer
+            # instead of crashing the whole question (bisoprolol audit case).
+            citation_report["adverse_effect_extraction_failed"] = True
+            if trace is not None:
+                trace.steps.append(
+                    "Local adverse-effects extraction failed citation "
+                    "verification; falling back to generic handling."
+                )
+        else:
+            citation_report["model_draft_blocked"] = True
+            citation_report["model_draft_report"] = model_draft_report
+            if trace is not None:
+                trace.steps.append(
+                    "Used verified local adverse-effects evidence after blocking "
+                    "the model draft."
+                )
     elif indication_document and (
         citation_report["answer_blocked"]
         or not _indication_answer_covers_section(answer, indication_document)
@@ -2954,20 +3182,24 @@ Sources locales :
             [indication_document],
         )
         if citation_report["answer_blocked"]:
-            raise RuntimeError(
-                "The local indications extraction failed citation verification."
-            )
-        citation_report["model_draft_blocked"] = True
-        citation_report["model_draft_report"] = model_draft_report
-        if trace is not None:
-            trace.steps.append(
-                "Used the verified local indications section after "
-                + (
-                    "blocking the model draft."
-                    if model_draft_report["answer_blocked"]
-                    else "the Groq draft omitted source entries."
+            citation_report["indication_extraction_failed"] = True
+            if trace is not None:
+                trace.steps.append(
+                    "Local indications extraction failed citation "
+                    "verification; falling back to generic handling."
                 )
-            )
+        else:
+            citation_report["model_draft_blocked"] = True
+            citation_report["model_draft_report"] = model_draft_report
+            if trace is not None:
+                trace.steps.append(
+                    "Used the verified local indications section after "
+                    + (
+                        "blocking the model draft."
+                        if model_draft_report["answer_blocked"]
+                        else "the Groq draft omitted source entries."
+                    )
+                )
     elif citation_report["answer_blocked"] and not any(
         result.findings for result in rule_answers or ()
     ):
@@ -3093,3 +3325,59 @@ Sources locales :
         )
     return answer
 
+
+
+
+def answer_question(
+    question: str,
+    documents: list[SourceDocument] | None = None,
+    run: int = 0,
+    temperature: float = 0.3,
+    mode: str = "bm25",
+    bm25_weight: float = 0.5,
+    rule_answers: Sequence[RuleAnswer] | None = None,
+    trace: ExecutionTrace | None = None,
+    agent_mode: bool = False,
+) -> str:
+    """Answer the question, then append verified source disagreements.
+
+    Disagreements are appended outside the generated text so the answer model
+    can never hide a lower-priority source that gives a different dose or ATC
+    code. Each quoted passage was checked against its local snapshot by
+    :mod:`src.reconcile.curated_conflicts`.
+    """
+    answer = _answer_question_core(
+        question,
+        documents=documents,
+        run=run,
+        temperature=temperature,
+        mode=mode,
+        bm25_weight=bm25_weight,
+        rule_answers=rule_answers,
+        trace=trace,
+        agent_mode=agent_mode,
+    )
+    if documents is not None:
+        return answer
+
+    from src.reconcile.curated_conflicts import (
+        find_conflicts_for_question,
+        format_conflict_notice,
+    )
+
+    conflicts = find_conflicts_for_question(question)
+    notice = format_conflict_notice(
+        conflicts,
+        language=answer_language(question),
+    )
+    if not notice:
+        return answer
+    if trace is not None:
+        trace.steps.append(
+            f"Exposed {len(conflicts)} curated source disagreement(s) with "
+            "both passages and file names."
+        )
+        trace.citation_report["curated_conflicts"] = [
+            conflict["conflict_id"] for conflict in conflicts
+        ]
+    return f"{answer}\n\n{notice}"
