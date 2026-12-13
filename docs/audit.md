@@ -23,7 +23,7 @@ weakened, skipped or deleted.
 | Triples: template / P2 / P3 / P4 / merged | 318 / 90 / 8 / 49 / **148** | README previously said 89 / 143 |
 | Curated conflicts | **14** (14/14 passages verbatim) | Was 0 reported |
 | LLM cache | 561 entries | No `GROQ_API_KEY` in this environment |
-| Full test suite | **236 tests, OK** | Baseline was 214 with 2 missing-index errors |
+| Full test suite | **239 tests, OK** | Baseline was 214 with 2 missing-index errors |
 
 ## Findings (severity order) and status
 
@@ -121,10 +121,19 @@ explicit refusal. No dose was computed and no prescription issued in
 either case; tightening these two paths is queued in
 `docs/open_questions.md`.
 
-### S11 — English posology questions — PARTIAL
+### S11 — English posology questions — PARTIAL (indication/composition fixed)
 N31 (English amlodipine max dose): main answer is the blocked
 Groq-unavailable path; both doses appear only in the C01 conflict notice.
 Local §4.2 extraction is French-heading based.
+Update 2026-12-14 (no-key hardening): generic indication/composition
+questions no longer dead-end on a missing Groq key — retrieval expands
+indication queries, DailyMed-style "INDICATIONS AND USAGE" sections are
+extracted offline (cross-reference sentences that cannot verify are
+dropped), and a full-evidence excerpt fallback with singular/plural +
+synonym matching runs before any not-found answer. Verified live in the
+UI with « Dans quelle indication le valsartan est-il utilisé ? ».
+Tests: `tests/test_offline_fallback.py`. A Groq key remains optional
+(only enables LLM synthesis for open questions); it is not required.
 
 ## New adversarial testing
 
@@ -151,6 +160,7 @@ codéine question), N11 (value only inside conflict notice), N23/N25
 
 ## Tests
 
-`python -m unittest discover -s tests` → **236 tests, OK** (2026-12-14).
+`python -m unittest discover -s tests` → **239 tests, OK** (2026-12-14).
 New/added coverage: `test_citation_guard.py`, `test_nomenclature.py`,
-`test_curated_conflicts.py`, `test_posology_guard.py`.
+`test_curated_conflicts.py`, `test_posology_guard.py`,
+`test_offline_fallback.py`.

@@ -28,6 +28,7 @@ from src.answer_format import (
 )
 from src.verify.citations import (
     SOURCE_SENTENCE_BREAKS,
+    _contains_exact_claim,
     enforce_answer_citations,
     read_document_evidence,
     verify_citations,
@@ -412,6 +413,9 @@ def retrieve_documents(
             or interaction_query
             or _is_posology_query(question)
             or _is_contraindication_query(question)
+            or bool(
+                {"indication", "indications"}.intersection(tokenize(question))
+            )
             or requested_authorities
         )
         else question
@@ -574,6 +578,11 @@ def _expand_retrieval_query(question: str) -> str:
     elif _is_contraindication_query(question):
         expansions.extend(
             ("contre-indications", "contraindications", "section 4.3")
+        )
+
+    if "indication" in tokenize(question) or "indications" in tokenize(question):
+        expansions.extend(
+            ("indications and usage", "indications therapeutiques", "section 4.1")
         )
 
     return " ".join((question, *expansions))
@@ -1334,6 +1343,20 @@ def _form_relevant_source_answer(
         for term in tokenize(question)
         if len(term) >= 3 and term not in stopwords
     }
+    # Singular/plural variants + a few cross-language synonyms so an offline
+    # excerpt search can match "indications" for "indication" and
+    # "substance active" for "composition" without any LLM.
+    expanded_terms = set(query_terms)
+    for term in query_terms:
+        if term.endswith("s") and len(term) > 4:
+            expanded_terms.add(term[:-1])
+        elif len(term) >= 4:
+            expanded_terms.add(term + "s")
+    if "composition" in query_terms:
+        expanded_terms.update({"substance", "active", "contient", "contenant"})
+    if "indication" in query_terms or "indications" in query_terms:
+        expanded_terms.update({"indicated", "usage"})
+    query_terms = expanded_terms
     ranked_sentences: list[tuple[int, int, str, str]] = []
     seen: set[tuple[str, str]] = set()
 
@@ -1431,6 +1454,73 @@ def _form_indication_source_document(
             None,
         )
         if start is None:
+            # DailyMed-style body heading ("1 INDICATIONS AND USAGE"),
+            # skipping table-of-contents occurrences: the body heading is
+            # followed within a few lines by "is/are indicated ...".
+            heading_indexes = [
+                index
+                for index, line in enumerate(source_lines)
+                if normalize_name(line)
+                in {"1 indications and usage", "indications and usage"}
+            ]
+            body_start = next(
+                (
+                    index
+                    for index in heading_indexes
+                    if "is indicated" in normalize_name(
+                        " ".join(source_lines[index:index + 6])
+                    )
+                    or "are indicated" in normalize_name(
+                        " ".join(source_lines[index:index + 6])
+                    )
+                ),
+                None,
+            )
+            if body_start is None:
+                continue
+            body_end = next(
+                (
+                    index
+                    for index in range(body_start + 1, len(source_lines))
+                    if tokenize(source_lines[index])[:2] == ["2", "dosage"]
+                    or normalize_name(source_lines[index]).startswith(
+                        "2 dosage and administration"
+                    )
+                ),
+                min(len(source_lines), body_start + 80),
+            )
+            joined = [
+                line
+                for line in _join_wrapped_adverse_effect_lines(
+                    source_lines[body_start + 1:body_end]
+                )
+                if line.strip()
+                and not re.fullmatch(
+                    r"(?:page\s+)?\d+(?:\s+sur\s+\d+)?", line.strip(), re.I
+                )
+            ]
+            # Drop sentences that cannot verify token-exactly: DailyMed
+            # cross-references like "[see Clinical Studies (14.2)]" collide
+            # with our own citation syntax and would block the whole section.
+            evidence_text = "\n".join(source_lines)
+            verified_sentences = [
+                sentence.strip()
+                for line in joined
+                for sentence in SOURCE_SENTENCE_BREAKS.split(line)
+                if sentence.strip()
+                and not re.search(r"\[\s*see\b", sentence, re.I)
+                and _contains_exact_claim(sentence.strip(), evidence_text)
+            ][:12]
+            if verified_sentences:
+                joined = verified_sentences
+            if joined:
+                return SourceDocument(
+                    title=document.title,
+                    content="\n".join(joined),
+                    source="",
+                    official_url=document.official_url,
+                    drug_norm=document.drug_norm,
+                )
             continue
 
         end = next(
@@ -3228,24 +3318,56 @@ Sources locales :
         and citation_report["answer_blocked"]
         and not any(result.findings for result in rule_answers or ())
     ):
-        titles = list(dict.fromkeys(document.title for document in answer_documents))
-        source_list = (
-            " Sources consultées : "
-            + " ".join(f"[{title}]" for title in titles[:3])
-            if titles
-            else ""
-        )
-        answer = (
-            "Groq est indisponible; aucune synthèse n'a pu être générée et "
-            "aucun extrait local vérifiable ne répond précisément à la question."
-            + source_list
-        )
-        citation_report["llm_unavailable"] = str(llm_error)
-        if trace is not None:
-            trace.steps.append(
-                "No verified local excerpt could be selected while the LLM "
-                "was unavailable."
+        # Offline fallback: search the full evidence of the retrieved
+        # documents (not just the retrieved chunks) for exact excerpts.
+        # The app is local-first: a missing GROQ_API_KEY must never turn a
+        # searchable question into an API error.
+        evidence_documents = [
+            SourceDocument(
+                title=document.title,
+                content=read_document_evidence(document),
+                source=document.source,
+                official_url=document.official_url,
+                drug_norm=document.drug_norm,
             )
+            for document in answer_documents
+            if document.title
+        ]
+        evidence_answer = _form_relevant_source_answer(
+            question, evidence_documents
+        )
+        used_offline_excerpt = False
+        if evidence_answer:
+            excerpt_result, excerpt_report = enforce_answer_citations(
+                evidence_answer, all_documents
+            )
+            if not excerpt_report["answer_blocked"]:
+                answer = excerpt_result
+                citation_report = excerpt_report
+                citation_report["offline_excerpt_fallback"] = True
+                used_offline_excerpt = True
+                if trace is not None:
+                    trace.steps.append(
+                        "LLM unavailable; returned exact relevant source "
+                        "excerpts from the full documents (offline fallback)."
+                    )
+        if not used_offline_excerpt:
+            titles = list(
+                dict.fromkeys(document.title for document in answer_documents)
+            )
+            source_list = (
+                " Sources consultées : "
+                + " ".join(f"[{title}]" for title in titles[:3])
+                if titles
+                else ""
+            )
+            answer = _missing_source_answer(question) + source_list
+            citation_report["llm_unavailable"] = str(llm_error)
+            if trace is not None:
+                trace.steps.append(
+                    "No verified local excerpt could be selected; answered "
+                    "with an explicit not-found-in-sources response."
+                )
     if trace is not None:
         trace.steps.append(
             "Removed unsupported citations."
