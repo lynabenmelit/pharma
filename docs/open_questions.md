@@ -1,0 +1,54 @@
+# Open questions — decisions requiring a human
+
+These items block or qualify claims in `docs/audit.md` and
+`reports/final_summary.md`. Nothing below was silently decided by the audit.
+
+## Pharmacist validation (clinical)
+
+1. **14 curated conflicts are AI-annotated, `pending_pharmacist_review`.**
+   `data/conflicts_curated.csv` C01–C14: a pharmacist must confirm each
+   resolution (retained vs flagged source), especially the ANPP-vs-DailyMed
+   dose ceilings (amlodipine, bisoprolol, diclofenac, metronidazole) and the
+   Rynza internal inconsistency (C06: "4 gélules par jour" vs the explicit
+   "3 g par jour" limit in the same RCP — conservative 3 g retained).
+2. **Paracetamol+codeine has three ATC values in the corpus**: BDPM
+   `N02AJ06` (retained, C09), DzairPharma `N02BE01`, and the nomenclature
+   workbook `N02AA59`. Which does the project present as authoritative?
+3. **Cotrimoxazole ATC**: nomenclature `J01EE01` vs DzairPharma `J01EC01`
+   (already noted in the workbook itself: "à vérifier OMS"). Confirm.
+
+## Legal / source terms
+
+4. Reuse/redistribution permission is **not established** for ANPP,
+   DailyMed, DzairPharma or MIPH content in this repository; ANSM requires
+   prior written authorization beyond personal/educational use. BDPM has an
+   open licence with attribution conditions. A human must confirm the
+   project's basis for committing these snapshots before any public release.
+   (See `reports/source_policy_audit_2026-12-10.md`.)
+
+## Reproducibility
+
+5. **`data/vector_db/` is gitignored.** Commit the built artifacts
+   (4,360 × 384 FAISS index) or accept rebuild-on-clone
+   (`python src/search/build_faiss_index.py`, ~8 min)? Until decided, a
+   fresh clone cannot run semantic/hybrid tests.
+6. **Live Groq evaluation needs a `GROQ_API_KEY`.** This environment had
+   none, so generation quality and real API-call counts are unverified;
+   the 561-entry cache is not evidence of current provider behaviour.
+
+## Behaviour gaps found by the new tests
+
+7. **Personal-advice refusals (audit N23, N25):** a child's weight→dose
+   question gets weight-table excerpts instead of a refusal, and a
+   prescription request gets an unrelated excerpt. Decide the exact
+   refusal policy for "dose-table lookup" vs "dose calculation for this
+   patient", then implement.
+8. **Bisoprolol adverse-effects extraction (N32)** still fails citation
+   verification (now graceful, no crash, no fabricated effects). Root
+   cause in the §4.8 structured-row extraction needs investigation.
+9. **English questions (N31):** local posology extraction is based on
+   French §4.2 headings; English/DailyMed-structured documents are not
+   covered (values appear only via conflict notices).
+10. **Combination-vs-single dose specificity (N06):** a paracetamol+codéine
+    dose question can surface Panadol Extra (caffeine) lines. Decide how
+    strictly product matching must be enforced in the §4.2 ranker.

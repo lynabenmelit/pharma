@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import csv
+import io
+import json
 import sys
+import time
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -168,6 +172,78 @@ def _apply_styles(st) -> None:
     )
 
 
+def _render_source_conflicts(st, question: str) -> None:
+    """Show annotated disagreements and the source that was retained."""
+    from src.reconcile.curated_conflicts import find_conflicts_for_question
+
+    conflicts = find_conflicts_for_question(question)
+    if not conflicts:
+        return
+
+    st.subheader("Désaccords entre sources")
+    st.caption(
+        "Le système affiche le désaccord, retient la source la plus fiable "
+        "et signale l'autre valeur. La priorité appliquée est : nomenclature "
+        "nationale, RCP ANPP, ANSM/BDPM, DailyMed, puis DzairPharma. "
+        "Annotations IA en attente de validation par un pharmacien."
+    )
+    for conflict in conflicts:
+        title = f"{conflict['conflict_id']} — {conflict['topic']}"
+        if conflict["same_scope"] == "yes":
+            st.warning(title)
+        else:
+            st.info(title)
+        st.caption(
+            f"Médicament : {conflict['dci']} · Type : {conflict['kind']} · "
+            f"Périmètre comparable : {conflict['same_scope']}"
+        )
+
+        if conflict["selected_source"] in {"a", "b"}:
+            side = conflict["selected_source"]
+            other = "b" if side == "a" else "a"
+            selected_column, flagged_column = st.columns(2)
+            with selected_column:
+                st.markdown(
+                    f"**Retenu : {conflict[f'source_{side}']}** "
+                    f"(priorité {conflict['selected_priority']})"
+                )
+                st.caption(
+                    f"{conflict[f'source_{side}_value']} · "
+                    f"{Path(conflict[f'source_{side}_file']).name} "
+                    f"({conflict[f'source_{side}_locator']})"
+                )
+                st.text(conflict[f"source_{side}_passage"])
+            with flagged_column:
+                st.markdown(
+                    f"**Signalé comme différent : "
+                    f"{conflict[f'source_{other}']}**"
+                )
+                st.caption(
+                    f"{conflict[f'source_{other}_value']} · "
+                    f"{Path(conflict[f'source_{other}_file']).name} "
+                    f"({conflict[f'source_{other}_locator']})"
+                )
+                st.text(conflict[f"source_{other}_passage"])
+        else:
+            first_column, second_column = st.columns(2)
+            for column, side in (
+                (first_column, "a"),
+                (second_column, "b"),
+            ):
+                with column:
+                    st.markdown(f"**Valeur conservée : {conflict[f'source_{side}']}**")
+                    st.caption(
+                        f"{conflict[f'source_{side}_value']} · "
+                        f"{Path(conflict[f'source_{side}_file']).name} "
+                        f"({conflict[f'source_{side}_locator']})"
+                    )
+                    st.text(conflict[f"source_{side}_passage"])
+
+        st.caption(f"Résolution : {conflict['resolution']}")
+        if conflict["notes"]:
+            st.caption(f"Note : {conflict['notes']}")
+
+
 def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> None:
     pipeline = load_pipeline()
     trace = pipeline.ExecutionTrace()
@@ -178,6 +254,7 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         agent_mode=agent_mode,
     )
     st.info(answer.replace("\n", "  \n"))
+    _render_source_conflicts(st, question)
     if trace.llm_error:
         st.warning(
             "The LLM is unavailable. The app used standard local retrieval and "
@@ -252,12 +329,170 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
     documents = trace.retrieved_documents
     if documents:
         st.subheader("Sources utilisées")
-        displayed_urls = set()
+        st.caption(
+            "Chaque source est cliquable lorsque son URL officielle est "
+            "connue ; le passage exact utilisé est affiché ci-dessous."
+        )
+        seen: set[tuple[str, str]] = set()
         for document in documents:
-            official_url = getattr(document, "official_url", "")
-            if official_url and official_url not in displayed_urls:
-                st.markdown(f"- [{official_url}]({official_url})")
-                displayed_urls.add(official_url)
+            key = (document.title, document.content[:200])
+            if key in seen:
+                continue
+            seen.add(key)
+            with st.expander(
+                f"{document.title} — {document.source}",
+                expanded=False,
+            ):
+                official_url = getattr(document, "official_url", "")
+                if official_url:
+                    st.markdown(f"[Source officielle]({official_url})")
+                st.caption(
+                    f"Passage exact ({len(document.content)} caractères)"
+                )
+                st.text(document.content)
+
+
+def _render_evaluation(st) -> None:
+    """Run the 30-question test set in one click and expose a CSV."""
+    import pandas as pd
+
+    from src.normalize.units import norm_name
+    from src.reconcile.curated_conflicts import find_conflicts_for_question
+
+    questions_path = PROJECT_ROOT / "tests" / "test_questions.json"
+    with st.expander("Évaluation reproductible — 30 questions", expanded=False):
+        st.caption(
+            "Relance le jeu de test local, vérifie la couverture des valeurs "
+            "attendues et produit un CSV téléchargeable. Les réponses peuvent "
+            "provenir du cache LLM ; le nombre d'appels Groq réels est affiché "
+            "dans la trace de chaque réponse."
+        )
+        if not questions_path.is_file():
+            st.error(f"Jeu de test introuvable : {questions_path}")
+            return
+
+        payload = json.loads(questions_path.read_text(encoding="utf-8"))
+        questions = payload.get("questions", [])
+        mode = st.selectbox(
+            "Méthode de recherche pour l'évaluation",
+            options=["bm25", "semantic", "hybrid"],
+            index=0,
+            key="evaluation_search_mode",
+        )
+        if st.button(
+            f"Lancer les {len(questions)} questions",
+            key="run_thirty_question_evaluation",
+            use_container_width=True,
+        ):
+            pipeline = load_pipeline()
+            results: list[dict[str, object]] = []
+            progress = st.progress(0.0)
+            status = st.empty()
+            for index, item in enumerate(questions):
+                question = str(item.get("question", ""))
+                status.caption(f"{index + 1}/{len(questions)} — {item.get('id', '')}")
+                trace = pipeline.ExecutionTrace()
+                started = time.perf_counter()
+                answer = ""
+                error = ""
+                try:
+                    answer = pipeline.answer_question(
+                        question,
+                        mode=mode,
+                        trace=trace,
+                    )
+                except Exception as exc:  # keep the remaining questions running
+                    error = f"{type(exc).__name__}: {exc}"
+                elapsed = time.perf_counter() - started
+                expected_values = [
+                    str(value)
+                    for value in item.get("expected_values", [])
+                    if str(value).strip()
+                ]
+                normalized_answer = norm_name(answer)
+                missing = [
+                    value
+                    for value in expected_values
+                    if norm_name(value) not in normalized_answer
+                ]
+                coverage = (
+                    1.0
+                    if not expected_values
+                    else 1.0 - (len(missing) / len(expected_values))
+                )
+                citation_report = trace.citation_report or {}
+                conflict_ids = [
+                    str(conflict["conflict_id"])
+                    for conflict in find_conflicts_for_question(question)
+                ]
+                results.append(
+                    {
+                        "id": item.get("id", ""),
+                        "category": item.get("category", ""),
+                        "question": question,
+                        "expected_behavior": item.get("expected_behavior", ""),
+                        "answer": answer,
+                        "answer_chars": len(answer),
+                        "elapsed_s": round(elapsed, 3),
+                        "expected_value_coverage": round(coverage, 3),
+                        "missing_expected_values": "; ".join(missing),
+                        "verified_citations": len(
+                            citation_report.get("verified", [])
+                        ),
+                        "answer_blocked": bool(
+                            citation_report.get("answer_blocked", False)
+                        ),
+                        "llm_error": str(trace.llm_error or ""),
+                        "run_error": error,
+                        "conflict_ids": ", ".join(conflict_ids),
+                    }
+                )
+                progress.progress((index + 1) / max(1, len(questions)))
+            status.caption("Évaluation terminée.")
+            st.session_state["dawacheck_eval_results"] = results
+
+        results = st.session_state.get("dawacheck_eval_results")
+        if not results:
+            return
+        frame = pd.DataFrame(results)
+        answered = int((frame["answer_chars"] > 0).sum())
+        blocked = int(frame["answer_blocked"].sum())
+        errors = int((frame["run_error"].str.len() > 0).sum())
+        st.markdown(
+            f"**{answered}/{len(frame)} réponses non vides · "
+            f"{blocked} bloquées par la vérification des citations · "
+            f"{errors} erreurs d'exécution · couverture moyenne des valeurs : "
+            f"{frame['expected_value_coverage'].mean():.1%}**"
+        )
+        columns = [
+            "id",
+            "category",
+            "question",
+            "expected_value_coverage",
+            "missing_expected_values",
+            "verified_citations",
+            "answer_blocked",
+            "elapsed_s",
+            "llm_error",
+            "run_error",
+            "conflict_ids",
+        ]
+        st.dataframe(frame[columns], use_container_width=True, hide_index=True)
+        with st.expander("Réponses complètes"):
+            for row in results:
+                st.markdown(f"**{row['id']} — {row['question']}**")
+                st.text(row["answer"] or row["run_error"])
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=list(results[0]))
+        writer.writeheader()
+        writer.writerows(results)
+        st.download_button(
+            "Télécharger le CSV d'évaluation",
+            data=buffer.getvalue().encode("utf-8-sig"),
+            file_name="evaluation_30_questions.csv",
+            mime="text/csv",
+            use_container_width=True,
+        )
 
 
 def main() -> None:
@@ -413,6 +648,8 @@ def main() -> None:
                 question_mode,
                 agent_mode=agent_mode,
             )
+
+    _render_evaluation(st)
 
 
 if __name__ == "__main__":
