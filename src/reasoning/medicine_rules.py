@@ -33,6 +33,12 @@ LEVEL_LABEL = {
     "PE": "Précaution d'emploi",
     "APEC": "À prendre en compte",
 }
+SALT_WORDS = {
+    "sodique", "sodium", "potassique", "potassium", "calcique", "calcium",
+    "magnesique", "chlorhydrate", "hydrochloride", "besilate", "maleate",
+    "tartrate", "trometamol", "arginine", "lysine", "monohydrate",
+    "dihydrate", "trihydrate", "anhydre",
+}
 NOT_FOUND = (
     "Non trouvé dans nos sources. L'absence d'information ne prouve pas "
     "l'absence de risque : consultez le RCP et un professionnel de santé."
@@ -89,6 +95,7 @@ class MedicineRules:
         self.drug_to_dci: dict[str, str] = {}
         self.interaction_rows: list[dict[str, str]] = []
         self.contraindication_rows: list[dict[str, str]] = []
+        self.brand_rows: list[dict[str, str]] = []
         self.graph_triples: list[GraphTriple] = []
         self.known_ids: set[str] = set()
         self._load_triples()
@@ -117,6 +124,7 @@ class MedicineRules:
                 self.known_ids.update((subject, obj))
 
                 if relation == "brand_of":
+                    self.brand_rows.append(row)
                     normalized_label = self._normalize_brand_label(
                         brand_labels.get(
                             subject, subject.removeprefix("medicament_"))
@@ -242,6 +250,23 @@ class MedicineRules:
         direct = f"active_ingredient_{_slug(name)}"
         if direct in self.known_ids:
             return {direct}
+        # Nomenclature DCIs often add a salt ("naproxene sodique"); match the
+        # graph ingredient only when every extra word is a known salt word.
+        slug_words = _slug(name).split("_")
+        salted = {
+            known_id
+            for known_id in self.known_ids
+            if known_id.startswith("active_ingredient_")
+            and slug_words[: len(known_id.split("_")) - 2]
+            == known_id.removeprefix("active_ingredient_").split("_")
+            and len(slug_words) > len(known_id.split("_")) - 2
+            and all(
+                word in SALT_WORDS
+                for word in slug_words[len(known_id.split("_")) - 2:]
+            )
+        }
+        if len(salted) == 1:
+            return salted
         result = self.resolve_brand_to_drug(name)
         if result.status == "matched" and result.drug_id:
             return {result.drug_id}
@@ -368,4 +393,49 @@ class MedicineRules:
             f"{len(findings)} contre-indication(s) dans nos sources pour : " +
             ", ".join(products) + ".",
             findings,
+        )
+
+    def find_equivalents(self, name: str) -> RuleAnswer:
+        """Registered brands that share the active ingredient of ``name``.
+
+        Uses only the nomenclature-backed ``brand_of`` triples of the graph.
+        Nothing is inferred: an ingredient without brand rows is reported as
+        not found.
+        """
+        ingredient_ids = self._ingredient_ids(name)
+        if not ingredient_ids:
+            return RuleAnswer(
+                "unknown_medicine",
+                "Médicament non trouvé dans nos sources : " + name + ".",
+            )
+        findings: list[Finding] = []
+        for ingredient_id in sorted(ingredient_ids):
+            rows = [
+                row for row in self.brand_rows
+                if row["object"].strip() == ingredient_id
+            ]
+            if not rows:
+                continue
+            triples = tuple(
+                GraphTriple(
+                    row["subject"].strip(),
+                    "brand_of",
+                    ingredient_id,
+                    row["source_file"].strip(),
+                )
+                for row in rows
+            )
+            findings.append(Finding(
+                "equivalent", "", ingredient_id, "", False,
+                rows[0]["source_file"].strip(), rows[0]["passage"].strip(),
+                rows[0]["authority_level"].strip(),
+                (ingredient_id,), triples,
+            ))
+        if not findings:
+            return RuleAnswer("not_found_in_sources", NOT_FOUND)
+        return RuleAnswer(
+            "found",
+            f"{len(findings[0].triples)} spécialité(s) enregistrée(s) avec la "
+            "même substance active.",
+            tuple(findings),
         )

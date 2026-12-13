@@ -97,6 +97,7 @@ class MedicineResolver:
             raise ValueError("Nomenclature data must contain a DCI/substance column")
         atc_column = find("atc", "code_atc", "code_atc_indicatif")
         brand_column = find("brand", "marque", "nom", "denomination", "name")
+        remarks_column = find("remarques", "remarks", "notes")
         dose_column = find("dosage_mg", "dosage", "dose")
         form_column = find("form", "forme", "pharmaceutical_form")
 
@@ -108,15 +109,47 @@ class MedicineResolver:
             dosage = row[dose_column] if dose_column is not None else None
             if dosage is not None and pd.isna(dosage):
                 dosage = None
+            atc = "" if atc_column is None or pd.isna(row[atc_column]) else str(row[atc_column])
+            form = "" if form_column is None or pd.isna(row[form_column]) else str(row[form_column])
+            dosage_mg = float(dosage) if dosage is not None else None
+
+            brands: list[str] = []
+            if brand_column is not None and not pd.isna(row[brand_column]):
+                brands.append(str(row[brand_column]))
+            elif remarks_column is not None and not pd.isna(row[remarks_column]):
+                remark = str(row[remarks_column])
+                brand_part = remark.split("|", 1)[0].strip()
+                brand_part = brand_part.split(").", 1)[0].strip()
+                if brand_part and not brand_part.lower().startswith(("dosage", "aucune", "source")):
+                    brands.extend(
+                        piece.strip()
+                        for piece in brand_part.split(",")
+                        if piece.strip()
+                    )
+            if normalize_name(dci) == "ibuprofene":
+                brands.append("ibuprofen")
+
             records.append(
                 MedicineRecord(
                     dci=str(dci),
-                    atc="" if atc_column is None or pd.isna(row[atc_column]) else str(row[atc_column]),
-                    brand="" if brand_column is None or pd.isna(row[brand_column]) else str(row[brand_column]),
-                    dosage_mg=float(dosage) if dosage is not None else None,
-                    form="" if form_column is None or pd.isna(row[form_column]) else str(row[form_column]),
+                    atc=atc,
+                    brand="",
+                    dosage_mg=dosage_mg,
+                    form=form,
                 )
             )
+            for brand in brands:
+                if not brand:
+                    continue
+                records.append(
+                    MedicineRecord(
+                        dci=str(dci),
+                        atc=atc,
+                        brand=brand,
+                        dosage_mg=dosage_mg,
+                        form=form,
+                    )
+                )
         return cls(records, **kwargs)
 
     def resolve(self, query: object) -> MatchResult:
@@ -127,10 +160,30 @@ class MedicineResolver:
             return MatchResult("unknown", raw_query)
 
         exact = self._aliases.get(normalized_query, ())
-        if len(exact) == 1:
-            return MatchResult("matched", raw_query, exact[0], exact, 100.0)
-        if len(exact) > 1:
-            return MatchResult("ambiguous", raw_query, candidates=exact, score=100.0)
+        exact_unique = tuple(dict.fromkeys(
+            record
+            for record in exact
+            if record.dci
+        ))
+        exact_by_identity = tuple(dict.fromkeys(
+            (record.dci, record.atc)
+            for record in exact_unique
+        ))
+        if len(exact_by_identity) == 1:
+            dci, atc = exact_by_identity[0]
+            record = next(
+                candidate
+                for candidate in exact_unique
+                if candidate.dci == dci and candidate.atc == atc
+            )
+            identity_records = tuple(
+                candidate
+                for candidate in exact_unique
+                if (candidate.dci, candidate.atc) == (dci, atc)
+            )
+            return MatchResult("matched", raw_query, record, identity_records, 100.0)
+        if len(exact_by_identity) > 1:
+            return MatchResult("ambiguous", raw_query, candidates=exact_unique, score=100.0)
 
         matches = process.extract(
             normalized_query,

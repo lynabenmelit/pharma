@@ -1,7 +1,7 @@
 {
   "git": {
     "branch": "darine",
-    "commit": "a0037fb279d5b011801a694eea9611c5a802ad70",
+    "commit": "9d170ab5db996562f1e34b1f18ebf46c64419716",
     "dirty": true,
     "allowed_for_updates": false
   },
@@ -22,17 +22,228 @@
   ],
   "version_metadata": {
     "total_sources": 132,
-    "sources_with_published_on": 5,
-    "sources_with_source_version": 5,
-    "sources_with_verified_snapshot_sha256": 129,
-    "unversioned_sources": 127
+    "sources_with_published_on": 132,
+    "sources_with_source_version": 132,
+    "sources_with_verified_snapshot_sha256": 131,
+    "unversioned_sources": 0
   },
   "provenance_conflicts": [],
-  "triple_conflicts": [],
+  "triple_conflicts": [
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "célécoxib",
+      "relation": "has_atc",
+      "objects": [
+        "M01AH01 vs L01XX33"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/medicaments_clean.csv"
+        },
+        {
+          "source_file": "data/raw/dzairPharma/dzairPharma_célécoxib.pdf"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "celecoxib_atc",
+      "conflict_id": "26392736e1cf7f09",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "kétoprofène",
+      "relation": "dose_max",
+      "objects": [
+        "300 mg/j forum vs 200 mg notice"
+      ],
+      "evidence": [
+        {
+          "source_file": "tests/test_questions.json"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_KETOPROFENE.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "ketoprofen_daily_dose",
+      "conflict_id": "790b56eb35230f9b",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "metronidazole",
+      "relation": "registration_status",
+      "objects": [
+        "withdrawn product vs retained leaflet"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/medicaments_clean.csv"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_métronidazole.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "flagyl_withdrawal",
+      "conflict_id": "860bbbf5e936dc2c",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "amoxicilline",
+      "relation": "dose",
+      "objects": [
+        "international SPL vs Algerian RCP"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dailyMed/dailymed_amoxicilline.txt"
+        },
+        {
+          "source_file": "data/raw/anpp"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "amoxicillin_dose",
+      "conflict_id": "ec9ffdef14c7ea05",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "lévofloxacine",
+      "relation": "dose",
+      "objects": [
+        "international SPL vs Algerian nomenclature"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dailyMed/dailyMed_lévofloxacine.txt"
+        },
+        {
+          "source_file": "data/medicaments_clean.csv"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "levofloxacin_dose",
+      "conflict_id": "e1beaab933d29d9a",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "diclofénac",
+      "relation": "dose",
+      "objects": [
+        "DailyMed doses vs ANPP product doses"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dailyMed/dailymed_diclofenac_carlsbad.txt"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_diclofénac.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "diclofenac_dose",
+      "conflict_id": "3f98f99f7c6cf4f1",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "bisoprolol",
+      "relation": "dose",
+      "objects": [
+        "international SPL vs Algerian RCP"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dailyMed/dailyMed_bisoprolol_microlabs.txt"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_cardensiel_bisoprolol_2-5mg.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "bisoprolol_dose",
+      "conflict_id": "c321edfac9a7991f",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "ibuprofène",
+      "relation": "dose",
+      "objects": [
+        "DzairPharma 600 mg vs ANPP 400 mg product claims"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dzairPharma/dzairPharma_IBUPRANE.txt"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_GELFEN_5_gel.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "ibuprofen_dose",
+      "conflict_id": "3a07efb1db0bb59f",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "piroxicam",
+      "relation": "form",
+      "objects": [
+        "DzairPharma tablet vs ANPP suppository product"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dzairPharma/dzairPharma_piroxicam.txt"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_piroxicam.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "piroxicam_form",
+      "conflict_id": "88397976c2f43e28",
+      "status": "pending_manual_review",
+      "review": null
+    },
+    {
+      "kind": "documented_cross_source_conflict",
+      "subject": "paracétamol",
+      "relation": "dose",
+      "objects": [
+        "international SPL vs ANPP 1 g product"
+      ],
+      "evidence": [
+        {
+          "source_file": "data/text/dailyMed/dailymed_paracetamol.txt"
+        },
+        {
+          "source_file": "data/text/anpp/anpp_paracétamol_Panadol 1g.txt"
+        }
+      ],
+      "resolution": "Prefer the source ranked highest for the specific fact and retain the exact evidence. Do not silently overwrite product scope or dose.",
+      "candidate_id": "paracetamol_dose",
+      "conflict_id": "4ef5135cc25a54f6",
+      "status": "pending_manual_review",
+      "review": null
+    }
+  ],
   "counts": {
     "provenance_conflicts": 0,
-    "triple_conflicts": 0,
+    "triple_conflicts": 10,
     "resolved": 0,
-    "pending_manual_review": 0
+    "pending_manual_review": 10
   }
 }

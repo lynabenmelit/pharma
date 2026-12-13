@@ -9,6 +9,7 @@ from src.reconcile.conflicts import (
     _read_version_index,
     _version_for_source,
     apply_reviews,
+    detect_documented_evidence_conflicts,
     detect_provenance_conflicts,
     detect_triple_conflicts,
     reconcile,
@@ -258,6 +259,11 @@ class ConflictResolutionTests(unittest.TestCase):
                 conflict["kind"] == "source_evidence_version_conflict"
                 for conflict in conflicts
             ))
+
+    def test_detects_at_least_10_documented_cross_source_candidates(self):
+        conflicts = detect_documented_evidence_conflicts()
+
+        self.assertGreaterEqual(len(conflicts), 10)
 
     def test_complete_dated_review_marks_conflict_resolved(self):
         conflict = {

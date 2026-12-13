@@ -339,6 +339,8 @@ class RAGPipelineTests(unittest.TestCase):
             "Quel est le niveau de l'interaction ?",
             "Peut-on associer le diclofénac et le périndopril ? "
             "Quel est le niveau de l'interaction ?",
+            "Peut-on associer le naproxène et le losartan ? "
+            "Quel est le niveau de l'interaction ?",
         )
 
         for question in questions:
@@ -505,6 +507,36 @@ class RAGPipelineTests(unittest.TestCase):
     def test_hybrid_rejects_invalid_bm25_weight(self):
         with self.assertRaisesRegex(ValueError, "bm25_weight"):
             rag_pipeline.retrieve_documents("question", mode="hybrid", bm25_weight=1.5)
+
+    def test_equivalent_question_prioritizes_equivalent_source_excerpt(self):
+        title = "dzairPharma_amoxicilline.txt"
+        document = rag_pipeline.SourceDocument(
+            title=title,
+            content=(
+                "Cette liste recense des allergies décrites; elle ne remplace pas l'avis "
+                "d'un médecin ou d'un pharmacien.\n"
+                "Existe-t-il des équivalents ou génériques de AMOXYPEN 1G ?\n"
+                "D'autres médicaments enregistrés en Algérie contiennent la même "
+                "substance active, par exemple : AMODEX-Gé, AMOXICILLINE EG, "
+                "BIOPAMOX, CLAMOXYL, LAMOXYL."
+            ),
+            source="",
+            drug_norm="amoxicilline",
+        )
+
+        answer = rag_pipeline._form_relevant_source_answer(
+            "Quels équivalents enregistrés en Algérie pour l'amoxicilline "
+            "si elle est en rupture ?",
+            [document],
+            max_sentences=4,
+        )
+
+        self.assertIsNotNone(answer)
+        self.assertIn("AMODEX-Gé", answer)
+        self.assertNotIn(
+            "Cette liste recense des allergies",
+            answer,
+        )
 
     @patch("src.search.rag_pipeline._source_urls", return_value={})
     @patch("src.search.rag_pipeline._retrieve_candidates")
@@ -694,7 +726,8 @@ class RAGPipelineTests(unittest.TestCase):
             "Peut-on associer ibuprofene et ramipril ?",
             top_k=40,
         )
-        bm25.assert_called_once_with(
+        self.assertTrue(bm25.call_count >= 1)
+        bm25.assert_any_call(
             "Peut-on associer ibuprofene et ramipril ?",
             top_k=40,
         )

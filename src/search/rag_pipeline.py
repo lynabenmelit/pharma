@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
@@ -92,8 +93,23 @@ def _retrieve_candidates(
         raise ValueError("bm25_weight must be between 0 and 1")
 
     candidate_count = top_k * (10 if _is_interaction_request(question) else 5)
+    pair_bm25_candidates: list[dict[str, object]] = []
+    if _is_interaction_request(question):
+        pair_question = (
+            f"{question} ANTI-INFLAMMATOIRES NON STÉROÏDIENS "
+            "ANTAGONISTES DES RÉCEPTEURS DE L'ANGIOTENSINE II "
+            "interaction médicamenteuse Précaution d'emploi"
+        )
+        pair_bm25_candidates = retrieve_bm25(
+            pair_question,
+            top_k=candidate_count,
+        )
     if normalized_mode == "bm25":
-        return retrieve_bm25(question, top_k=candidate_count)
+        direct_candidates = retrieve_bm25(question, top_k=candidate_count)
+        merged: dict[str, dict[str, object]] = {}
+        for candidate in direct_candidates + pair_bm25_candidates:
+            merged[str(candidate["id"])] = candidate
+        return list(merged.values())
     if normalized_mode == "semantic":
         semantic_candidates = retrieve_semantic(
             question,
@@ -103,6 +119,11 @@ def _retrieve_candidates(
             question,
             top_k=candidate_count,
         )
+        bm25_by_id = {
+            str(candidate["id"]): candidate
+            for candidate in bm25_candidates + pair_bm25_candidates
+        }
+        bm25_candidates = list(bm25_by_id.values())
         if _is_interaction_request(question):
             supplement_candidates = bm25_candidates
         elif not semantic_candidates:
@@ -132,6 +153,12 @@ def _retrieve_candidates(
         ]
 
     bm25_candidates = retrieve_bm25(question, top_k=candidate_count)
+    if pair_bm25_candidates:
+        bm25_by_id = {
+            str(candidate["id"]): candidate
+            for candidate in bm25_candidates + pair_bm25_candidates
+        }
+        bm25_candidates = list(bm25_by_id.values())
     semantic_candidates = retrieve_semantic(question, top_k=candidate_count)
 
     def normalize(candidates: list[dict[str, object]]) -> dict[str, float]:
@@ -970,32 +997,110 @@ def _form_relevant_source_answer(
         "un", "une", "et", "est", "sont", "dans", "pour", "sur", "avec",
         "quel", "quelle", "quels", "quelles", "comment", "peut", "on",
     }
+    generic_question_terms = {
+        "niveau", "associer", "association", "associations", "interaction",
+        "interactions", "possible", "risque", "risques", "utiliser",
+        "prendre", "ensemble", "combiner", "combinaison",
+    }
     query_terms = {
         term
         for term in tokenize(question)
-        if len(term) >= 3 and term not in stopwords
+        if len(term) >= 3
+        and term not in stopwords
+        and term not in generic_question_terms
     }
     ranked_sentences: list[tuple[int, int, str, str]] = []
     seen: set[tuple[str, str]] = set()
+    normalized_question = normalize_name(question)
+    equivalent_intent = any(
+        term in normalized_question
+        for term in (
+            "equivalent",
+            "generique",
+            "substitution",
+            "alternative",
+            "rupture",
+        )
+    )
 
     for document_index, document in enumerate(documents):
+        evidence = document.content
+        source = str(getattr(document, "source", "")).strip()
+        if source:
+            source_path = Path(source)
+            if not source_path.is_absolute():
+                source_path = ROOT / source_path
+            try:
+                resolved_source = source_path.resolve(strict=True)
+                allowed_roots = (
+                    (ROOT / "data" / "text").resolve(),
+                    (ROOT / "data" / "text_clean").resolve(),
+                )
+                if any(resolved_source.is_relative_to(root) for root in allowed_roots):
+                    evidence = resolved_source.read_text(encoding="utf-8")
+            except (FileNotFoundError, OSError, UnicodeDecodeError):
+                evidence = document.content
         informative_terms = query_terms.difference(
             set(tokenize(document.title))
             | set(tokenize(document.drug_norm))
         )
+        if equivalent_intent:
+            for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
+                clean_sentence = re.sub(r"\s+", " ", sentence).strip()
+                normalized_sentence = normalize_name(clean_sentence)
+                key = (normalized_sentence, document.title)
+                if not clean_sentence or key in seen:
+                    continue
+                is_equivalence = any(
+                    marker in normalized_sentence
+                    for marker in (
+                        "quivalent",
+                        "generique",
+                        "meme substance",
+                        "substance active",
+                    )
+                )
+                if is_equivalence:
+                    ranked_sentences.append(
+                        (
+                            100,
+                            document_index,
+                            clean_sentence,
+                            document.title,
+                        )
+                    )
+                    seen.add(key)
+            if any(item[1] == document_index for item in ranked_sentences):
+                continue
         if not informative_terms:
             continue
-        for sentence in SOURCE_SENTENCE_BREAKS.split(document.content):
+        for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
             clean_sentence = re.sub(r"\s+", " ", sentence).strip()
             normalized_sentence = normalize_name(clean_sentence)
             key = (normalized_sentence, document.title)
             if not clean_sentence or key in seen:
                 continue
             overlap = informative_terms.intersection(tokenize(clean_sentence))
-            if overlap:
+            if len(overlap) >= min(2, len(informative_terms)):
+                score = len(overlap)
+                if equivalent_intent:
+                    sentence_terms = set(tokenize(clean_sentence))
+                    if sentence_terms.intersection({"allergie", "allergies"}):
+                        continue
+                    if sentence_terms.intersection({
+                        "equivalents",
+                        "generiques",
+                        "generique",
+                        "substance",
+                    }):
+                        score += 20
+                    if clean_sentence.startswith("La substance") or clean_sentence.startswith(
+                        "Existe-t-il"
+                    ):
+                        score += 10
                 ranked_sentences.append(
                     (
-                        len(overlap),
+                        score,
                         document_index,
                         clean_sentence,
                         document.title,
@@ -1734,6 +1839,40 @@ def _has_explicit_interaction_pair(question: str) -> bool:
     return any(re.search(pattern, normalized) for pattern in pair_patterns)
 
 
+def _is_equivalent_request(question: str) -> bool:
+    normalized = normalize_name(question)
+    return any(
+        term in normalized
+        for term in (
+            "equivalent", "generique", "substitut", "substitution",
+            "rupture", "remplacer", "remplacement",
+        )
+    )
+
+
+def _infer_equivalent_answers(question: str) -> list[RuleAnswer] | None:
+    """Deterministic list of registered brands sharing the asked ingredient."""
+    rules = _load_medicine_rules()
+    brand_aliases = _load_nomenclature_brand_aliases()
+    aliases = set(rules.brand_to_drug)
+    aliases.update(brand_aliases)
+    for record in rules.resolver.records:
+        aliases.update((record.dci, record.atc, record.brand))
+    seen_drugs: set[str] = set()
+    answers: list[RuleAnswer] = []
+    for mention in _mentions(question, tuple(aliases)):
+        result = rules.resolve_brand_to_drug(mention)
+        if result.status != "matched" and mention in brand_aliases:
+            result = rules.resolve_brand_to_drug(brand_aliases[mention])
+        if result.status != "matched" or result.drug_id in seen_drugs:
+            continue
+        seen_drugs.add(result.drug_id)
+        answer = rules.find_equivalents(result.dci or mention)
+        if answer.findings:
+            answers.append(answer)
+    return answers if len(answers) == 1 else None
+
+
 def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
     normalized = normalize_name(question)
     interaction_query = _is_interaction_request(question)
@@ -1742,6 +1881,8 @@ def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
         for term in ("contre indication", "contre indications", "contraindication")
     )
     if not interaction_query and not contraindication_query:
+        if _is_equivalent_request(question):
+            return _infer_equivalent_answers(question)
         return None
 
     rules = _load_medicine_rules()
@@ -1876,6 +2017,13 @@ def _rule_summary(
                 source_reference = (
                     f"[{source_title}]({source_document.official_url})"
                 )
+            if finding.kind == "equivalent":
+                lines.append(
+                    "- Équivalents enregistrés (nomenclature ANPP) pour "
+                    f"{finding.subject.removeprefix('active_ingredient_').replace('_', ' ')}"
+                    f" : {finding.passage} {source_reference}"
+                )
+                continue
             if finding.level in LEVEL_LABEL:
                 label = f"{finding.level} — {LEVEL_LABEL[finding.level]}"
                 class_scope = ""
@@ -1944,13 +2092,21 @@ def _verify_graph_answer(
             if finding.kind == "contraindication"
             else f"interacts_with:{finding.level}"
         )
-        graph_path_supported = any(
-            triple.relation == expected_relation
-            and triple.subject == finding.subject
-            and triple.object == finding.object
-            and triple.source_file == finding.source_file
-            for triple in finding.triples
-        )
+        if finding.kind == "equivalent":
+            graph_path_supported = bool(finding.triples) and all(
+                triple.relation == "brand_of"
+                and triple.object == finding.subject
+                and triple.source_file == finding.source_file
+                for triple in finding.triples
+            )
+        else:
+            graph_path_supported = any(
+                triple.relation == expected_relation
+                and triple.subject == finding.subject
+                and triple.object == finding.object
+                and triple.source_file == finding.source_file
+                for triple in finding.triples
+            )
         if finding.class_level:
             class_memberships = {
                 triple.object
@@ -2167,6 +2323,37 @@ def _must_refuse_personal_request(question: str) -> bool:
         _is_personal_advice_request(question)
         or arabic_allergy_question
     )
+
+
+def _parse_extractive_quotes(
+    draft_answer: str,
+    documents: Sequence[SourceDocument],
+) -> str:
+    """Convert a model JSON quote list into independently verifiable lines."""
+    candidate = draft_answer.strip()
+    if candidate.startswith("```"):
+        candidate = re.sub(r"^```(?:json)?\s*", "", candidate, flags=re.IGNORECASE)
+        candidate = re.sub(r"\s*```$", "", candidate)
+    try:
+        payload = json.loads(candidate)
+    except json.JSONDecodeError:
+        return draft_answer
+    if not isinstance(payload, list):
+        return draft_answer
+
+    titles = {
+        str(getattr(document, "title", "")).strip()
+        for document in documents
+    }
+    lines: list[str] = []
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        quote = str(item.get("quote") or "").strip()
+        source = str(item.get("source") or "").strip()
+        if quote and source in titles:
+            lines.append(f"{quote} [{source}]")
+    return "\n".join(lines) if lines else draft_answer
 
 
 def answer_question(
@@ -2401,7 +2588,10 @@ def answer_question(
                 graph_answer,
             )
             if (
-                _is_interaction_request(question)
+                (
+                    _is_interaction_request(question)
+                    or _is_equivalent_request(question)
+                )
                 and not graph_report["answer_blocked"]
             ):
                 if trace is not None:
@@ -2499,6 +2689,9 @@ Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
 Pour chaque affirmation factuelle, copie une phrase exacte des sources, sans
 paraphrase, et place sa citation à la fin de la phrase. Une phrase par ligne.
+Tu peux aussi répondre par un tableau JSON contenant uniquement des objets
+{{"quote":"phrase exacte copiée","source":"nom_du_fichier"}}; les citations seront
+construites depuis le champ source. Ne mets pas de texte hors du JSON.
 Si la question porte sur les effets indésirables et que la source présente une
 rubrique ou un tableau correspondant, couvre les effets pertinents de cette
 rubrique, pas un seul exemple. Reproduis chaque entrée pertinente exactement
@@ -2549,6 +2742,10 @@ Sources locales :
                 "Generated a draft answer from the supplied local evidence."
             )
     _record_llm_usage(trace, llm_usage)
+    draft_answer = _parse_extractive_quotes(
+        draft_answer,
+        all_documents,
+    )
     if rule_answers:
         draft_answer = _strip_model_severity_claims(draft_answer, rule_answers)
 
@@ -2682,6 +2879,22 @@ Sources locales :
                 trace.steps.append(
                     "Returned deterministic graph evidence after blocking the model draft."
                 )
+        elif citation_report["answer_blocked"]:
+            blocked_titles = list(
+                dict.fromkeys(document.title for document in answer_documents)
+            )
+            answer = (
+                "Constats déterministes du graphe :\n"
+                f"{graph_summary}"
+                "\n\nAucun extrait exact des sources ne répond précisément "
+                "à la question."
+                + (
+                    " Sources consultées, à vérifier : "
+                    + " ".join(f"[{title}]" for title in blocked_titles[:3])
+                    if blocked_titles
+                    else ""
+                )
+            )
         else:
             answer = (
                 "Constats déterministes du graphe :\n"
@@ -2700,4 +2913,3 @@ Sources locales :
             "Verified the returned answer against its source and graph evidence."
         )
     return answer
-

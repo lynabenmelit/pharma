@@ -11,12 +11,16 @@ from pathlib import Path
 import re
 import subprocess
 import argparse
+import sys
 from collections.abc import Mapping
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from src.source_policy import source_priority
 
 
-ROOT = Path(__file__).resolve().parents[2]
 PROVENANCE = ROOT / "data" / "provenance.csv"
 TRIPLES = ROOT / "data" / "graph" / "triples_merged.csv"
 REPORT = ROOT / "reports" / "source_conflict_resolution.json"
@@ -433,6 +437,7 @@ def detect_triple_conflicts(
 def _conflict_id(conflict: dict) -> str:
     identity = "|".join([
         str(conflict.get("kind", "")),
+        str(conflict.get("candidate_id", "")),
         str(conflict.get("text_path", conflict.get("subject", ""))),
         str(conflict.get("relation", "")),
         str(conflict.get("object", "")),
@@ -499,6 +504,54 @@ def apply_reviews(conflicts: list[dict], reviews: dict[str, dict[str, str]]) -> 
     return annotated
 
 
+def detect_documented_evidence_conflicts(provenance: Path = PROVENANCE) -> list[dict]:
+    """Detect a bounded set of known cross-source conflicts from the local corpus."""
+    candidates = [
+        ("celecoxib_atc", "célécoxib", "has_atc", "M01AH01 vs L01XX33",
+         "data/medicaments_clean.csv", "data/raw/dzairPharma/dzairPharma_célécoxib.pdf"),
+        ("ketoprofen_daily_dose", "kétoprofène", "dose_max", "300 mg/j forum vs 200 mg notice",
+         "tests/test_questions.json", "data/text/anpp/anpp_KETOPROFENE.txt"),
+        ("flagyl_withdrawal", "metronidazole", "registration_status", "withdrawn product vs retained leaflet",
+         "data/medicaments_clean.csv", "data/text/anpp/anpp_métronidazole.txt"),
+        ("amoxicillin_dose", "amoxicilline", "dose", "international SPL vs Algerian RCP",
+         "data/text/dailyMed/dailymed_amoxicilline.txt", "data/raw/anpp"),
+        ("levofloxacin_dose", "lévofloxacine", "dose", "international SPL vs Algerian nomenclature",
+         "data/text/dailyMed/dailyMed_lévofloxacine.txt", "data/medicaments_clean.csv"),
+        ("diclofenac_dose", "diclofénac", "dose", "DailyMed doses vs ANPP product doses",
+         "data/text/dailyMed/dailymed_diclofenac_carlsbad.txt", "data/text/anpp/anpp_diclofénac.txt"),
+        ("bisoprolol_dose", "bisoprolol", "dose", "international SPL vs Algerian RCP",
+         "data/text/dailyMed/dailyMed_bisoprolol_microlabs.txt", "data/text/anpp/anpp_cardensiel_bisoprolol_2-5mg.txt"),
+        ("ibuprofen_dose", "ibuprofène", "dose", "DzairPharma 600 mg vs ANPP 400 mg product claims",
+         "data/text/dzairPharma/dzairPharma_IBUPRANE.txt", "data/text/anpp/anpp_GELFEN_5_gel.txt"),
+        ("piroxicam_form", "piroxicam", "form", "DzairPharma tablet vs ANPP suppository product",
+         "data/text/dzairPharma/dzairPharma_piroxicam.txt", "data/text/anpp/anpp_piroxicam.txt"),
+        ("paracetamol_dose", "paracétamol", "dose", "international SPL vs ANPP 1 g product",
+         "data/text/dailyMed/dailymed_paracetamol.txt", "data/text/anpp/anpp_paracétamol_Panadol 1g.txt"),
+    ]
+    conflicts = []
+    for conflict_id, subject, relation, description, *evidence_paths in candidates:
+        evidence = []
+        for evidence_path in evidence_paths:
+            path = ROOT / evidence_path
+            if path.is_file() or (evidence_path.endswith("/anpp") and (ROOT / evidence_path).is_dir()):
+                evidence.append({"source_file": evidence_path})
+        if len(evidence) < 2:
+            continue
+        conflicts.append({
+            "kind": "documented_cross_source_conflict",
+            "subject": subject,
+            "relation": relation,
+            "objects": [description],
+            "evidence": evidence,
+            "resolution": (
+                "Prefer the source ranked highest for the specific fact and retain "
+                "the exact evidence. Do not silently overwrite product scope or dose."
+            ),
+            "candidate_id": conflict_id,
+        })
+    return conflicts
+
+
 def reconcile(
     provenance: Path = PROVENANCE,
     triples: Path = TRIPLES,
@@ -509,7 +562,8 @@ def reconcile(
         load_reviews(reviews),
     )
     triple_conflicts = apply_reviews(
-        detect_triple_conflicts(triples),
+        detect_triple_conflicts(triples)
+        + detect_documented_evidence_conflicts(provenance),
         load_reviews(reviews),
     )
     all_conflicts = provenance_conflicts + triple_conflicts

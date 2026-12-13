@@ -1,0 +1,543 @@
+##### PDF page 4 - sorted text
+                                                         3
+
+ACIDE ACETOHYDROXAMIQUE
+
+ + FER
+                     Diminution de l'absorption digestive de ces deux médicaments par   A prendre en compte
+                      chélation du fer.
+
+
+ACIDE ACETYLSALICYLIQUE
+
+  Voir aussi : antiagrégants plaquettaires - substances à absorption réduite par les topiques gastro-intestinaux, antiacides et adsorbants
+
+ + ACETAZOLAMIDE
+                     Majoration des effets indésirables, et notamment de l'acidose         Association DECONSEILLEE
+                     métabolique, de l'acide acétylsalicylique à doses élevées et de
+                      l'acétazolamide, par diminution de l'élimination de l'acide
+                       acétylsalicylique par l'acétazolamide.
+
+ + ANTAGONISTES DES RÉCEPTEURS DE L'ANGIOTENSINE II
+                   Pour des doses anti-inflammatoires d'acide acétylsalicylique (>= 1g    Précaution d'emploi
+                    par prise et/ou >= 3g par jour) ou pour des doses antalgiques ou                                                                                       Hydrater le malade et surveiller la fonction rénale en début de traitement
+                      antipyrétiques (>= 500 mg par prise et/ou < 3g par jour) :                                                                                                   et régulièrement pendant l’association.
+
+                      Insuffisance rénale aiguë chez le patient à risque (âgé, déshydraté,
+                   sous diurétiques, avec une fonction rénale altérée), par diminution
+                  de la filtration glomérulaire secondaire à une diminution de la
+                    synthèse des prostaglandines rénales. Par ailleurs, réduction de
+                             l'effet antihypertenseur.
+
+ + ANTICOAGULANTS ORAUX
+                     Majoration du risque hémorragique, notamment en cas               CI - ASDEC - APEC
+                     d’antécédent d’ulcère gastro-duodénal.                                                                                             Contre-indication avec :
+                                                                                                                            - des doses anti-inflammatoires d'acide acétylsalicylique (>=1g par prise
+                                                                                              et/ou >=3g par jour)
+                                                                                                                            - des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou
+                                                                          <3g par jour) et en cas d’antécédent d’ulcère gastro-duodénal
+
+                                                                                         Association déconseillée avec :
+                                                                                                                            - des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou
+                                                                          <3g par jour) en l'absence d’antécédent d’ulcère gastro-duodénal
+                                                                                                                            - des doses antiagrégantes (de 50 mg à 375 mg par jour) et en cas
+                                                                                       d’antécédent d’ulcère gastro-duodénal. Nécessité d'un contrôle le cas
+                                                                                       échéant, en particulier du temps de saignement.
+
+                                                              A prendre en compte avec :
+                                                                                                                            - des doses antiagrégantes (de 50 mg à 375 mg par jour)
+
+ + ANTI-INFLAMMATOIRES NON STÉROÏDIENS
+                     Majoration du risque ulcérogène et hémorragique digestif.         ASDEC - APEC
+                                                                                         Association déconseillée avec :
+                                                                                                                            - des doses anti-inflammatoires d'acide acétylsalicylique (>=1g par prise
+                                                                                              et/ou >=3g par jour)
+                                                                                                                            - des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou
+                                                                          <3g par jour)
+
+                                                              A prendre en compte avec :
+                                                                                                                            - des doses antiagrégantes (de 50 mg à 375 mg par jour en 1 ou
+                                                                                             plusieurs prises)
+
+ + CLOPIDOGREL
+                     Majoration du risque hémorragique par addition des activités       ASDEC - PE
+                     antiagrégantes plaquettaires.                                                                                         Association déconseillée :
+                                                                                                                            - en dehors des indications validées pour cette association dans les
+                                                                             syndromes coronariens aigus.
+
+                                                                                       Précaution d'emploi :
+                                                                                                                            - dans les indications validées pour cette association dans les
+                                                                             syndromes coronariens aigus. Surveillance clinique.
+
+ + DEFERASIROX
+                     Majoration du risque ulcérogène et hémorragique digestif.         A prendre en compte
+
+
+                                                              A prendre en compte :
+                                                                                                                            - Pour des doses anti-inflammatoires d'acide acétylsalicylique ( 1g par
+                                                                                                prise et/ou 3g par jour)
+                                                                                                                            - Pour des doses antalgiques ou antipyrétiques d'acide acétylsalicylique
+                                                                                                                            ( 500 mg par prise et/ou <3g par jour) et ( 500 mg par prise et/ou <3g
+                                                                                      par jour)
+
+ + DIURÉTIQUES
+                   Pour des doses anti-inflammatoires d'acide acétylsalicylique (>= 1g    Précaution d'emploi
+                    par prise et/ou >= 3g par jour) ou pour des doses antalgiques ou                                                                                       Hydrater le malade et surveiller la fonction rénale en début de traitement
+                      antipyrétiques (>= 500 mg par prise et/ou < 3g par jour) :                                                                                                   et régulièrement pendant l’association.
+
+                      Insuffisance rénale aiguë chez le patient à risque (âgé, déshydraté,
+                   avec une fonction rénale altérée), par diminution de la filtration
+                     glomérulaire secondaire à une diminution de la synthèse des
+                     prostaglandines rénales. Par ailleurs, réduction de l'effet
+                      antihypertenseur.
+##### PDF page 4 - blocks
+3
+
+---
+ACIDE ACETOHYDROXAMIQUE
+
+---
++ FER
+
+---
+A prendre en compte
+Diminution de l'absorption digestive de ces deux médicaments par 
+chélation du fer.
+
+---
+ACIDE ACETYLSALICYLIQUE
+
+---
+Voir aussi : antiagrégants plaquettaires - substances à absorption réduite par les topiques gastro-intestinaux, antiacides et adsorbants
+
+---
++ ACETAZOLAMIDE
+
+---
+Association DECONSEILLEE
+
+---
+ 
+
+---
+Majoration des effets indésirables, et notamment de l'acidose 
+métabolique, de l'acide acétylsalicylique à doses élevées et de 
+l'acétazolamide, par diminution de l'élimination de l'acide 
+acétylsalicylique par l'acétazolamide.
+
+---
++ ANTAGONISTES DES RÉCEPTEURS DE L'ANGIOTENSINE II
+
+---
+Précaution d'emploi
+
+---
+Pour des doses anti-inflammatoires d'acide acétylsalicylique (>= 1g 
+par prise et/ou >= 3g par jour) ou pour des doses antalgiques ou 
+antipyrétiques (>= 500 mg par prise et/ou < 3g par jour) : 
+
+---
+Hydrater le malade et surveiller la fonction rénale en début de traitement 
+et régulièrement pendant l’association.
+
+---
+Insuffisance rénale aiguë chez le patient à risque (âgé, déshydraté, 
+sous diurétiques, avec une fonction rénale altérée), par diminution 
+de la filtration glomérulaire secondaire à une diminution de la 
+synthèse des prostaglandines rénales. Par ailleurs, réduction de 
+l'effet antihypertenseur.
+
+---
++ ANTICOAGULANTS ORAUX
+
+---
+CI - ASDEC - APEC
+
+---
+Majoration du risque hémorragique, notamment en cas 
+d’antécédent d’ulcère gastro-duodénal.
+
+---
+Contre-indication avec :
+- des doses anti-inflammatoires d'acide acétylsalicylique (>=1g par prise 
+et/ou >=3g par jour)
+- des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou 
+<3g par jour) et en cas d’antécédent d’ulcère gastro-duodénal
+
+---
+Association déconseillée avec :
+- des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou 
+<3g par jour) en l'absence d’antécédent d’ulcère gastro-duodénal
+- des doses antiagrégantes (de 50 mg à 375 mg par jour) et en cas 
+d’antécédent d’ulcère gastro-duodénal. Nécessité d'un contrôle le cas 
+échéant, en particulier du temps de saignement.
+
+---
+A prendre en compte avec :
+- des doses antiagrégantes (de 50 mg à 375 mg par jour)
+
+---
++ ANTI-INFLAMMATOIRES NON STÉROÏDIENS
+
+---
+Majoration du risque ulcérogène et hémorragique digestif.
+
+---
+ASDEC - APEC
+
+---
+Association déconseillée avec :
+- des doses anti-inflammatoires d'acide acétylsalicylique (>=1g par prise 
+et/ou >=3g par jour)
+- des doses antalgiques ou antipyrétiques (>=500 mg par prise et/ou 
+<3g par jour)
+
+---
+A prendre en compte avec :
+- des doses antiagrégantes (de 50 mg à 375 mg par jour en 1 ou 
+plusieurs prises)
+
+---
++ CLOPIDOGREL
+
+---
+ASDEC - PE
+
+---
+Majoration du risque hémorragique par addition des activités 
+antiagrégantes plaquettaires.
+
+---
+Association déconseillée :
+- en dehors des indications validées pour cette association dans les 
+syndromes coronariens aigus.
+
+---
+Précaution d'emploi :
+- dans les indications validées pour cette association dans les 
+syndromes coronariens aigus. Surveillance clinique.
+
+---
++ DEFERASIROX
+
+---
+Majoration du risque ulcérogène et hémorragique digestif.
+
+---
+A prendre en compte
+
+---
+A prendre en compte :
+
+---
+ 
+- Pour des doses anti-inflammatoires d'acide acétylsalicylique ( 1g par 
+
+---
+ 
+prise et/ou 3g par jour)
+- Pour des doses antalgiques ou antipyrétiques d'acide acétylsalicylique 
+
+---
+ 
+ 
+( 500 mg par prise et/ou <3g par jour) et ( 500 mg par prise et/ou <3g 
+par jour)
+
+---
++ DIURÉTIQUES
+
+---
+Précaution d'emploi
+
+---
+Pour des doses anti-inflammatoires d'acide acétylsalicylique (>= 1g 
+par prise et/ou >= 3g par jour) ou pour des doses antalgiques ou 
+antipyrétiques (>= 500 mg par prise et/ou < 3g par jour) : 
+
+---
+Hydrater le malade et surveiller la fonction rénale en début de traitement 
+et régulièrement pendant l’association.
+
+---
+Insuffisance rénale aiguë chez le patient à risque (âgé, déshydraté, 
+avec une fonction rénale altérée), par diminution de la filtration 
+glomérulaire secondaire à une diminution de la synthèse des 
+prostaglandines rénales. Par ailleurs, réduction de l'effet 
+antihypertenseur.
+
+##### PDF page 226 - sorted text
+                                                        225
+
+SPIRAMYCINE
+
+  Voir aussi : substances susceptibles de donner des torsades de pointes - torsadogènes (sauf arsénieux, antiparasitaires, neuroleptiques, méthadone...)
+
+ + LEVODOPA
+                En cas d'association avec la carbidopa : inhibition de l'absorption      Précaution d'emploi
+                  de la carbidopa avec diminution des concentrations plasmatiques                                                                                            Surveillance clinique et adaptation éventuelle de la posologie de la
+                  de la lévodopa.                                                                                      lévodopa.
+
+SPIRONOLACTONE
+
+  Voir aussi : antihypertenseurs sauf alpha-bloquants - diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+  médicaments abaissant la pression artérielle
+
+ + INHIBITEURS DE L'ENZYME DE CONVERSION
+                  Avec la spironolactone à la posologie de 12,5 à 50 mg par jour, et     Précaution d'emploi
+                   avec des doses faibles d’IEC.                                                                                                         Vérifier au préalable l’absence d’hyperkaliémie et d’insuffisance rénale.
+                                                                                            Surveillance biologique étroite de la kaliémie et de la créatininémie (1
+                 Dans le traitement de l’insuffisance cardiaque de classe III ou IV                                                                                                           fois par semaine pendant le premier mois, puis une fois par mois
+                 (NYHA) avec fraction d’éjection <35 % et préalablement traitée par                                                                                                  ensuite).
+                       l’association inhibiteur de conversion + diurétique de l’anse : risque
+                      d’hyperkaliémie, potentiellement létale, en cas de non-respect des
+                      conditions de prescription de cette association.
+
+ + MITOTANE
+                     Possible réduction voire abolition de l'effet pharmacodynamique du   CONTRE-INDICATION
+                    mitotane par la spironolactone, associé à une baisse des
+                     concentrations du mitotane.
+
+STAVUDINE
+
+ + ISONIAZIDE
+                   Risque majoré de survenue de neuropathies périphériques par        Précaution d'emploi
+                      addition d'effets indésirables.                                                                                            Surveillance clinique et biologique régulière, notamment en début
+                                                                                                d'association.
+
+ + PENTAMIDINE
+                   Risque majoré de survenue de neuropathies périphériques par        Précaution d'emploi
+                      addition d'effets indésirables.                                                                                            Surveillance clinique et biologique régulière, notamment en début
+                                                                                                d'association.
+
+ + RIBAVIRINE
+                   Risque de diminution de l'efficacité de chaque antiviral, par           Précaution d'emploi
+                   antagonisme compétitif de la réaction de phosphorylation à l'origine                                                                                            Surveillance clinique et biologique régulière, notamment en début
+                  des métabolites actifs.                                                                                                d'association.
+
+ + THALIDOMIDE
+                   Risque majoré de survenue de neuropathies périphériques par        Précaution d'emploi
+                      addition d'effets indésirables.                                                                                            Surveillance clinique et biologique régulière, notamment en début
+                                                                                                d'association.
+
+ + ZIDOVUDINE
+                   Risque de diminution de l'efficacité de chaque antiviral par            Association DECONSEILLEE
+                     antagoniste compétitif de la réaction de phosphorylation à l'origine
+                  des métabolites actifs.
+
+STIRIPENTOL
+
+ + ATORVASTATINE
+                   Risque majoré d’effets indésirables (dose-dépendants) à type de     CONTRE-INDICATION
+                   rhabdomyolyse (diminution du métabolisme hépatique de
+                      l’hypocholestérolémiant).
+
+ + CAFEINE
+                   Augmentation possible des concentrations plasmatiques de la        Précaution d'emploi
+                      caféine, avec risque de surdosage, par inhibition de son                                                                                            Surveillance clinique et adaptation éventuelle de la posologie de caféine.
+                   métabolisme hépatique.
+
+ + CLOBAZAM
+                   Augmentation des concentrations plasmatiques de ces               Précaution d'emploi
+                      anticonvulsivants, avec risque de surdosage, par inhibition de leur                                                                                            Surveillance clinique, dosage plasmatique, lorsque cela est possible, de
+                   métabolisme hépatique.                                                                                                   l'anticonvulsivant associé au stiripentol et éventuelle adaptation
+                                                                                     posologique de l'anticonvulsivant associé.
+
+ + DIAZEPAM
+                   Augmentation des concentrations plasmatiques du diazépam, avec    Précaution d'emploi
+                      risque de surdosage, par inhibition de son métabolisme hépatique.                                                                                            Surveillance clinique et dosage plasmatique, lorsque cela est possible,
+                                                                          de l'anticonvulsivant associé au stiripentol et éventuelle adaptation
+                                                                                     posologique de l'anticonvulsivant associé.
+##### PDF page 226 - blocks
+225
+
+---
+SPIRAMYCINE
+
+---
+Voir aussi : substances susceptibles de donner des torsades de pointes - torsadogènes (sauf arsénieux, antiparasitaires, neuroleptiques, méthadone...)
+
+---
++ LEVODOPA
+
+---
+Précaution d'emploi
+
+---
+En cas d'association avec la carbidopa : inhibition de l'absorption 
+de la carbidopa avec diminution des concentrations plasmatiques 
+de la lévodopa.
+
+---
+Surveillance clinique et adaptation éventuelle de la posologie de la 
+lévodopa.
+
+---
+SPIRONOLACTONE
+
+---
+Voir aussi : antihypertenseurs sauf alpha-bloquants - diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants - 
+médicaments abaissant la pression artérielle
+
+---
++ INHIBITEURS DE L'ENZYME DE CONVERSION
+
+---
+Précaution d'emploi
+
+---
+Avec la spironolactone à la posologie de 12,5 à 50 mg par jour, et 
+avec des doses faibles d’IEC.
+
+---
+Vérifier au préalable l’absence d’hyperkaliémie et d’insuffisance rénale. 
+Surveillance biologique étroite de la kaliémie et de la créatininémie (1 
+fois par semaine pendant le premier mois, puis une fois par mois 
+ensuite).
+
+---
+Dans le traitement de l’insuffisance cardiaque de classe III ou IV 
+(NYHA) avec fraction d’éjection <35 % et préalablement traitée par 
+l’association inhibiteur de conversion + diurétique de l’anse : risque 
+d’hyperkaliémie, potentiellement létale, en cas de non-respect des 
+conditions de prescription de cette association.
+
+---
++ MITOTANE
+
+---
+CONTRE-INDICATION
+
+---
+ 
+
+---
+Possible réduction voire abolition de l'effet pharmacodynamique du 
+mitotane par la spironolactone, associé à une baisse des 
+concentrations du mitotane.
+
+---
+STAVUDINE
+
+---
++ ISONIAZIDE
+
+---
+Précaution d'emploi
+
+---
+Risque majoré de survenue de neuropathies périphériques par 
+addition d'effets indésirables.
+
+---
+Surveillance clinique et biologique régulière, notamment en début 
+d'association.
+
+---
++ PENTAMIDINE
+
+---
+Précaution d'emploi
+
+---
+Risque majoré de survenue de neuropathies périphériques par 
+addition d'effets indésirables.
+
+---
+Surveillance clinique et biologique régulière, notamment en début 
+d'association.
+
+---
++ RIBAVIRINE
+
+---
+Précaution d'emploi
+
+---
+Risque de diminution de l'efficacité de chaque antiviral, par 
+antagonisme compétitif de la réaction de phosphorylation à l'origine 
+des métabolites actifs.
+
+---
+Surveillance clinique et biologique régulière, notamment en début 
+d'association.
+
+---
++ THALIDOMIDE
+
+---
+Précaution d'emploi
+
+---
+Risque majoré de survenue de neuropathies périphériques par 
+addition d'effets indésirables.
+
+---
+Surveillance clinique et biologique régulière, notamment en début 
+d'association.
+
+---
++ ZIDOVUDINE
+
+---
+Association DECONSEILLEE
+Risque de diminution de l'efficacité de chaque antiviral par 
+antagoniste compétitif de la réaction de phosphorylation à l'origine 
+des métabolites actifs.
+
+---
+STIRIPENTOL
+
+---
++ ATORVASTATINE
+
+---
+CONTRE-INDICATION
+Risque majoré d’effets indésirables (dose-dépendants) à type de 
+rhabdomyolyse (diminution du métabolisme hépatique de 
+l’hypocholestérolémiant).
+
+---
++ CAFEINE
+
+---
+Précaution d'emploi
+
+---
+Surveillance clinique et adaptation éventuelle de la posologie de caféine.
+
+---
+Augmentation possible des concentrations plasmatiques de la 
+caféine, avec risque de surdosage, par inhibition de son 
+métabolisme hépatique.
+
+---
++ CLOBAZAM
+
+---
+Précaution d'emploi
+
+---
+Augmentation des concentrations plasmatiques de ces 
+anticonvulsivants, avec risque de surdosage, par inhibition de leur 
+métabolisme hépatique.
+
+---
+Surveillance clinique, dosage plasmatique, lorsque cela est possible, de 
+l'anticonvulsivant associé au stiripentol et éventuelle adaptation 
+posologique de l'anticonvulsivant associé.
+
+---
++ DIAZEPAM
+
+---
+Précaution d'emploi
+
+---
+Augmentation des concentrations plasmatiques du diazépam, avec 
+risque de surdosage, par inhibition de son métabolisme hépatique.
+
+---
+Surveillance clinique et dosage plasmatique, lorsque cela est possible, 
+de l'anticonvulsivant associé au stiripentol et éventuelle adaptation 
+posologique de l'anticonvulsivant associé.

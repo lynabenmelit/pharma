@@ -1,0 +1,101 @@
+﻿=== lines 2590-2650 ===
+ENTACAPONE
+Voir aussi : antiparkinsoniens dopaminergiques - dopaminergiques - inhibiteurs de la catéchol-O-méthyltransférase (COMT) - médicaments à l'origine d'une
+hypotension orthostatique
+Prendre les sels de fer à distance de l'entacapone (plus de 2 heures si
+Diminution de l'absorption digestive de l'entacapone et du fer par
+chélation de celui-ci par l'entacapone.
+ENZALUTAMIDE
+Voir aussi : inducteurs enzymatiques - inducteurs enzymatiques puissants - médicaments à l'origine d'un hypogonadisme masculin
+Réduire la dose d'enzalutamide de moitié en cas d'association au
+Majoration de la fraction active de l'enzalutamide.
+EPLERENONE
+Voir aussi : antihypertenseurs sauf alpha-bloquants - diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+médicaments abaissant la pression artérielle
+
+l'éplérénone par l'inhibiteur et de ses effets indésirables,
+notamment l'hyperkaliémie.
+ERGOTAMINE
+Voir aussi : alcaloïdes de l'ergot de seigle vasoconstricteurs - substrats à risque du CYP3A4
+Ergotisme avec possibilité de nécrose des extrémités (diminution
+de l'élimination hépatique de l'ergotamine).
++ OXPRENOLOL
+
+90
+Respecter un délai de 24 heures entre l'arrêt du triclabendazole et
+l'ergotamine, et inversement.
+ERYTHROMYCINE
+Voir aussi : inhibiteurs puissants du CYP3A4 - macrolides (sauf spiramycine) - substances susceptibles de donner des torsades de pointes - torsadogènes (sauf
+arsénieux, antiparasitaires, neuroleptiques, méthadone...)
+Il est recommandé d'administrer l'érythromycine le plus à distance
+Adapter la posologie de l'alfentanil en cas de traitement par
+
++ GLIBENCLAMIDE
++ GLIMEPIRIDE
+
+91
+Avec l'érythromycine utilisée par voie orale : augmentation de la
+concentration plasmatique de la pravastatine par l' érythromycine.
+
+Surdosage en théophylline par diminution de son élimination
+hépatique, plus particulièrement à risque chez l'enfant.
+Surveillance clinique et ECG ; s'il y a lieu, adaptation de la posologie du
+vérapamil pendant le traitement par l'érythromycine et après son arrêt.
+ESCITALOPRAM
+Voir aussi : hyponatrémiants - inhibiteurs sélectifs de la recapture de la sérotonine - médicaments abaissant le seuil épileptogène - médicaments à l'origine d'un
+syndrome sérotoninergique - substances susceptibles de donner des torsades de pointes - torsadogènes (sauf arsénieux, antiparasitaires, neuroleptiques,
+méthadone...)
++ ESOMEPRAZOLE
+ESMOLOL
+
+92
+ESOMEPRAZOLE
+Voir aussi : antisécrétoires inhibiteurs de la pompe à protons
++ ESCITALOPRAM
+ESTRAMUSTINE
+Voir aussi : cytotoxiques - médicaments, bradykinine et angio-oedème
++ ACIDE CLODRONIQUE
+Surveillance clinique au cours de l'association.
+d'estramustine par le clodronate.
+Prendre les sels de calcium à distance de l'estramustine (plus de 2
+Diminution de l'absorption digestive de l'estramustine.
+Risque de majoration des effets indésirables à type d'oedème
+=== lines 3225-3262 ===
+CYP3A4
+Si cela est possible, interrompre le fluconazole. Si l'association ne peut
+Si cela est possible, interrompre le macrolide. Si l'association ne peut
+HALOPERIDOL
+Voir aussi : médicaments abaissant le seuil épileptogène - médicaments sédatifs - médicaments à l'origine d'une hypotension orthostatique - neuroleptiques -
+neuroleptiques antipsychotiques (sauf clozapine) - neuroleptiques susceptibles de donner des torsades de pointes - substances susceptibles de donner des torsades
+de pointes
+traitement par l'halopéridol et après son arrêt.
+Risque de moindre efficacité de l'halopéridol par
+traitement par la rifampicine et après son arrêt.
+l'halopéridol et de son efficacité thérapeutique, par augmentation
+
+111
+HALOTHANE
+Voir aussi : anesthésiques volatils halogénés
+Interrompre le traitement par bêta-2 mimétiques si l'anesthésie doit se
+faire sous halothane.
+En cas d'intervention obstétricale, majoration de l'inertie utérine
+avec risque hémorragique ; par ailleurs, troubles du rythme
+ventriculaires graves, par augmentation de la réactivité cardiaque.
+HÉPARINES
+(dalteparine sodique, danaparoide sodique, enoxaparine, fondaparinux, heparine calcique, heparine sodique, nadroparine calcique, reviparine, tinzaparine)
+Les anticoagulants oraux d'action directe ne doivent pas être
+administrés conjointement à l'héparine. Lors du relais de l'un par l'autre,
+respecter l'intervalle entre les prises.
+Lors du relais héparine/antivitamine K (nécessitant plusieurs jours),
+renforcer la surveillance clinique et biologique.
+HÉPARINES (DOSES CURATIVES ET/OU SUJET ÂGÉ)
+(dalteparine sodique, danaparoide sodique, enoxaparine, fondaparinux, heparine calcique, heparine sodique, nadroparine calcique, reviparine, tinzaparine)
+Utiliser un autre anti-inflammatoire ou un autre antalgique ou
+antipyrétique.
+- des doses antiagrégantes (de 50 mg à 375 mg par jour).
+plaquettaire et agression de la muqueuse gastroduodénale par
+l'acide acétylsalicylique.
+Augmentation du risque hémorragique (agression de la muqueuse
+gastroduodénale par les anti-inflammatoires non stéroïdiens).
++ DEXTRAN
+plaquettaire par le dextran 40).

@@ -15,6 +15,43 @@ class DummyDoc:
 
 
 class CitationGuardTests(unittest.TestCase):
+    def test_normalizes_wrapped_text_and_fuzzy_match(self):
+        docs = [
+            DummyDoc(
+                "ansm.txt",
+                "L'insuffisance rénale aiguë chez le patient à risque peut être "
+                "prévenue par une hydratation adaptée.",
+            )
+        ]
+        answer = (
+            "L'insuffisance renale aiguë chez le patient à risque peut être "
+            "prévenue par une hydratation adaptée. [ansm.txt]"
+        )
+
+        out, report = enforce_answer_citations(answer, docs)
+
+        self.assertFalse(report["answer_blocked"])
+        self.assertIn("[ansm.txt]", out)
+
+    def test_keeps_supported_claim_and_marks_another_claim_removed(self):
+        docs = [
+            DummyDoc(
+                "ansm.txt",
+                "Précaution d'emploi. Hydrater le malade et surveiller la "
+                "fonction rénale.",
+            )
+        ]
+        answer = (
+            "Précaution d'emploi. [ansm.txt]\n"
+            "Cette association est sans aucun risque. [ansm.txt]"
+        )
+
+        out, report = enforce_answer_citations(answer, docs)
+
+        self.assertFalse(report["answer_blocked"])
+        self.assertNotIn("sans aucun risque", out)
+        self.assertTrue(report["partially_verified"])
+
     def test_keeps_verified_citations_intact(self):
         docs = [
             DummyDoc(

@@ -1,0 +1,77 @@
+﻿leaflet,section,found,method
+anpp_ACIDE_ACETYLSALICYLIQUE.txt,4.1,yes,regex_heading
+anpp_ACIDE_ACETYLSALICYLIQUE.txt,4.2,yes,regex_heading
+anpp_ACIDE_ACETYLSALICYLIQUE.txt,4.3,yes,regex_heading
+anpp_ACIDE_ACETYLSALICYLIQUE.txt,4.8,yes,regex_heading
+anpp_amlodipine.txt,4.1,yes,regex_heading
+anpp_amlodipine.txt,4.2,yes,regex_heading
+anpp_amlodipine.txt,4.3,yes,regex_heading
+anpp_amlodipine.txt,4.8,yes,regex_heading
+anpp_biofenac-lp_cp75_v04.txt,4.1,yes,regex_heading
+anpp_biofenac-lp_cp75_v04.txt,4.2,yes,regex_heading
+anpp_biofenac-lp_cp75_v04.txt,4.3,yes,regex_heading
+anpp_biofenac-lp_cp75_v04.txt,4.8,yes,regex_heading
+anpp_biofenac_cp25-50_v03.txt,4.1,yes,regex_heading
+anpp_biofenac_cp25-50_v03.txt,4.2,yes,regex_heading
+anpp_biofenac_cp25-50_v03.txt,4.3,yes,regex_heading
+anpp_biofenac_cp25-50_v03.txt,4.8,yes,regex_heading
+anpp_biofenac_supp100_v02.txt,4.1,yes,regex_heading
+anpp_biofenac_supp100_v02.txt,4.2,yes,regex_heading
+anpp_biofenac_supp100_v02.txt,4.3,yes,regex_heading
+anpp_biofenac_supp100_v02.txt,4.8,yes,regex_heading
+anpp_cardensiel_bisoprolol_2-5mg.txt,4.1,yes,regex_heading
+anpp_cardensiel_bisoprolol_2-5mg.txt,4.2,yes,regex_heading
+anpp_cardensiel_bisoprolol_2-5mg.txt,4.3,yes,regex_heading
+anpp_cardensiel_bisoprolol_2-5mg.txt,4.8,yes,regex_heading
+anpp_ciprofloxacine.txt,4.1,no,regex_heading
+anpp_ciprofloxacine.txt,4.2,no,regex_heading
+anpp_ciprofloxacine.txt,4.3,no,regex_heading
+anpp_ciprofloxacine.txt,4.8,no,regex_heading
+anpp_célécoxib.txt,4.1,yes,regex_heading
+anpp_célécoxib.txt,4.2,yes,regex_heading
+anpp_célécoxib.txt,4.3,yes,regex_heading
+anpp_célécoxib.txt,4.8,yes,regex_heading
+anpp_diclofénac.txt,4.1,yes,regex_heading
+anpp_diclofénac.txt,4.2,yes,regex_heading
+anpp_diclofénac.txt,4.3,yes,regex_heading
+anpp_diclofénac.txt,4.8,yes,regex_heading
+anpp_GELFEN_5_gel.txt,4.1,yes,regex_heading
+anpp_GELFEN_5_gel.txt,4.2,yes,regex_heading
+anpp_GELFEN_5_gel.txt,4.3,yes,regex_heading
+anpp_GELFEN_5_gel.txt,4.8,yes,regex_heading
+anpp_KETOPROFENE.txt,4.1,yes,regex_heading
+anpp_KETOPROFENE.txt,4.2,yes,regex_heading
+anpp_KETOPROFENE.txt,4.3,yes,regex_heading
+anpp_KETOPROFENE.txt,4.8,yes,regex_heading
+anpp_losartan.txt,4.1,yes,regex_heading
+anpp_losartan.txt,4.2,yes,regex_heading
+anpp_losartan.txt,4.3,yes,regex_heading
+anpp_losartan.txt,4.8,yes,regex_heading
+anpp_métronidazole.txt,4.1,yes,regex_heading
+anpp_métronidazole.txt,4.2,yes,regex_heading
+anpp_métronidazole.txt,4.3,yes,regex_heading
+anpp_métronidazole.txt,4.8,yes,regex_heading
+anpp_paracétamol_Doliprane 2.4%.txt,4.1,yes,regex_heading
+anpp_paracétamol_Doliprane 2.4%.txt,4.2,yes,regex_heading
+anpp_paracétamol_Doliprane 2.4%.txt,4.3,yes,regex_heading
+anpp_paracétamol_Doliprane 2.4%.txt,4.8,yes,regex_heading
+anpp_paracétamol_Panadol 1g.txt,4.1,yes,regex_heading
+anpp_paracétamol_Panadol 1g.txt,4.2,yes,regex_heading
+anpp_paracétamol_Panadol 1g.txt,4.3,yes,regex_heading
+anpp_paracétamol_Panadol 1g.txt,4.8,yes,regex_heading
+anpp_paracétamol_PanadolExtra.txt,4.1,yes,regex_heading
+anpp_paracétamol_PanadolExtra.txt,4.2,yes,regex_heading
+anpp_paracétamol_PanadolExtra.txt,4.3,yes,regex_heading
+anpp_paracétamol_PanadolExtra.txt,4.8,yes,regex_heading
+anpp_paracétamol_Rynza.txt,4.1,yes,regex_heading
+anpp_paracétamol_Rynza.txt,4.2,yes,regex_heading
+anpp_paracétamol_Rynza.txt,4.3,yes,regex_heading
+anpp_paracétamol_Rynza.txt,4.8,yes,regex_heading
+anpp_paracétamol_Xamadol.txt,4.1,yes,regex_heading
+anpp_paracétamol_Xamadol.txt,4.2,yes,regex_heading
+anpp_paracétamol_Xamadol.txt,4.3,yes,regex_heading
+anpp_paracétamol_Xamadol.txt,4.8,yes,regex_heading
+anpp_piroxicam.txt,4.1,yes,regex_heading
+anpp_piroxicam.txt,4.2,yes,regex_heading
+anpp_piroxicam.txt,4.3,yes,regex_heading
+anpp_piroxicam.txt,4.8,yes,regex_heading

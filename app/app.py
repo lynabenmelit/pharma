@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import sys
 from pathlib import Path
 
@@ -15,6 +16,31 @@ def load_pipeline():
     from src.search import rag_pipeline
 
     return rag_pipeline
+
+
+def _source_metadata(document) -> tuple[str, str, str, str]:
+    """Return provenance metadata matching a retrieved source document."""
+    provenance = PROJECT_ROOT / "data" / "provenance.csv"
+    try:
+        with provenance.open(encoding="utf-8-sig", newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    except (OSError, UnicodeError, csv.Error):
+        return "", "", "", ""
+
+    title = Path(document.title).name.casefold()
+    source = str(getattr(document, "source", "")).replace("\\", "/").casefold()
+    for row in rows:
+        raw_path = str(row.get("raw_path") or "").replace("\\", "/").casefold()
+        text_path = str(row.get("text_path") or "").replace("\\", "/").casefold()
+        if title in raw_path or title in text_path or title == Path(raw_path).name or title == Path(text_path).name:
+            if not source or not text_path or source in text_path or text_path in source:
+                return (
+                    str(row.get("authority_level") or ""),
+                    str(row.get("collected_on") or ""),
+                    str(row.get("published_on") or ""),
+                    str(row.get("source_version") or ""),
+                )
+    return "", "", "", ""
 
 
 def _apply_styles(st) -> None:
@@ -177,7 +203,9 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         trace=trace,
         agent_mode=agent_mode,
     )
+    st.subheader("Réponse courte")
     st.info(answer.replace("\n", "  \n"))
+    st.caption("Explication et réponse vérifiée ci-dessus.")
     if trace.llm_error:
         st.warning(
             "The LLM is unavailable. The app used standard local retrieval and "
@@ -256,8 +284,48 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         for document in documents:
             official_url = getattr(document, "official_url", "")
             if official_url and official_url not in displayed_urls:
-                st.markdown(f"- [{official_url}]({official_url})")
+                authority, collected_on, published_on, source_version = _source_metadata(document)
+                label = document.title
+                metadata = [
+                    f"autorité {authority}" if authority else "",
+                    f"collectée le {collected_on}" if collected_on else "",
+                    f"publiée le {published_on}" if published_on else "",
+                    f"version {source_version}" if source_version else "",
+                ]
+                suffix = " · ".join(item for item in metadata if item)
+                st.markdown(
+                    f"- [{label}]({official_url})"
+                    + (f" — {suffix}" if suffix else "")
+                )
                 displayed_urls.add(official_url)
+
+    st.subheader("Confiance et limites")
+    if trace.citation_report:
+        if trace.citation_report.get("partially_verified"):
+            removed_count = int(trace.citation_report.get("removed_claims_count") or 0)
+            st.warning(
+                f"{removed_count} affirmation(s) n'ont pas pu être vérifiées "
+                "et ont été retirées de la réponse."
+            )
+        ungrounded = bool(trace.citation_report.get("ungrounded_flagged"))
+        unsupported = bool(trace.citation_report.get("unsupported_citations_removed"))
+        if ungrounded or unsupported:
+            st.warning(
+                "Confiance limitée : certaines formulations ont été bloquées ou "
+                "remplacées par des passages locaux vérifiés."
+            )
+        else:
+            st.success("Confiance : réponse appuyée par des citations locales vérifiées.")
+    else:
+        st.warning(
+            "Confiance limitée : aucune vérification détaillée de citations "
+            "n'est disponible pour cette réponse."
+        )
+    st.caption(
+        "Les informations locales ne remplacent pas une notice officielle, "
+        "ni l'avis d'un médecin ou d'un pharmacien. Vérifiez la version du produit "
+        "et les conditions individuelles avant toute décision."
+    )
 
 
 def main() -> None:

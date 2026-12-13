@@ -1,0 +1,649 @@
+﻿
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:61:métabolique, de l'acide acétylsalicylique à doses élevées et 
+de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:62:l'acétazolamide, par diminution de l'élimination de l'acide
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:63:acétylsalicylique par l'acétazolamide.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:64:Surveillance clinique et, si besoin, contrôle des 
+concentrations
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:65:plasmatiques de carbamazépine et réduction éventuelle de sa
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:66:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:76:métabolique, de l'acide acétylsalicylique à doses élevées et 
+de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:77:l'acétazolamide, par diminution de l'élimination de l'acide
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:78:acétylsalicylique par l'acétazolamide.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:79:Contre-indication avec :
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:80:<3g par jour) et en cas d'antécédent d'ulcère gastro-duodénal
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:81:<3g par jour) en l'absence d'antécédent d'ulcère 
+gastro-duodénal
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:91:- Pour des doses anti-inflammatoires d'acide 
+acétylsalicylique ( 1g par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:92:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:93:prise et/ou 3g par jour)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:94:- Pour des doses antalgiques ou antipyrétiques d'acide 
+acétylsalicylique
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:95:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:96:( 500 mg par prise et/ou <3g par jour) et ( 500 mg par prise 
+et/ou <3g
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:97:par jour)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:109:l'acide acétylsalicylique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:110:+ HÉPARINES (DOSES PRÉVENTIVES)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:111:L'utilisation conjointe de médicaments agissant à divers 
+niveaux de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:112:l'hémostase majore le risque de saignement. Ainsi, chez le 
+sujet de
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:114:ou de substances apparentées, à l'acide acétylsalicylique, 
+quelle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:115:que soit la dose, doit être prise en compte en maintenant une
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:116:surveillance clinique et éventuellement biologique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:117:Avec le méthotrexate utilisé à des doses > 20 mg/semaine :
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:118:- contre-indication avec l'acide acétylsalicylique utilisé à 
+doses
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:119:antalgiques, antipyrétiques ou anti-inflammatoires
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:120:- précaution d'emploi avec des doses antiagrégantes 
+plaquettaires
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:121:d'acide acétylsalicylique. Contrôle hebdomadaire de 
+l'hémogramme
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:122:durant les premières semaines de l'association. Surveillance 
+accrue en
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:123:cas d'altération (même légère) de la fonction rénale, ainsi 
+que chez le
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:124:Avec le méthotrexate utilisé à des doses =< 20 mg/semaine :
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:125:- précaution d'emploi avec l'acide acétylsalicylique utilisé 
+à doses
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:126:antalgiques, antipyrétiques ou anti-inflammatoires. Contrôle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:127:hebdomadaire de l'hémogramme durant les premières semaines de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:128:l'association. Surveillance accrue en cas d'altération (même 
+légère) de
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:132:acétylsalicylique).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:133:+ NICORANDIL
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:134:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:135:+ PEMETREXED
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:137:sa clairance rénale par l'acide acétylsalicylique à doses 
+antiinflammatoires).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:138:Diminution de l'effet uricosurique par compétition de 
+l'élimination de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:139:l'acide urique au niveau des tubules rénaux.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:140:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:475:(alfentanil, codeine, dihydrocodeine, fentanyl, 
+hydromorphone, morphine, oxycodone, pethidine, remifentanil, sufentanil, tapentadol, tramadol)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:476:+ AUTRES ANALGÉSIQUES MORPHINIQUES AGONISTES
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:477:+ ANTITUSSIFS MORPHINE-LIKE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:478:ANALGÉSIQUES MORPHINIQUES DE PALIER II
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:479:(codeine, dihydrocodeine, tapentadol, tramadol)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:480:ANALGÉSIQUES MORPHINIQUES DE PALIER III
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:481:(alfentanil, fentanyl, hydromorphone, morphine, oxycodone, 
+pethidine, remifentanil, sufentanil)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:482:ANALOGUES DE LA SOMATOSTATINE
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:574:Pour l'acide acétylsalicylique, se reporter aux interactions 
+qui lui sont propres.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:575:(abciximab (c 7e3b fab), acide acetylsalicylique, cangrélor, 
+caplacizumab, clopidogrel, epoprostenol, eptifibatide, iloprost, iloprost trometamol, prasugrel, proteine c
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:576:activee recombinante, proteine c humaine, ticagrelor, 
+ticlopidine, tirofiban, treprostinil)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:577:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1092:Augmentation des concentrations plasmatiques de 
+clarithromycine
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1093:et inhibition de la formation de son métabolite actif.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1094:Risque de diminution des concentrations plasmatiques 
+d'atazanavir
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1095:par l'étravirine.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1831:CLARITHROMYCINE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1832:Voir aussi : inhibiteurs puissants du CYP3A4 - macrolides 
+(sauf spiramycine)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1833:Augmentation des concentrations plasmatiques de 
+clarithromycine
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1834:et inhibition de la formation de son métabolite actif.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1835:Dans le traitement des infections à Mycobacterium avium 
+complex,
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1836:risque de diminution de l'efficacité de la clarithromycine 
+par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1837:augmentation de son métabolisme hépatique par l'étravirine.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1838:Augmentation des concentrations de la clarithromycine et de 
+son
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1839:métabolite actif par diminution de son métabolisme 
+hépatique par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1840:+ LINEZOLIDE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1841:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1843:clarithromycine, par augmentation de son absorption.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1844:Augmentation de la concentration plasmatique de la 
+pravastatine
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1845:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1846:[page 60]
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1852:son métabolite actif par la clarithromycine. De plus, 
+augmentation
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1853:du métabolisme de la clarithromycine par la rifabutine, avec
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1854:augmentation des concentrations de son métabolite actif.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1855:Diminution des concentrations plasmatiques et risque de 
+baisse de
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1856:l'efficacité de la clarithromycine, notamment chez le 
+patient HIV,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1857:par augmentation de son métabolisme hépatique par la 
+rifampicine.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1858:traitement par la clarithromycine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1859:plasmatiques de l'antidiabétique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1860:CLINDAMYCINE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:1861:Voir aussi : lincosanides - substances à absorption réduite 
+par les topiques gastro-intestinaux, antiacides et adsorbants
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2181:- Pour des doses anti-inflammatoires d'acide 
+acétylsalicylique ( 1g par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2182:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2183:prise et/ou 3g par jour)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2184:- Pour des doses antalgiques ou antipyrétiques d'acide 
+acétylsalicylique
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2185:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2186:( 500 mg par prise et/ou <3g par jour) et ( 500 mg par 
+prise et/ou <3g
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2187:par jour)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2488:DIURÉTIQUES ÉPARGNEURS DE POTASSIUM (SEULS OU ASSOCIÉS)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2489:(amiloride, canrenoate de potassium, eplerenone, 
+spironolactone, triamterene)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2490:+ AUTRES DIURÉTIQUES ÉPARGNEURS DE POTASSIUM (SEULS OU 
+ASSOCIÉS)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2491:Contre-indiqué sauf s'il existe une hypokaliémie.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2492:Hyperkaliémie potentiellement létale, notamment chez 
+l'insuffisant
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2493:rénal (addition des effets hyperkaliémiants).
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2691:Voir aussi : antihypertenseurs sauf alpha-bloquants - 
+diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2692:médicaments abaissant la pression artérielle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2693:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2694:l'éplérénone par l'inhibiteur et de ses effets indésirables,
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2821:risque de diminution de l'efficacité de la clarithromycine 
+par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2822:augmentation de son métabolisme hépatique par l'étravirine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2823:cobicistat par l'étravirine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:2824:+ DARUNAVIR
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3370:l'acide acétylsalicylique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3371:Augmentation du risque hémorragique (agression de la 
+muqueuse
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3372:gastroduodénale par les anti-inflammatoires non 
+stéroïdiens).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3373:+ DEXTRAN
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3383:ou de substances apparentées, à l'acide acétylsalicylique, 
+quelle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3384:que soit la dose, doit être prise en compte en maintenant 
+une
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3385:surveillance clinique et éventuellement biologique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3386:HORMONES THYROÏDIENNES
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3473:L'association de ces médicaments majore le risque 
+d'hyperkaliémie. Ce risque est particulièrement important avec les diurétiques épargneurs de potassium,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3474:notamment lorsqu'ils sont associés entre eux ou avec des 
+sels de potassium, tandis que l'association d'un IEC et d'un AINS, par exemple, est à moindre risque dès
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3475:l'instant que sont mises en oeuvre les précautions 
+recommandées.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:3476:Pour connaître les risques et les niveaux de contrainte 
+spécifiques aux médicaments hyperkaliémiants, il convient de se reporter aux interactions propres à chaque
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4104:Augmentation des concentrations de la clarithromycine et de 
+son
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4105:métabolite actif par diminution de son métabolisme 
+hépatique par
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4106:adaptation éventuelle de la posologie de digoxine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4107:Augmentation de la digoxinémie, plus marquée pour la voie
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4203:- certains macrolides (la clarithromycine, l'érythromycine, 
+la télithromycine).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4204:Parmi les substrats du CYP3A4 à marge thérapeutique étroite 
+et pour lesquels un risque de surdosage est plus particulièrement à redouter en cas d'association avec
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4205:un inhibiteur du CYP3A4, on peut citer :
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4206:- l'ergotamine, alcaloïde vasocontricteur de l'ergot de 
+seigle : risque de nécrose des extrémités ;
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4213:(clarithromycine, cobicistat, erythromycine, itraconazole, 
+ketoconazole, posaconazole, ritonavir, telithromycine, tucatinib, voriconazole)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4214:+ ALFUZOSINE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4215:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4216:l'alfuzosine et de ses effets indésirables.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4771:clarithromycine, par augmentation de son absorption.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4772:Surveillance clinique et augmentation éventuelle de la 
+posologie du
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4773:linézolide pendant le traitement par la rifampicine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4774:Risque de diminution de l'efficacité du linézolide par 
+augmentation
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4836:(azithromycine, clarithromycine, erythromycine, josamycine, 
+midecamycine, roxithromycine, telithromycine)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4837:Augmentation des concentrations plasmatiques du 
+dopaminergique
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4838:avec accroissement possible de son activité ou apparition de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4839:de l'antivitamine K pendant le traitement par le macrolide 
+et après son
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4900:- la péthidine et le tramadol
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4901:- la plupart des antidépresseurs
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4902:- la classe des inhibiteurs de la recapture de la 
+sérotonine,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4903:- certains tricycliques (clomipramine, amitriptyline, 
+imipramine, trimipramine)
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4918:millepertuis, milnacipran, moclobemide, oxitriptan, 
+paroxetine, pethidine, sertraline, tramadol, trimipramine, tryptophane, venlafaxine)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4919:+ AUTRES MÉDICAMENTS À L'ORIGINE D'UN SYNDROME 
+SÉROTONINERGIQUE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4920:Risque d'apparition ou de majoration d'un syndrome
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4921:sérotoninergique en cas d'association de ces médicaments.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4958:neuroleptiques (phénothiazines et butyrophénones), la 
+méfloquine, la chloroquine, les fluoroquinolones, le bupropion, le tramadol.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4959:(alimemazine, amitriptyline, amoxapine, bupropion, camphre, 
+chloroquine, chlorpromazine, cineole, ciprofloxacine, citalopram, clomipramine, cyamemazine,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4960:dosulepine, doxepine, droperidol, enoxacine, escitalopram, 
+eucalyptus, eugenol, fampridine, fluoxetine, fluphenazine, fluvoxamine, haloperidol, imipramine,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4961:levofloxacine, levomenthol, levomepromazine, lomefloxacine, 
+maprotiline, mefloquine, menthe, menthol racemique, moxifloxacine, niaouli, norfloxacine, ofloxacine,
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4963:terpineol, terpinol, thymol, tramadol, trimipramine, 
+vortioxétine)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4964:+ AUTRES MÉDICAMENTS ABAISSANT LE SEUIL ÉPILEPTOGÈNE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4965:Risque accru de convulsions.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:4966:MÉDICAMENTS ATROPINIQUES
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5034:rilmenidine, risperidone, ropinirole, rupatadine, sodium 
+(oxybate de), sufentanil, sulpiride, tapentadol, tetrabenazine, thalidomide, tiapride, tramadol, trimipramine,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5035:triprolidine, ziconotide, zolpidem, zopiclone, 
+zuclopenthixol)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5036:+ AUTRES MÉDICAMENTS SÉDATIFS
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5037:A prendre en compte:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5115:- contre-indication avec l'acide acétylsalicylique utilisé 
+à doses
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5116:antalgiques, antipyrétiques ou anti-inflammatoires
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5117:- précaution d'emploi avec des doses antiagrégantes 
+plaquettaires
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5118:d'acide acétylsalicylique. Contrôle hebdomadaire de 
+l'hémogramme
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5119:durant les premières semaines de l'association. 
+Surveillance accrue en
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5120:cas d'altération (même légère) de la fonction rénale, ainsi 
+que chez le
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5121:Avec le méthotrexate utilisé à des doses =< 20 mg/semaine :
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5122:- précaution d'emploi avec l'acide acétylsalicylique 
+utilisé à doses
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5123:antalgiques, antipyrétiques ou anti-inflammatoires. Contrôle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5124:hebdomadaire de l'hémogramme durant les premières semaines 
+de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5125:l'association. Surveillance accrue en cas d'altération 
+(même légère) de
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5129:acétylsalicylique).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5130:+ ACITRETINE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5131:Risque de majoration de l'hépatotoxicité du méthotrexate.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5132:
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5497:naloxone, naltrexone, noscapine, oxycodone, pethidine, 
+pholcodine, remifentanil, sufentanil, tapentadol, tramadol)
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5498:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5499:+ MÉDICAMENTS ATROPINIQUES
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5500:Risque important d'akinésie colique, avec constipation 
+sévère.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5722:tramadol et risque de diminution de l'effet antiémétique de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5723:l'ondansétron.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5724:OR
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5725:Avec les sels d'or administrés par voie IV : risque de 
+réaction
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5887:sa clairance rénale par l'acide acétylsalicylique à doses 
+antiinflammatoires).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5888:- en cas de fonction rénale faible à modérée.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5889:sa clairance rénale par les AINS).
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:5890:PÉNEMS
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6429:son métabolite actif par la clarithromycine. De plus, 
+augmentation
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6430:du métabolisme de la clarithromycine par la rifabutine, avec
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6431:augmentation des concentrations de son métabolite actif.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6432:Augmentation très importante du métabolite de la 
+rifabutine, avec
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6433:risque de majoration de sa toxicité (uvéites, 
+neutropénies). Par
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6493:l'efficacité de la clarithromycine, notamment chez le 
+patient HIV,
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6494:par augmentation de son métabolisme hépatique par la 
+rifampicine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6495:Surveillance clinique et augmentation éventuelle de la 
+posologie de la
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6496:clozapine durant le traitement par la rifampicine.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6852:Voir aussi : antihypertenseurs sauf alpha-bloquants - 
+diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6853:médicaments abaissant la pression artérielle
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6854:Vérifier au préalable l'absence d'hyperkaliémie et 
+d'insuffisance rénale.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:6855:Surveillance biologique étroite de la kaliémie et de la 
+créatininémie (1
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7047:traitement par la clarithromycine.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7048:plasmatiques de l'antidiabétique.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7049:
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7050:[page 233]
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7473:TRAMADOL
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7474:Voir aussi : analgésiques morphiniques agonistes - 
+analgésiques morphiniques de palier II - morphiniques - médicaments abaissant le seuil épileptogène -
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7475:médicaments sédatifs - médicaments à l'origine d'un 
+syndrome sérotoninergique
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7476:Surveillance particulièrement chez le sujet âgé.
+> data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7484:tramadol et risque de diminution de l'effet antiémétique de
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7485:l'ondansétron.
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7486:TRASTUZUMAB EMTANSINE
+  data\text_clean\ansm_thesaurus_interactions_2023-09.txt:7487:Augmentation des concentrations plasmatiques du DM1, un
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:58:métabolique, de l'acide acétylsalicylique à doses 
+élevées et de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:59:l'acétazolamide, par diminution de l'élimination de 
+l'acide
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:60:acétylsalicylique par l'acétazolamide.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:61:Surveillance clinique et, si besoin, contrôle des 
+concentrations
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:62:plasmatiques de carbamazépine et réduction éventuelle de 
+sa
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:63:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:72:métabolique, de l'acide acétylsalicylique à doses 
+élevées et de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:73:l'acétazolamide, par diminution de l'élimination de 
+l'acide
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:74:acétylsalicylique par l'acétazolamide.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:75:Contre-indication avec :
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:76:<3g par jour) et en cas d'antécédent d'ulcère 
+gastro-duodénal
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:77:<3g par jour) en l'absence d'antécédent d'ulcère 
+gastro-duodénal
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:87:- Pour des doses anti-inflammatoires d'acide 
+acétylsalicylique ( 1g par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:88:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:89:prise et/ou 3g par jour)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:90:- Pour des doses antalgiques ou antipyrétiques d'acide 
+acétylsalicylique
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:91:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:92:( 500 mg par prise et/ou <3g par jour) et ( 500 mg par 
+prise et/ou <3g
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:93:par jour)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:104:l'acide acétylsalicylique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:105:+ HÉPARINES (DOSES PRÉVENTIVES)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:106:L'utilisation conjointe de médicaments agissant à 
+divers niveaux de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:107:l'hémostase majore le risque de saignement. Ainsi, chez 
+le sujet de
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:109:ou de substances apparentées, à l'acide 
+acétylsalicylique, quelle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:110:que soit la dose, doit être prise en compte en 
+maintenant une
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:111:surveillance clinique et éventuellement biologique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:112:Avec le méthotrexate utilisé à des doses > 20 
+mg/semaine :
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:113:- contre-indication avec l'acide acétylsalicylique 
+utilisé à doses
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:114:antalgiques, antipyrétiques ou anti-inflammatoires
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:115:- précaution d'emploi avec des doses antiagrégantes 
+plaquettaires
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:116:d'acide acétylsalicylique. Contrôle hebdomadaire de 
+l'hémogramme
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:117:durant les premières semaines de l'association. 
+Surveillance accrue en
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:118:cas d'altération (même légère) de la fonction rénale, 
+ainsi que chez le
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:119:Avec le méthotrexate utilisé à des doses =< 20 
+mg/semaine :
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:120:- précaution d'emploi avec l'acide acétylsalicylique 
+utilisé à doses
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:121:antalgiques, antipyrétiques ou anti-inflammatoires. 
+Contrôle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:122:hebdomadaire de l'hémogramme durant les premières 
+semaines de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:123:l'association. Surveillance accrue en cas d'altération 
+(même légère) de
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:127:acétylsalicylique).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:128:+ NICORANDIL
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:129:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:130:+ PEMETREXED
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:132:sa clairance rénale par l'acide acétylsalicylique à 
+doses antiinflammatoires).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:133:Diminution de l'effet uricosurique par compétition de 
+l'élimination de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:134:l'acide urique au niveau des tubules rénaux.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:135:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:459:(alfentanil, codeine, dihydrocodeine, fentanyl, 
+hydromorphone, morphine, oxycodone, pethidine, remifentanil, sufentanil, tapentadol, tramadol)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:460:+ AUTRES ANALGÉSIQUES MORPHINIQUES AGONISTES
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:461:+ ANTITUSSIFS MORPHINE-LIKE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:462:ANALGÉSIQUES MORPHINIQUES DE PALIER II
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:463:(codeine, dihydrocodeine, tapentadol, tramadol)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:464:ANALGÉSIQUES MORPHINIQUES DE PALIER III
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:465:(alfentanil, fentanyl, hydromorphone, morphine, 
+oxycodone, pethidine, remifentanil, sufentanil)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:466:ANALOGUES DE LA SOMATOSTATINE
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:555:Pour l'acide acétylsalicylique, se reporter aux 
+interactions qui lui sont propres.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:556:(abciximab (c 7e3b fab), acide acetylsalicylique, 
+cangrélor, caplacizumab, clopidogrel, epoprostenol, eptifibatide, iloprost, iloprost trometamol, prasugrel, proteine c
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:557:activee recombinante, proteine c humaine, ticagrelor, 
+ticlopidine, tirofiban, treprostinil)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:558:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1057:Augmentation des concentrations plasmatiques de 
+clarithromycine
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1058:et inhibition de la formation de son métabolite actif.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1059:Risque de diminution des concentrations plasmatiques 
+d'atazanavir
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1060:par l'étravirine.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1772:CLARITHROMYCINE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1773:Voir aussi : inhibiteurs puissants du CYP3A4 - 
+macrolides (sauf spiramycine)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1774:Augmentation des concentrations plasmatiques de 
+clarithromycine
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1775:et inhibition de la formation de son métabolite actif.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1776:Dans le traitement des infections à Mycobacterium 
+avium complex,
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1777:risque de diminution de l'efficacité de la 
+clarithromycine par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1778:augmentation de son métabolisme hépatique par 
+l'étravirine.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1779:Augmentation des concentrations de la clarithromycine 
+et de son
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1780:métabolite actif par diminution de son métabolisme 
+hépatique par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1781:+ LINEZOLIDE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1782:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1784:clarithromycine, par augmentation de son absorption.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1785:Augmentation de la concentration plasmatique de la 
+pravastatine
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1786:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1787:59
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1792:son métabolite actif par la clarithromycine. De plus, 
+augmentation
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1793:du métabolisme de la clarithromycine par la 
+rifabutine, avec
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1794:augmentation des concentrations de son métabolite 
+actif.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1795:Diminution des concentrations plasmatiques et risque 
+de baisse de
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1796:l'efficacité de la clarithromycine, notamment chez le 
+patient HIV,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1797:par augmentation de son métabolisme hépatique par la 
+rifampicine.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1798:traitement par la clarithromycine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1799:plasmatiques de l'antidiabétique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1800:CLINDAMYCINE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:1801:Voir aussi : lincosanides - substances à absorption 
+réduite par les topiques gastro-intestinaux, antiacides et adsorbants
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2109:- Pour des doses anti-inflammatoires d'acide 
+acétylsalicylique ( 1g par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2110:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2111:prise et/ou 3g par jour)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2112:- Pour des doses antalgiques ou antipyrétiques d'acide 
+acétylsalicylique
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2113:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2114:( 500 mg par prise et/ou <3g par jour) et ( 500 mg par 
+prise et/ou <3g
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2115:par jour)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2406:DIURÉTIQUES ÉPARGNEURS DE POTASSIUM (SEULS OU ASSOCIÉS)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2407:(amiloride, canrenoate de potassium, eplerenone, 
+spironolactone, triamterene)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2408:+ AUTRES DIURÉTIQUES ÉPARGNEURS DE POTASSIUM (SEULS OU 
+ASSOCIÉS)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2409:Contre-indiqué sauf s'il existe une hypokaliémie.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2410:Hyperkaliémie potentiellement létale, notamment chez 
+l'insuffisant
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2411:rénal (addition des effets hyperkaliémiants).
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2601:Voir aussi : antihypertenseurs sauf alpha-bloquants - 
+diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2602:médicaments abaissant la pression artérielle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2603:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2604:l'éplérénone par l'inhibiteur et de ses effets 
+indésirables,
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2726:risque de diminution de l'efficacité de la 
+clarithromycine par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2727:augmentation de son métabolisme hépatique par 
+l'étravirine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2728:cobicistat par l'étravirine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:2729:+ DARUNAVIR
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3258:l'acide acétylsalicylique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3259:Augmentation du risque hémorragique (agression de la 
+muqueuse
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3260:gastroduodénale par les anti-inflammatoires non 
+stéroïdiens).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3261:+ DEXTRAN
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3270:ou de substances apparentées, à l'acide 
+acétylsalicylique, quelle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3271:que soit la dose, doit être prise en compte en 
+maintenant une
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3272:surveillance clinique et éventuellement biologique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3273:HORMONES THYROÏDIENNES
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3358:L'association de ces médicaments majore le risque 
+d'hyperkaliémie. Ce risque est particulièrement important avec les diurétiques épargneurs de potassium,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3359:notamment lorsqu'ils sont associés entre eux ou avec 
+des sels de potassium, tandis que l'association d'un IEC et d'un AINS, par exemple, est à moindre risque dès
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3360:l'instant que sont mises en oeuvre les précautions 
+recommandées.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3361:Pour connaître les risques et les niveaux de 
+contrainte spécifiques aux médicaments hyperkaliémiants, il convient de se reporter aux interactions propres à chaque
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3969:Augmentation des concentrations de la clarithromycine 
+et de son
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3970:métabolite actif par diminution de son métabolisme 
+hépatique par
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3971:adaptation éventuelle de la posologie de digoxine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:3972:Augmentation de la digoxinémie, plus marquée pour la 
+voie
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4065:- certains macrolides (la clarithromycine, 
+l'érythromycine, la télithromycine).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4066:Parmi les substrats du CYP3A4 à marge thérapeutique 
+étroite et pour lesquels un risque de surdosage est plus particulièrement à redouter en cas d'association avec
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4067:un inhibiteur du CYP3A4, on peut citer :
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4068:- l'ergotamine, alcaloïde vasocontricteur de l'ergot 
+de seigle : risque de nécrose des extrémités ;
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4075:(clarithromycine, cobicistat, erythromycine, 
+itraconazole, ketoconazole, posaconazole, ritonavir, telithromycine, tucatinib, voriconazole)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4076:+ ALFUZOSINE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4077:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4078:l'alfuzosine et de ses effets indésirables.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4616:clarithromycine, par augmentation de son absorption.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4617:Surveillance clinique et augmentation éventuelle de la 
+posologie du
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4618:linézolide pendant le traitement par la rifampicine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4619:Risque de diminution de l'efficacité du linézolide par 
+augmentation
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4678:(azithromycine, clarithromycine, erythromycine, 
+josamycine, midecamycine, roxithromycine, telithromycine)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4679:Augmentation des concentrations plasmatiques du 
+dopaminergique
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4680:avec accroissement possible de son activité ou 
+apparition de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4681:de l'antivitamine K pendant le traitement par le 
+macrolide et après son
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4740:- la péthidine et le tramadol
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4741:- la plupart des antidépresseurs
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4742:- la classe des inhibiteurs de la recapture de la 
+sérotonine,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4743:- certains tricycliques (clomipramine, amitriptyline, 
+imipramine, trimipramine)
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4758:millepertuis, milnacipran, moclobemide, oxitriptan, 
+paroxetine, pethidine, sertraline, tramadol, trimipramine, tryptophane, venlafaxine)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4759:+ AUTRES MÉDICAMENTS À L'ORIGINE D'UN SYNDROME 
+SÉROTONINERGIQUE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4760:Risque d'apparition ou de majoration d'un syndrome
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4761:sérotoninergique en cas d'association de ces 
+médicaments.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4797:neuroleptiques (phénothiazines et butyrophénones), la 
+méfloquine, la chloroquine, les fluoroquinolones, le bupropion, le tramadol.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4798:(alimemazine, amitriptyline, amoxapine, bupropion, 
+camphre, chloroquine, chlorpromazine, cineole, ciprofloxacine, citalopram, clomipramine, cyamemazine,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4799:dosulepine, doxepine, droperidol, enoxacine, 
+escitalopram, eucalyptus, eugenol, fampridine, fluoxetine, fluphenazine, fluvoxamine, haloperidol, imipramine,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4800:levofloxacine, levomenthol, levomepromazine, 
+lomefloxacine, maprotiline, mefloquine, menthe, menthol racemique, moxifloxacine, niaouli, norfloxacine, ofloxacine,
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4802:terpineol, terpinol, thymol, tramadol, trimipramine, 
+vortioxétine)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4803:+ AUTRES MÉDICAMENTS ABAISSANT LE SEUIL ÉPILEPTOGÈNE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4804:Risque accru de convulsions.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4805:MÉDICAMENTS ATROPINIQUES
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4871:rilmenidine, risperidone, ropinirole, rupatadine, 
+sodium (oxybate de), sufentanil, sulpiride, tapentadol, tetrabenazine, thalidomide, tiapride, tramadol, trimipramine,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4872:triprolidine, ziconotide, zolpidem, zopiclone, 
+zuclopenthixol)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4873:+ AUTRES MÉDICAMENTS SÉDATIFS
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4874:A prendre en compte:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4950:- contre-indication avec l'acide acétylsalicylique 
+utilisé à doses
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4951:antalgiques, antipyrétiques ou anti-inflammatoires
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4952:- précaution d'emploi avec des doses antiagrégantes 
+plaquettaires
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4953:d'acide acétylsalicylique. Contrôle hebdomadaire de 
+l'hémogramme
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4954:durant les premières semaines de l'association. 
+Surveillance accrue en
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4955:cas d'altération (même légère) de la fonction rénale, 
+ainsi que chez le
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4956:Avec le méthotrexate utilisé à des doses =< 20 
+mg/semaine :
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4957:- précaution d'emploi avec l'acide acétylsalicylique 
+utilisé à doses
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4958:antalgiques, antipyrétiques ou anti-inflammatoires. 
+Contrôle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4959:hebdomadaire de l'hémogramme durant les premières 
+semaines de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4960:l'association. Surveillance accrue en cas d'altération 
+(même légère) de
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4964:acétylsalicylique).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4965:+ ACITRETINE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4966:Risque de majoration de l'hépatotoxicité du 
+méthotrexate.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:4967:
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5320:naloxone, naltrexone, noscapine, oxycodone, pethidine, 
+pholcodine, remifentanil, sufentanil, tapentadol, tramadol)
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5321:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5322:+ MÉDICAMENTS ATROPINIQUES
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5323:Risque important d'akinésie colique, avec constipation 
+sévère.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5536:tramadol et risque de diminution de l'effet 
+antiémétique de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5537:l'ondansétron.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5538:OR
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5539:Avec les sels d'or administrés par voie IV : risque de 
+réaction
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5695:sa clairance rénale par l'acide acétylsalicylique à 
+doses antiinflammatoires).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5696:- en cas de fonction rénale faible à modérée.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5697:sa clairance rénale par les AINS).
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:5698:PÉNEMS
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6219:son métabolite actif par la clarithromycine. De plus, 
+augmentation
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6220:du métabolisme de la clarithromycine par la 
+rifabutine, avec
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6221:augmentation des concentrations de son métabolite 
+actif.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6222:Augmentation très importante du métabolite de la 
+rifabutine, avec
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6223:risque de majoration de sa toxicité (uvéites, 
+neutropénies). Par
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6281:l'efficacité de la clarithromycine, notamment chez le 
+patient HIV,
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6282:par augmentation de son métabolisme hépatique par la 
+rifampicine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6283:Surveillance clinique et augmentation éventuelle de la 
+posologie de la
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6284:clozapine durant le traitement par la rifampicine.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6626:Voir aussi : antihypertenseurs sauf alpha-bloquants - 
+diurétiques - diurétiques épargneurs de potassium (seuls ou associés) - hyperkaliémiants - hyponatrémiants -
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6627:médicaments abaissant la pression artérielle
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6628:Vérifier au préalable l'absence d'hyperkaliémie et 
+d'insuffisance rénale.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6629:Surveillance biologique étroite de la kaliémie et de 
+la créatininémie (1
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6815:traitement par la clarithromycine.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6816:plasmatiques de l'antidiabétique.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6817:
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:6818:232
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7225:TRAMADOL
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7226:Voir aussi : analgésiques morphiniques agonistes - 
+analgésiques morphiniques de palier II - morphiniques - médicaments abaissant le seuil épileptogène -
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7227:médicaments sédatifs - médicaments à l'origine d'un 
+syndrome sérotoninergique
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7228:Surveillance particulièrement chez le sujet âgé.
+> data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7235:tramadol et risque de diminution de l'effet 
+antiémétique de
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7236:l'ondansétron.
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7237:TRASTUZUMAB EMTANSINE
+  data\text_clean\ansm\ansm_thesaurus_interactions_2023-09.txt:7238:Augmentation des concentrations plasmatiques du DM1, un
+
+

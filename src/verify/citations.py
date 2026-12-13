@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
+
+from rapidfuzz import fuzz
 
 
 CITATION_PATTERN = re.compile(r"\[([^\[\]]+)\]|【([^【】]+)】")
@@ -57,6 +60,21 @@ def _tokens(text: str) -> list[str]:
     normalized = unicodedata.normalize("NFC", text).casefold()
     normalized = re.sub(r"(?<=\d)(?=[a-zµμ])", " ", normalized)
     return re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
+
+
+def _normalize_claim_text(text: str) -> str:
+    """Normalize accents, line breaks, hyphenation, and punctuation."""
+    normalized = unicodedata.normalize("NFKD", str(text or "").lower())
+    normalized = "".join(
+        character
+        for character in normalized
+        if unicodedata.category(character) != "Mn"
+    )
+    normalized = normalized.replace("\u2010", "-").replace("\u2011", "-")
+    normalized = re.sub(r"-\s*\n\s*", "", normalized)
+    normalized = re.sub(r"(?<=\w)-(?=\w)", " ", normalized)
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized)
+    return re.sub(r"\s+", " ", normalized).strip()
 
 
 def _contains_exact_claim(claim: str, evidence: str) -> bool:
@@ -116,6 +134,21 @@ def _contains_exact_claim(claim: str, evidence: str) -> bool:
                     return True
                 continue
         previous = line
+    normalized_claim = _normalize_claim_text(claim)
+    if normalized_claim:
+        for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
+            normalized_sentence = _normalize_claim_text(sentence)
+            if len(normalized_claim.split()) >= 4:
+                claim_words = normalized_claim.split()
+                sentence_words = normalized_sentence.split()
+                if (
+                    normalized_claim == normalized_sentence
+                    or (
+                        len(claim_words) == len(sentence_words)
+                        and fuzz.ratio(normalized_claim, normalized_sentence) >= 90
+                    )
+                ):
+                    return True
     return False
 
 
@@ -217,6 +250,63 @@ def _recover_quoted_source_sentences(
                         recovered.append(match)
                     break
     return recovered
+
+
+_GENERIC_QUESTION_WORDS = {
+    "quel", "quels", "quelle", "quelles", "peut", "peuton", "associer",
+    "niveau", "dans", "pour", "avec", "sont", "est", "what", "which",
+    "does", "this", "that", "with", "from",
+}
+
+
+def _closest_source_sentences(
+    question: str,
+    document_evidence: list[tuple[object, str]],
+    limit: int = 3,
+) -> list[tuple[str, str]]:
+    """Return exact source sentences that best match the user's question.
+
+    Used only when the model draft was fully blocked. Nothing is written by
+    the model: every returned sentence is copied from a retrieved source.
+    """
+    question_words = {
+        word
+        for word in _normalize_claim_text(question).split()
+        if len(word) >= 4 and word not in _GENERIC_QUESTION_WORDS
+    }
+    if not question_words:
+        return []
+    sentences: list[tuple[str, str, set[str]]] = []
+    for document, evidence in document_evidence:
+        title = str(getattr(document, "title", "")).strip()
+        if not title:
+            continue
+        for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
+            text = re.sub(r"\s+", " ", sentence).strip()
+            if 4 <= len(text.split()) <= 60:
+                sentences.append((text, title, set(_normalize_claim_text(text).split())))
+    if not sentences:
+        return []
+    frequency = {
+        word: sum(word in words for _, _, words in sentences)
+        for word in question_words
+    }
+    needed = 1
+    scored: list[tuple[float, str, str]] = []
+    for text, title, words in sentences:
+        matched = [word for word in question_words if word in words]
+        if len(matched) < needed:
+            continue
+        score = sum(math.log(len(sentences) / (1 + frequency[w])) + 1 for w in matched)
+        scored.append((score, text, title))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    picked: list[tuple[str, str]] = []
+    for _, text, title in scored:
+        if (text, title) not in picked:
+            picked.append((text, title))
+        if len(picked) == limit:
+            break
+    return picked
 
 
 def verify_claim_support(
@@ -344,6 +434,7 @@ def enforce_answer_citations(
     documents: Iterable[object],
     *,
     strict_ungrounded: bool = False,
+    fallback_question: str | None = None,
 ) -> tuple[str, dict[str, object]]:
     """Require verbatim source support and valid citations for every claim.
 
@@ -386,26 +477,55 @@ def enforce_answer_citations(
     if unsupported_claims:
         if strict_ungrounded:
             raise ValueError("Unsupported claims were detected in the answer.")
-        titles = _unique_non_empty(
-            str(getattr(document, "title", "")) for document in doc_list
-        )
-        if titles:
-            citations = " ".join(f"[{title}]" for title in titles[:3])
-            cleaned = (
-                "Je ne peux pas fournir cette réponse : les affirmations du "
-                "brouillon ne sont pas des citations textuelles vérifiées. "
-                f"Sources consultées, à vérifier : {citations}"
-            )
+        if cleaned:
+            report["answer_blocked"] = False
+            report["partially_verified"] = True
+            report["removed_claims_count"] = len(unsupported_claims)
+            report["cited"] = verify_citations(cleaned, doc_list)["cited"]
+            report["verified"] = verify_citations(cleaned, doc_list)["verified"]
+            report["unsupported"] = verify_citations(cleaned, doc_list)["unsupported"]
         else:
-            cleaned = (
-                "Je ne peux pas fournir cette réponse : aucune source locale "
-                "ne permet de vérifier ses affirmations. Non sourcé."
+            titles = _unique_non_empty(
+                str(getattr(document, "title", "")) for document in doc_list
             )
-        report["answer_blocked"] = True
-        report["cited"] = verify_citations(cleaned, doc_list)["cited"]
-        report["verified"] = verify_citations(cleaned, doc_list)["verified"]
-        report["unsupported"] = verify_citations(cleaned, doc_list)["unsupported"]
+            if titles:
+                citations = " ".join(f"[{title}]" for title in titles[:3])
+                cleaned = (
+                    "Je ne peux pas fournir cette réponse : les affirmations du "
+                    "brouillon ne sont pas des citations textuelles vérifiées. "
+                    f"Sources consultées, à vérifier : {citations}"
+                )
+            else:
+                cleaned = (
+                    "Je ne peux pas fournir cette réponse : aucune source locale "
+                    "ne permet de vérifier ses affirmations. Non sourcé."
+                )
+            report["answer_blocked"] = True
+            report["cited"] = verify_citations(cleaned, doc_list)["cited"]
+            report["verified"] = verify_citations(cleaned, doc_list)["verified"]
+            report["unsupported"] = verify_citations(cleaned, doc_list)["unsupported"]
+            if fallback_question:
+                excerpts = _closest_source_sentences(
+                    fallback_question,
+                    [(d, read_document_evidence(d)) for d in doc_list],
+                )
+                if excerpts:
+                    excerpt_text, excerpt_report = verify_claim_support(
+                        "\n".join(f"- {s} [{t}]" for s, t in excerpts),
+                        doc_list,
+                    )
+                    if excerpt_text and not excerpt_report["unsupported_claims"]:
+                        cleaned = (
+                            "Aucune réponse rédigée n'a pu être vérifiée. "
+                            "Extraits exacts des sources les plus proches de "
+                            "votre question :\n" + excerpt_text
+                        )
+                        report.update(excerpt_report)
+                        report["answer_blocked"] = False
+                        report["fallback_extracts"] = len(excerpts)
     else:
         report["answer_blocked"] = False
+    if "partially_verified" not in report:
+        report["partially_verified"] = False
     report["source_sentences_recovered"] = recovered_count
     return cleaned, report
