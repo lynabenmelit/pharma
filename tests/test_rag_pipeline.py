@@ -502,6 +502,54 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertTrue(trace.citation_report["model_draft_blocked"])
         ask.assert_called_once()
 
+    @patch(
+        "src.search.rag_pipeline.ask",
+        return_value=(
+            "La dose de losartan chez l'enfant est de 0,7 mg/kg. [dailymed_losartan.txt]"
+        ),
+    )
+    def test_interaction_answer_not_naming_every_drug_is_dropped(self, ask):
+        title = "dailymed_losartan.txt"
+        document = rag_pipeline.SourceDocument(
+            title=title,
+            content="La dose de losartan chez l'enfant est de 0,7 mg/kg.",
+            source="",
+        )
+        trace = rag_pipeline.ExecutionTrace()
+
+        answer = rag_pipeline.answer_question(
+            "Peut-on associer le naproxène et le losartan ? Quel est le niveau "
+            "de l'interaction ?",
+            documents=[document],
+            rule_answers=[
+                RuleAnswer(
+                    "not_found_in_sources",
+                    "Non trouvé dans nos sources.",
+                    drugs=("naproxene", "losartan"),
+                )
+            ],
+            trace=trace,
+        )
+
+        self.assertNotIn("0,7 mg/kg", answer)
+        self.assertNotIn("Réponse fondée sur les sources", answer)
+        self.assertIn("Aucune information sur cette association", answer)
+        self.assertTrue(trace.citation_report["off_topic_answer_dropped"])
+
+    def test_answer_names_every_drug_accepts_both_and_rejects_one(self):
+        drugs = ("naproxene", "losartan")
+
+        self.assertTrue(
+            rag_pipeline._answer_names_every_drug(
+                "Naproxène et losartan : aucune information.", drugs
+            )
+        )
+        self.assertFalse(
+            rag_pipeline._answer_names_every_drug(
+                "Dose de losartan chez l'enfant.", drugs
+            )
+        )
+
     def test_hybrid_rejects_invalid_bm25_weight(self):
         with self.assertRaisesRegex(ValueError, "bm25_weight"):
             rag_pipeline.retrieve_documents("question", mode="hybrid", bm25_weight=1.5)

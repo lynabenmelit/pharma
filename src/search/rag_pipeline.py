@@ -1857,6 +1857,28 @@ def _graph_ingredient_label(ingredient_id: str, question: str) -> str:
     return ingredient.replace("_", " ")
 
 
+def _answer_names_every_drug(answer: str, drugs: Sequence[str]) -> bool:
+    """True when the answer mentions each resolved drug of an interaction pair."""
+    normalized_answer = normalize_name(answer)
+    for drug in drugs:
+        normalized_drug = normalize_name(drug)
+        if not normalized_drug:
+            continue
+        first_word = normalized_drug.split()[0]
+        if normalized_drug not in normalized_answer and (
+            first_word not in normalized_answer
+        ):
+            return False
+    return True
+
+
+_NO_INTERACTION_INFO = (
+    "Aucune information sur cette association n'a été trouvée dans les "
+    "sources locales. L'absence d'information ne prouve pas l'absence de "
+    "risque : consultez le RCP et un professionnel de santé."
+)
+
+
 def _rule_summary(
     rule_answers: Sequence[RuleAnswer],
     rule_documents: Sequence[SourceDocument],
@@ -2685,11 +2707,31 @@ Sources locales :
                     "Returned deterministic graph evidence after blocking the model draft."
                 )
         else:
-            answer = (
-                "Constats déterministes du graphe :\n"
-                f"{graph_summary}"
-                f"\n\nRéponse fondée sur les sources :\n{answer}"
+            checked_drugs = tuple(
+                drug
+                for result in rule_answers
+                if result.status == "not_found_in_sources"
+                for drug in result.drugs
             )
+            if checked_drugs and not _answer_names_every_drug(
+                answer, checked_drugs
+            ):
+                citation_report["off_topic_answer_dropped"] = True
+                if trace is not None:
+                    trace.steps.append(
+                        "Dropped the model answer: it does not mention every "
+                        "drug of the interaction question."
+                    )
+                answer = (
+                    "Constats déterministes du graphe :\n"
+                    f"{graph_summary}\n\n{_NO_INTERACTION_INFO}"
+                )
+            else:
+                answer = (
+                    "Constats déterministes du graphe :\n"
+                    f"{graph_summary}"
+                    f"\n\nRéponse fondée sur les sources :\n{answer}"
+                )
     verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])
