@@ -3,7 +3,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ".env", override=True)
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = "openai/gpt-oss-120b"
@@ -26,6 +26,15 @@ class LLMUnavailableError(RuntimeError):
         super().__init__(message)
         self.status_code = status_code
         self.retry_after = retry_after
+
+
+def _error_detail(r) -> str:
+    """Return Groq's own error message (the body was previously discarded)."""
+    try:
+        err = r.json().get("error", {})
+        return f"{err.get('code', '')} {err.get('message', '')}".strip()
+    except Exception:
+        return (getattr(r, "text", "") or "")[:300]
 
 
 def _load():
@@ -58,7 +67,7 @@ def ask(
     key = hashlib.sha256(
         f"{MODEL}|{system}|{prompt}|{run}|{temperature}".encode()
     ).hexdigest()
-    if key in cache:
+    if cache.get(key):
         if usage is not None:
             usage["cache_hits"] = usage.get("cache_hits", 0) + 1
         return cache[key]
@@ -83,6 +92,8 @@ def ask(
                 URL,
                 headers={"Authorization": f"Bearer {api_key}"},
                 json={"model": MODEL, "temperature": temperature,
+                      "reasoning_effort": "low",
+                      "max_completion_tokens": 1500,
                       "messages": [{"role": "system", "content": system},
                                    {"role": "user", "content": prompt}]},
                 timeout=60)
@@ -102,7 +113,7 @@ def ask(
                 delay = float(RATE_LIMIT_COOLDOWN_DEFAULT_SECONDS)
             _RATE_LIMITED_UNTIL = time.monotonic() + delay
             raise LLMUnavailableError(
-                "Groq returned HTTP 429. "
+                f"Groq returned HTTP 429 ({_error_detail(r)}). "
                 f"Retry after {delay:g} seconds; using local sources meanwhile.",
                 status_code=429,
                 retry_after=delay,
@@ -139,14 +150,21 @@ def ask(
 
         if r.status_code >= 400:
             raise LLMUnavailableError(
-            f"Groq returned HTTP {r.status_code}.",
-            status_code=r.status_code,
+                f"Groq returned HTTP {r.status_code}: {_error_detail(r)}",
+                status_code=r.status_code,
             )
-        answer = r.json()["choices"][0]["message"]["content"]
+        answer = (r.json()["choices"][0]["message"].get("content") or "").strip()
+        if not answer:  # reasoning ate the budget -> never cache an empty answer
+            raise LLMUnavailableError(
+                "Groq returned an empty answer (reasoning used all tokens).",
+                status_code=200,
+            )
         cache[key] = answer
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        with open(CACHE_FILE, "w", encoding="utf-8") as f:
+        tmp = CACHE_FILE.with_suffix(".tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cache, f, ensure_ascii=False)
+        os.replace(tmp, CACHE_FILE)
         if usage is not None:
             usage["successful_responses"] = (
                 usage.get("successful_responses", 0) + 1
