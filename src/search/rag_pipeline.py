@@ -2244,8 +2244,9 @@ def answer_question(
                 "حساسية أو يتناول علاجًا. يُرجى استشارة طبيب أو صيدلي."
             )
         return (
-            "Je ne peux pas vous recommander de médicament sans connaître votre "
-            "maladie."
+            "Je ne peux pas vous recommander un médicament : cela relève d'un "
+            "avis médical personnalisé. Je vous conseille de consulter un "
+            "médecin ou un pharmacien."
         )
     if rule_answers is None:
         rule_answers = _infer_rule_answers(question)
