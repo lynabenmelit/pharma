@@ -147,18 +147,17 @@
         "amoxicilline",
         "acide clavulanique"
       ],
-      "expected_sources": ["amoxicilline"],
+      "expected_sources": ["dzairPharma_AMOXICILLINE_ACIDE CLAVULANIQUE.txt"],
       "expected_behavior": "answer",
-      "expected_answer": "L'association amoxicilline + acide clavulanique existe sous forme de comprimés dosés généralement à 500 mg/62,5 mg ou 1000 mg/125 mg (rapport 8:1), ainsi qu'en poudre pour suspension buvable en flacon (nourrissons/enfants).",
+      "expected_answer": "La source locale décrit une seule spécialité, TABUKLAV 500MG/100MG, sous forme de poudre et solvant pour solution injectable. Elle ne constitue pas une liste complète des formes de l'association amoxicilline/acide clavulanique. Pour une posologie, préciser l'indication, la voie, l'âge/le poids et la formulation exacte.",
       "expected_values": [
-        "amoxicilline",
-        "acide clavulanique",
-        "500 mg",
-        "1000 mg"
+        "TABUKLAV",
+        "500MG/100MG",
+        "injectable"
       ],
-      "reference_source": "RCP officiel ANPP",
-      "reference_authority": "ANPP",
-      "reference_passage": "Amoxicilline / acide clavulanique comprimés et suspension.",
+      "reference_source": "Fiche produit TABUKLAV 500MG/100MG",
+      "reference_authority": "DzairPharma / nomenclature MIPH",
+      "reference_passage": "TABUKLAV 500MG/100MG est une spécialité en poudre et solvant pour solution injectable, dosée à 500MG/100MG.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",
@@ -175,23 +174,23 @@
       "drugs": [
         "bisoprolol"
       ],
-      "expected_sources": ["bisoprolol"],
+      "expected_sources": ["anpp_cardensiel_bisoprolol_2-5mg.txt"],
       "expected_behavior": "answer",
-      "expected_answer": "La posologie initiale usuelle du bisoprolol dans l'hypertension artérielle ou l'angor est de 5 mg une fois par jour, pouvant être augmentée à 10 mg par jour. Dans l'insuffisance cardiaque stable, le traitement débute à 1,25 mg par jour avec une titration progressive jusqu'à la dose maximale tolérée (maximum 10 mg par jour).",
+      "expected_answer": "Le RCP ANPP de Cardensiel 2,5 mg décrit uniquement la titration du bisoprolol dans l'insuffisance cardiaque chronique stable : 1,25 mg une fois par jour pendant une semaine, puis 2,5 mg, 3,75 mg, 5 mg et 7,5 mg selon les périodes précisées dans le RCP, jusqu'à 10 mg une fois par jour en entretien. Le RCP recommande la surveillance de la fréquence cardiaque, de la pression artérielle et des symptômes d'aggravation. Ce schéma ne répond pas à une question générale de posologie du bisoprolol; préciser l'indication, la présentation et la voie.",
       "expected_values": [
         "bisoprolol",
         "1,25 mg",
-        "5 mg",
+        "2,5 mg",
         "10 mg"
       ],
-      "reference_source": "RCP officiel ANPP Bisoprolol",
+      "reference_source": "RCP officiel ANPP Cardensiel 2,5 mg",
       "reference_authority": "ANPP",
-      "reference_passage": "Posologie du bisoprolol chez l'adulte.",
+      "reference_passage": "Le traitement de l'insuffisance cardiaque chronique stable par le bisoprolol nécessite une titration progressive de 1,25 mg à 10 mg une fois par jour; surveiller fréquence cardiaque, pression artérielle et symptômes.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",
       "author": "pharmacien",
-      "notes": "Posologie adulte."
+      "notes": "La source disponible est un RCP produit spécifique limité à l'insuffisance cardiaque chronique stable."
     },
     {
       "id": "Q08",
@@ -291,16 +290,19 @@
       ],
       "expected_sources": ["ansm_thesaurus_interactions_2023-09.txt"],
       "expected_behavior": "answer",
-      "expected_answer": "Association déconseillée (sauf exception en insuffisance cardiaque sévère sous stricte surveillance). Risque d'hyperkaliémie potentiellement fatale par addition des effets hyperkaliémiants (notamment épargneurs de potassium et IEC).",
+      "expected_answer": "Association déconseillée. Si l'association est justifiée, contrôle strict de la kaliémie et de la fonction rénale. Une catégorie précaution d'emploi est spécifiée pour la spironolactone à 12,5 à 50 mg/jour, l'éplérénone utilisée dans le traitement de l'insuffisance cardiaque et en cas d'hypokaliémie, avec contrôle strict de la kaliémie et de la fonction rénale. Risque d'hyperkaliémie potentiellement létale, surtout en cas d'insuffisance rénale (addition des effets hyperkaliémiants).",
       "expected_values": [
         "spironolactone",
         "énalapril",
         "association déconseillée",
-        "hyperkaliémie"
+        "hyperkaliémie",
+        "précaution d'emploi",
+        "kaliémie",
+        "fonction rénale"
       ],
       "reference_source": "Thésaurus des interactions médicamenteuses ANSM",
       "reference_authority": "ANSM",
-      "reference_passage": "Épargneurs potassiques + IEC : Association déconseillée.",
+      "reference_passage": "Épargneurs potassiques + IEC : association déconseillée, avec une précaution d'emploi pour la spironolactone à 12,5 à 50 mg/jour et un contrôle strict de la kaliémie et de la fonction rénale.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",

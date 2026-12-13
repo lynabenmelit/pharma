@@ -131,9 +131,19 @@ class GraphTripleValidatorTests(unittest.TestCase):
         errors, row_count = validate_triples(triples_path, DEFAULT_VOCABULARY)
 
         self.assertEqual(errors, [])
-        self.assertEqual(row_count, 6)
+        self.assertEqual(row_count, 8)
         with triples_path.open(encoding="utf-8-sig", newline="") as triples_file:
             triples = list(csv.DictReader(triples_file))
+        interaction_levels = {
+            row["relation"]
+            for row in triples
+            if row["subject"] == "therapeutic_class_iec"
+            and row["object"] == "therapeutic_class_diuretiques_epargneurs_de_potassium"
+        }
+        self.assertEqual(
+            interaction_levels,
+            {"interacts_with:AD", "interacts_with:PE"},
+        )
         self.assertIn(
             (
                 "therapeutic_class_barbituriques",

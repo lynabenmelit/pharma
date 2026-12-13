@@ -1,8 +1,11 @@
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from src.reasoning.medicine_rules import MedicineRules
+from src.search import rag_pipeline
 
 GRAPH = Path(__file__).resolve().parents[1] / \
     "data" / "graph" / "triples_merged.csv"
@@ -73,6 +76,59 @@ class TestRealGraph(unittest.TestCase):
             "ansm_thesaurus_interactions_2023-09.txt",
             answer.findings[0].source_file,
         )
+
+    def test_q11_spironolactone_enalapril_uses_class_level_ansm_interaction(self):
+        questions_path = Path(__file__).with_name("test_questions.json")
+        with questions_path.open(encoding="utf-8") as questions_file:
+            question = next(
+                item
+                for item in json.load(questions_file)["questions"]
+                if item["id"] == "Q11"
+            )
+        self.assertEqual(question["collection_date"], "")
+        self.assertNotIn(
+            "insuffisance cardiaque sévère",
+            question["expected_answer"].casefold(),
+        )
+
+        trace = rag_pipeline.ExecutionTrace()
+        with patch("src.search.rag_pipeline._source_urls", return_value={}):
+            answer_text = rag_pipeline.answer_question(
+                question["question"],
+                documents=[],
+                trace=trace,
+            )
+
+        self.assertEqual(len(trace.rule_answers), 1)
+        answer = trace.rule_answers[0]
+        self.assertEqual(answer.status, "found")
+        self.assertEqual(answer.findings[0].level, "AD")
+        self.assertEqual(
+            {finding.level for finding in answer.findings},
+            {"AD", "PE"},
+        )
+        self.assertTrue(all(finding.class_level for finding in answer.findings))
+        self.assertTrue(
+            all(
+                "ansm_thesaurus_interactions_2023-09.txt" in finding.source_file
+                for finding in answer.findings
+            )
+        )
+        findings_by_level = {
+            finding.level: finding for finding in answer.findings
+        }
+        self.assertIn("si l'association est justifiée", findings_by_level["AD"].passage)
+        self.assertIn("kaliémie", findings_by_level["AD"].passage)
+        self.assertIn("12,5 mg", findings_by_level["PE"].passage)
+        self.assertIn("hypokaliémie", findings_by_level["PE"].passage)
+        self.assertIn("Association déconseillée", answer_text)
+        self.assertIn("Précaution d'emploi", answer_text)
+        self.assertIn("Sources et autorité:", answer_text)
+        self.assertIn("autorité: ANSM", answer_text)
+        self.assertIn("version: Thesaurus September 2023", answer_text)
+        self.assertIn("collecte: 11/12/2026", answer_text)
+        self.assertIn("fonction rénale", answer_text)
+        self.assertNotIn("Non trouvé", answer_text)
 
     def test_missing_path_is_not_found_never_safe(self):
         ings = sorted(

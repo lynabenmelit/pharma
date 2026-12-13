@@ -57,6 +57,7 @@ def ask(
     usage=None,
     evidence_context="",
     response_format=None,
+    completion_token_limits: tuple[int, ...] | None = None,
 ):
     global _RATE_LIMITED_UNTIL
     if evidence_context:
@@ -66,9 +67,23 @@ def ask(
             f"{evidence_context}"
         )
     cache = _load()
+    token_limits = (
+        COMPLETION_TOKEN_LIMITS
+        if completion_token_limits is None
+        else tuple(completion_token_limits)
+    )
+    if not token_limits or any(
+        not isinstance(limit, int) or limit <= 0 for limit in token_limits
+    ):
+        raise ValueError("completion_token_limits must contain positive integers")
     cache_key = (
         f"{MODEL}|{system}|{prompt}|{run}|{temperature}|"
         f"{json.dumps(response_format, sort_keys=True)}"
+        + (
+            ""
+            if completion_token_limits is None
+            else f"|completion_token_limits:{json.dumps(token_limits)}"
+        )
     )
     key = hashlib.sha256(cache_key.encode()).hexdigest()
     if cache.get(key):
@@ -91,9 +106,7 @@ def ask(
     messages = [{"role": "user", "content": prompt}]
     if system:
         messages.insert(0, {"role": "system", "content": system})
-    for token_limit_index, max_completion_tokens in enumerate(
-        COMPLETION_TOKEN_LIMITS
-    ):
+    for token_limit_index, max_completion_tokens in enumerate(token_limits):
         for attempt in range(attempts):
             if usage is not None:
                 usage["api_requests"] = usage.get("api_requests", 0) + 1
@@ -184,11 +197,11 @@ def ask(
                 finish_reason = choice.get("finish_reason", "unknown")
                 if (
                     finish_reason == "length"
-                    and token_limit_index < len(COMPLETION_TOKEN_LIMITS) - 1
+                    and token_limit_index < len(token_limits) - 1
                 ):
                     print(
                         "Groq returned no answer text; retrying once with "
-                        f"{COMPLETION_TOKEN_LIMITS[-1]} completion tokens.",
+                        f"{token_limits[-1]} completion tokens.",
                         flush=True,
                     )
                     break

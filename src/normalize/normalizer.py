@@ -27,6 +27,7 @@ class MedicineRecord:
     brand: str = ""
     dosage_mg: float | None = None
     form: str = ""
+    extra_aliases: tuple[str, ...] = ()
 
     @property
     def canonical_key(self) -> str:
@@ -36,7 +37,7 @@ class MedicineRecord:
 
     @property
     def aliases(self) -> tuple[str, ...]:
-        values = (self.dci, self.atc, self.brand)
+        values = (self.dci, self.atc, self.brand, *self.extra_aliases)
         return tuple(value for value in (normalize_name(v) for v in values) if value)
 
 
