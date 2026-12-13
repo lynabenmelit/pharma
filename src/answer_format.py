@@ -119,6 +119,32 @@ def _split_unstructured_answer(answer: str) -> tuple[str, str]:
     first_sentence = re.split(r"(?<=[.!?])\s+", first_line.strip(), maxsplit=1)
     short = first_sentence[0].strip()
     rest_of_line = first_line.strip()[len(short):].strip()
+    # A leading section number ("4.8.") is a heading, not an answer: promote
+    # the rest of the line to the short answer instead of showing "4.8.".
+    if rest_of_line and re.fullmatch(r"\d+(?:\.\d+)*\.?", short):
+        promoted = re.split(r"(?<=[.!?])\s+", rest_of_line, maxsplit=1)
+        short = promoted[0].strip()
+        rest_of_line = (
+            promoted[1].strip() if len(promoted) > 1 else ""
+        )
+    # A lone section heading as the whole first line ("ADVERSE REACTIONS",
+    # "Effets indésirables", optionally numbered/bulleted/cited) is not an
+    # answer either: promote the next content line to the short answer.
+    heading_text = re.sub(r"\[[^\]]+\]", "", short)
+    heading_text = unicodedata.normalize("NFKD", heading_text).encode(
+        "ascii", "ignore"
+    ).decode().casefold()
+    heading_text = " ".join(re.sub(r"[^a-z0-9]+", " ", heading_text).split())
+    if heading_text in {
+        "adverse reactions",
+        "effets indesirables",
+        "4 8 effets indesirables",
+        "6 adverse reactions",
+    } and remainder.strip():
+        following_lines = remainder.strip().splitlines()
+        short = following_lines[0].strip()
+        remainder = "\n".join(following_lines[1:])
+        rest_of_line = ""
     if rest_of_line and re.fullmatch(r"(?:\s*\[[^\]]+\])+", rest_of_line):
         short = f"{short} {rest_of_line}"
         rest_of_line = ""

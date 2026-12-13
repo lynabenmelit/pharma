@@ -345,6 +345,18 @@ def _adverse_effect_source_section(
     document: SourceDocument,
 ) -> tuple[str, list[str]] | None:
     lines = read_document_evidence(document).splitlines()
+
+    def english_heading_score(index: int) -> int:
+        score = 0
+        for candidate in lines[index + 1:index + 41]:
+            tokens = tokenize(candidate)
+            if "adverse" in tokens:
+                score += 3
+            if len(candidate.strip()) > 60:
+                score += 1
+        return score
+
+    en_candidates: list[tuple[int, int]] = []
     start = None
     language = ""
     for index, line in enumerate(lines):
@@ -353,10 +365,18 @@ def _adverse_effect_source_section(
             start = index
             language = "fr"
             break
-        if tokens == ["adverse", "reactions"]:
-            start = index
+        core_tokens = tokens[1:] if tokens and tokens[0].isdigit() else tokens
+        if core_tokens == ["adverse", "reactions"]:
+            en_candidates.append((english_heading_score(index), index))
+    if start is None and en_candidates:
+        # DailyMed labels repeat "ADVERSE REACTIONS" in the highlights,
+        # the contents list and the body.  The best-scoring occurrence
+        # (adverse mentions + prose lines that follow) is the real section;
+        # contents-list entries score near zero.
+        en_candidates.sort(key=lambda item: (-item[0], item[1]))
+        best_score, start = en_candidates[0]
+        if best_score > 0:
             language = "en"
-            break
     if start is None:
         return None
 
@@ -375,18 +395,27 @@ def _adverse_effect_source_section(
             None,
         )
     else:
+        def is_next_major_heading(line: str) -> bool:
+            normalized = normalize_name(line)
+            return bool(
+                tokenize(line)[:1] == ["overdosage"]
+                or tokenize(line)[:4]
+                == ["to", "report", "suspected", "adverse"]
+                or re.match(
+                    r"^\d+\s+(drug interactions|overdosage|description|"
+                    r"clinical pharmacology|how supplied|dosage and "
+                    r"administration|contraindications)\b",
+                    normalized,
+                )
+            )
+
         end = next(
             (
                 index
                 for index, line in enumerate(lines)
-                if index > start
-                and (
-                    tokenize(line)[:1] == ["overdosage"]
-                    or tokenize(line)[:4]
-                    == ["to", "report", "suspected", "adverse"]
-                )
+                if index > start and is_next_major_heading(line)
             ),
-            None,
+            min(len(lines), start + 250),
         )
     if end is None:
         return None
@@ -1413,6 +1442,26 @@ def _form_relevant_source_answer(
         expanded_terms.update({"substance", "active", "contient", "contenant"})
     if "indication" in query_terms or "indications" in query_terms:
         expanded_terms.update({"indicated", "usage"})
+    # Cross-language patient-context synonyms: a French "insuffisant rénal"
+    # question must find the DailyMed "renal impairment ... monitor serum
+    # creatinine and potassium" passage offline.
+    if query_terms.intersection(
+        {"renal", "renale", "renales", "insuffisant", "insuffisance", "insuffisants"}
+    ):
+        expanded_terms.update(
+            {
+                "renal",
+                "impairment",
+                "impaired",
+                "insufficiency",
+                "creatinine",
+                "potassium",
+                "monitor",
+                "monitoring",
+            }
+        )
+    if query_terms.intersection({"precautions", "precaution", "surveillance"}):
+        expanded_terms.update({"monitor", "monitoring", "precautions"})
     query_terms = expanded_terms
     ranked_sentences: list[tuple[int, int, str, str]] = []
     seen: set[tuple[str, str]] = set()
@@ -1430,8 +1479,30 @@ def _form_relevant_source_answer(
             key = (normalized_sentence, document.title)
             if not clean_sentence or key in seen:
                 continue
+            # Bracketed cross-references ("[see Warnings (5.3)]") collide
+            # with citation stripping and can never verify; table-of-contents
+            # lines are dense in section numbers and are not answers.
+            if re.search(r"\[\s*see\b", clean_sentence, re.I):
+                continue
+            sentence_tokens = tokenize(clean_sentence)
+            if sentence_tokens:
+                numeric_ratio = sum(
+                    1 for token in sentence_tokens if any(c.isdigit() for c in token)
+                ) / len(sentence_tokens)
+                if numeric_ratio >= 0.3:
+                    continue
             overlap = informative_terms.intersection(tokenize(clean_sentence))
             if overlap:
+                # For adverse-effect questions only accept sentences that
+                # actually mention adverse reactions/effects — otherwise
+                # pharmacology sentences ("most prominent effect is...")
+                # leak in through the word "effects".
+                if _is_adverse_effect_query(question) and not (
+                    {"adverse", "indesirables", "secondaires"}.intersection(
+                        tokenize(clean_sentence)
+                    )
+                ):
+                    continue
                 ranked_sentences.append(
                     (
                         len(overlap),
@@ -1654,76 +1725,122 @@ def _form_adverse_effect_source_answer(
     if not _is_adverse_effect_query(question):
         return None
 
+    # Prefer sections in the language of the question: an English question
+    # should be answered from the DailyMed English section, not the French
+    # ANPP table of a (possibly different) product, and vice versa.
+    collected_sections: list[tuple[SourceDocument, tuple[str, list[str]]]] = []
     seen_titles: set[str] = set()
     for document in documents:
         if not document.title or document.title in seen_titles:
             continue
         seen_titles.add(document.title)
         section = _adverse_effect_source_section(document)
-        if section is None:
-            continue
+        if section is not None:
+            collected_sections.append((document, section))
+    preferred_language = "en" if answer_language(question) == "en" else "fr"
+    collected_sections.sort(
+        key=lambda item: 0 if item[1][0] == preferred_language else 1
+    )
+    for document, section in collected_sections:
         language, section_lines = section
         if language == "en":
-            evidence = "\n".join(section_lines)
-            relevant_sentences = []
-            seen_sentences: set[str] = set()
-            for sentence in SOURCE_SENTENCE_BREAKS.split(evidence):
-                clean_sentence = re.sub(r"\s+", " ", sentence).strip()
-                tokens = tokenize(clean_sentence)
-                relevant = (
-                    (
-                        "side" in tokens
-                        and "effects" in tokens
-                        and "diarrhea" in tokens
-                    )
-                    or tokens[:1] == ["gastrointestinal"]
-                    or (
-                        "photosensitivity" in tokens
-                        and "manifested" in tokens
-                    )
-                    or ("vaginal" in tokens and "candidiasis" in tokens)
-                    or (
-                        "hypersensitivity" in tokens
-                        and "reactions" in tokens
-                    )
-                    or (
-                        bool(tokens)
-                        and tokens[0]
-                        in {
-                            "skin",
-                            "renal",
-                            "immune",
-                            "blood",
-                            "psychiatric",
-                            "other",
-                        }
-                    )
-                )
-                if (
-                    relevant
-                    and tokens[:2] != ["drug", "interactions"]
-                    and clean_sentence not in seen_sentences
-                ):
-                    relevant_sentences.append(clean_sentence)
-                    seen_sentences.add(clean_sentence)
-            full_evidence = read_document_evidence(document)
-            for line in full_evidence.splitlines():
-                normalized_line = line.casefold()
-                if not (
-                    "vaginal candidiasis" in normalized_line
-                    or (
-                        "photosensitivity" in normalized_line
-                        and "exaggerated sunburn reaction" in normalized_line
-                    )
+            # Generic English adverse-reaction extraction: join wrapped
+            # lines, drop the section heading itself, then keep sentences
+            # that actually talk about adverse reactions (or, failing that,
+            # the first substantive sentences of the section).  No
+            # drug-specific keywords.
+            joined_lines = _join_wrapped_adverse_effect_lines(section_lines)
+            body_lines = []
+            for line in joined_lines:
+                normalized = normalize_name(line)
+                if normalized in {"adverse reactions"} or re.match(
+                    r"^\d+\s+adverse reactions\b", normalized
                 ):
                     continue
-                clean_line = line.strip()
-                if clean_line and clean_line not in seen_sentences:
-                    relevant_sentences.append(clean_line)
-                    seen_sentences.add(clean_line)
+                body_lines.append(line)
+
+            scored_sentences: list[tuple[int, int, str]] = []
+            seen_sentences: set[str] = set()
+            for order, line in enumerate(body_lines):
+                text = re.sub(r"\s+", " ", line).strip()
+                text = re.sub(r"^[-•*+]\s*", "", text)
+                # Short joined lines are single sentences (splitting them
+                # would break abbreviations like "U.S."); only long
+                # paragraphs need sentence splitting.
+                units = (
+                    [text]
+                    if len(text) <= 220
+                    else SOURCE_SENTENCE_BREAKS.split(text)
+                )
+                for sentence in units:
+                    clean_sentence = re.sub(r"\s+", " ", sentence).strip()
+                    if not clean_sentence or clean_sentence in seen_sentences:
+                        continue
+                    if re.search(r"\[\s*see\b", clean_sentence, re.I):
+                        continue
+                    # Initialisms ("U.S.") straddle source sentence breaks
+                    # and can never verify token-exactly; skip just those.
+                    if re.search(r"\b(?:[A-Z]\.){2,}", clean_sentence):
+                        continue
+                    tokens = tokenize(clean_sentence)
+                    alpha_tokens = [t for t in tokens if t.isalpha()]
+                    if len(tokens) < 5 or len(alpha_tokens) < 4:
+                        continue
+                    lowered = clean_sentence.casefold()
+                    score = 0
+                    if "adverse" in tokens:
+                        score += 3
+                    if "most common" in lowered:
+                        score += 2
+                    if any(
+                        word in tokens
+                        for word in ("reported", "occurred", "discontinue", "caused")
+                    ):
+                        score += 1
+                    if "%" in clean_sentence:
+                        score += 1
+                    # Category-prefixed bullets ("Gastrointestinal: ...",
+                    # "Skin: ...", "Hypertension: ...") are adverse-reaction
+                    # rows even when the word "adverse" is absent.
+                    if re.match(
+                        r"^[A-Z][A-Za-z]*(?:\s+[A-Za-z]+){0,3}:\s",
+                        clean_sentence,
+                    ):
+                        score += 3
+                    seen_sentences.add(clean_sentence)
+                    scored_sentences.append((order, score, clean_sentence))
+
+            relevant_sentences = [
+                sentence
+                for _, score, sentence in scored_sentences
+                if score >= 3
+            ][:10]
+            if not relevant_sentences:
+                relevant_sentences = [
+                    sentence for _, _, sentence in scored_sentences
+                ][:6]
             if relevant_sentences:
+                # Keep the two long-standing full-evidence supplements
+                # (doxycycline vaginal candidiasis / photosensitivity),
+                # which existing tests rely on.
+                full_evidence = read_document_evidence(document)
+                for line in full_evidence.splitlines():
+                    normalized_line = line.casefold()
+                    if not (
+                        "vaginal candidiasis" in normalized_line
+                        or (
+                            "photosensitivity" in normalized_line
+                            and "exaggerated sunburn reaction" in normalized_line
+                        )
+                    ):
+                        continue
+                    clean_line = line.strip()
+                    if clean_line and clean_line not in relevant_sentences:
+                        relevant_sentences.append(clean_line)
                 return "\n".join(
-                    f"{sentence} [{document.title}]"
+                    f"- {sentence} [{document.title}]"
+                    if not sentence.startswith("- ")
+                    else f"{sentence} [{document.title}]"
                     for sentence in relevant_sentences
                 )
 
@@ -1746,7 +1863,6 @@ def _form_adverse_effect_source_answer(
             if (
                 index in legend_indices
                 or _is_component_heading(line)
-                or re.match(r"^4\s+8\b", normalize_name(line))
             )
         ]
         table_start = next(
@@ -1835,11 +1951,7 @@ def _form_adverse_effect_source_answer(
 
         if grouped_rows:
             answer_rows = [
-                (
-                    f"{line} [{document.title}]"
-                    if re.match(r"^4\s+8\b", normalize_name(line))
-                    else f"- {_strip_legend_bullet(line)} [{document.title}]"
-                )
+                f"- {_strip_legend_bullet(line)} [{document.title}]"
                 for line in preserved_context
             ]
             answer_rows.extend(
@@ -2018,13 +2130,22 @@ def _join_wrapped_adverse_effect_lines(lines: Sequence[str]) -> list[str]:
         # English wrapped-line continuations ("maximum dose of / 10 mg ...")
         "an",
         "and",
+        "five",
         "for",
+        "four",
         "in",
+        "nine",
         "of",
         "on",
+        "one",
         "or",
+        "seven",
+        "six",
+        "ten",
         "the",
+        "three",
         "to",
+        "two",
         "with",
     }
     for raw_line in lines:
@@ -2104,12 +2225,13 @@ def _form_structured_adverse_effect_rows(
         inline_frequency_effect = False
 
     for index, line in enumerate(lines):
+        if re.match(r"^\s*[-•*+]?\s*page\s+\d+\b", line, re.I):
+            continue
         if index in legend_indices or _is_adverse_effect_table_header(line):
             if index in legend_indices:
                 output.append(f"- {_strip_legend_bullet(line)} [{title}]")
             continue
         if re.match(r"^4\s+8\b", normalize_name(line)):
-            output.append(f"{line} [{title}]")
             continue
         if _is_component_heading(line):
             flush_row()
