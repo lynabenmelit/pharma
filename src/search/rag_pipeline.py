@@ -1791,6 +1791,16 @@ def _infer_rule_answers(question: str) -> list[RuleAnswer] | None:
         if len(resolved) != 2:
             if not explicit_pair:
                 return None
+            if len(resolved) == 1:
+                return [RuleAnswer(
+                    "unknown_medicine",
+                    f"Médicament non trouvé dans nos sources : un des deux "
+                    f"médicaments de la question n'a pas été reconnu (seul "
+                    f"{resolved[0][0]} a été identifié). Vérifiez "
+                    "l'orthographe ou consultez le RCP et un professionnel "
+                    "de santé : l'absence d'information ne prouve pas "
+                    "l'absence de risque.",
+                )]
             return [RuleAnswer(
                 "unknown_medicine",
                 "Je n'ai pas pu identifier exactement deux médicaments dans "

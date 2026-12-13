@@ -550,6 +550,16 @@ class RAGPipelineTests(unittest.TestCase):
             )
         )
 
+    def test_unknown_second_drug_names_the_recognized_one(self):
+        answers = rag_pipeline._infer_rule_answers(
+            "Peut-on associer le sumatriptan et la clarithromycine ? "
+            "Quel est le niveau de l'interaction ?"
+        )
+
+        self.assertEqual(answers[0].status, "unknown_medicine")
+        self.assertIn("Médicament non trouvé dans nos sources", answers[0].message)
+        self.assertIn("seul", answers[0].message)
+
     def test_hybrid_rejects_invalid_bm25_weight(self):
         with self.assertRaisesRegex(ValueError, "bm25_weight"):
             rag_pipeline.retrieve_documents("question", mode="hybrid", bm25_weight=1.5)
