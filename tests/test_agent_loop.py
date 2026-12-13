@@ -8,6 +8,7 @@ from src.agent import (
     retrieve_passages,
     run_agent,
 )
+from src.llm import LLMUnavailableError
 from src.search.rag_pipeline import SourceDocument
 
 
@@ -55,6 +56,23 @@ class AgentJsonTests(unittest.TestCase):
 
 
 class AgentLoopTests(unittest.TestCase):
+    @patch(
+        "src.agent.ask",
+        side_effect=[
+            LLMUnavailableError(
+                "Groq returned HTTP 400: json_validate_failed",
+                status_code=400,
+            ),
+            '{"tool":"final_answer","arguments":{"answer":"No verified claim."}}',
+        ],
+    )
+    def test_retries_provider_json_validation_failure(self, ask):
+        result = run_agent("question", max_turns=1)
+
+        self.assertEqual(result.stopped_reason, "final_answer")
+        self.assertEqual(ask.call_count, 2)
+        self.assertIn("failed JSON validation", ask.call_args_list[1].args[0])
+
     def test_standalone_search_respects_explicit_anpp_source(self):
         documents = retrieve_passages(
             "According to the ANPP ciprofloxacin leaflet, what is the serum "
@@ -98,14 +116,17 @@ class AgentLoopTests(unittest.TestCase):
             result.citation_report,
         )
         self.assertIn(
-            "Tu es un agent de recherche documentaire",
-            ask.call_args_list[0].args[0],
+            "Use only source passages returned by the tools",
+            ask.call_args_list[0].kwargs["system"],
         )
-        self.assertEqual(ask.call_args_list[0].kwargs["system"], "")
-        self.assertEqual(ask.call_args_list[0].kwargs["temperature"], 0.6)
+        self.assertEqual(ask.call_args_list[0].kwargs["temperature"], 0.1)
         self.assertEqual(
             ask.call_args_list[0].kwargs["response_format"],
             {"type": "json_object"},
+        )
+        self.assertEqual(
+            ask.call_args_list[0].kwargs["completion_token_limits"],
+            (512, 1024),
         )
         retrieve_passages.assert_called_once()
 
@@ -194,7 +215,7 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.stopped_reason, "max_turns")
         self.assertEqual(len(result.turns), 2)
         self.assertEqual(result.tool_calls[0]["tool"], "search_documents")
-        self.assertIn("limite de 2 tours", result.answer)
+        self.assertIn("within 2 turns", result.answer)
         self.assertEqual(len(result.documents), 1)
         self.assertEqual(ask.call_count, 2)
         retrieve_passages.assert_called()
@@ -238,7 +259,8 @@ class AgentLoopTests(unittest.TestCase):
         self.assertIn("Your code does:", text)
         self.assertIn("Observation:", text)
         self.assertIn("Citation verification: blocked", text)
-        self.assertIn("Final answer: Je ne peux pas fournir", text)
+        self.assertIn("Final answer: Short answer:", text)
+        self.assertIn("Je ne peux pas fournir", text)
 
 
 if __name__ == "__main__":

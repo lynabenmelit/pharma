@@ -230,10 +230,14 @@ class WeekFiveIntegrationTests(unittest.TestCase):
 
         answer = rag_pipeline.answer_question(question, trace=trace)
 
-        self.assertEqual(
-            answer,
+        self.assertIn(
             "Je ne trouve pas cette information dans les sources locales fournies.",
+            answer,
         )
+        self.assertIn("Réponse courte:", answer)
+        self.assertIn("Sources et autorité:", answer)
+        self.assertIn("Confiance:", answer)
+        self.assertIn("Limites:", answer)
         self.assertIn("Answer returned: no local documents", " ".join(trace.steps))
         ask.assert_not_called()
         infer.assert_called_once_with(question)

@@ -269,7 +269,14 @@ class AgentSearchTests(unittest.TestCase):
                 agent_mode=True,
             )
 
-        self.assertEqual(answer, "La notice décrit cette information. [notice.txt]")
+        self.assertIn(
+            "La notice décrit cette information. [notice.txt]",
+            answer,
+        )
+        self.assertIn("Réponse courte:", answer)
+        self.assertIn("Sources et autorité:", answer)
+        self.assertIn("Confiance:", answer)
+        self.assertIn("Limites:", answer)
         self.assertEqual(trace.retrieved_documents, [document])
         self.assertEqual(
             trace.tool_calls,

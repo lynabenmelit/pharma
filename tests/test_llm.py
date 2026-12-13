@@ -112,6 +112,37 @@ class LLMRetryTests(unittest.TestCase):
             list(llm.COMPLETION_TOKEN_LIMITS),
         )
 
+    def test_custom_completion_limits_are_sent_and_isolated_in_cache(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "choices": [{
+                "message": {"content": "OK"},
+                "finish_reason": "stop",
+            }]
+        }
+        response.headers = {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "llm_cache.json"
+            with (
+                patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+                patch.object(llm, "CACHE_FILE", cache_path),
+                patch("src.llm.requests.post", return_value=response) as post,
+            ):
+                llm.ask("short action", completion_token_limits=(512, 1024))
+                llm.ask("short action")
+
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(
+            post.call_args_list[0].kwargs["json"]["max_completion_tokens"],
+            512,
+        )
+        self.assertEqual(
+            post.call_args_list[1].kwargs["json"]["max_completion_tokens"],
+            llm.COMPLETION_TOKEN_LIMITS[0],
+        )
+
     def test_persistent_empty_completion_reports_provider_finish_reason(self):
         response = Mock()
         response.status_code = 200

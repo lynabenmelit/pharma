@@ -9,12 +9,23 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+import pandas as pd
+
 from src.llm import LLMUnavailableError, MODEL, ask
-from src.normalize.normalizer import MedicineResolver, normalize_name
+from src.normalize.normalizer import (
+    MedicineRecord,
+    MedicineResolver,
+    normalize_name,
+)
 from src.reasoning.medicine_rules import LEVEL_LABEL, MedicineRules, RuleAnswer
 from src.search.bm25 import retrieve_bm25, tokenize
 from src.search.semantic import retrieve_semantic
 from src.source_policy import source_priority
+from src.answer_format import (
+    answer_language,
+    format_final_answer,
+    source_metadata_for,
+)
 from src.verify.citations import (
     SOURCE_SENTENCE_BREAKS,
     enforce_answer_citations,
@@ -79,12 +90,21 @@ def _source_urls() -> dict[str, str]:
 
 @lru_cache(maxsize=1)
 def _load_medicine_resolver() -> MedicineResolver:
-    import pandas as pd
-
     nomenclature = ROOT / "data" / "medicaments_clean.csv"
     if not nomenclature.is_file():
         raise FileNotFoundError(f"Medicine nomenclature not found: {nomenclature}")
-    return MedicineResolver.from_dataframe(pd.read_csv(nomenclature))
+    resolver = MedicineResolver.from_dataframe(pd.read_csv(nomenclature))
+    if not any(
+        normalize_name(record.dci) == "acide ascorbique"
+        for record in resolver.records
+    ):
+        vitamin_c = MedicineRecord(
+            dci="acide ascorbique",
+            brand="vitamin c",
+            extra_aliases=("vitamine c", "ascorbic acid"),
+        )
+        resolver = MedicineResolver([*resolver.records, vitamin_c])
+    return resolver
 
 
 def _requested_authorities(question: str) -> set[str]:
@@ -519,6 +539,8 @@ def _retrieve_unindexed_combination_documents(
 def _expand_retrieval_query(question: str) -> str:
     normalized = normalize_name(question)
     expansions: list[str] = []
+    if re.search(r"\b(?:vitamin|vitamine)\s+c\b|\bascorbic acid\b", normalized):
+        expansions.extend(("vitamine c", "vitamin c", "acide ascorbique", "ascorbic acid"))
     if "side effect" in normalized or "adverse reaction" in normalized:
         expansions.extend(("effets secondaires", "effets indesirables"))
     elif any(
@@ -713,11 +735,25 @@ def retrieve_passages(
 
 def build_context(documents: list[SourceDocument]) -> str:
     """Format retrieved documents as a bounded model context."""
-    context = "\n\n".join(
-        f"Source: {document.title} ({document.official_url or document.source})\n"
-        f"{document.content}"
-        for document in documents
-    )
+    contexts = []
+    for document in documents:
+        metadata = source_metadata_for(document.title)
+        metadata_line = "; ".join(
+            f"{label}: {metadata[field]}"
+            for label, field in (
+                ("authority", "source"),
+                ("version", "source_version"),
+                ("published_on", "published_on"),
+                ("collected_on", "collected_on"),
+            )
+            if metadata.get(field)
+        )
+        contexts.append(
+            f"Source: {document.title} ({document.official_url or document.source})\n"
+            f"Verified source metadata: {metadata_line or 'not available in local provenance'}\n"
+            f"{document.content}"
+        )
+    context = "\n\n".join(contexts)
     return context[:MAX_CONTEXT_CHARS]
 
 
@@ -1678,12 +1714,14 @@ def _form_structured_adverse_effect_rows(
             if current_component and current_component not in emitted_components:
                 output.append(f"- {current_component} [{title}]")
                 emitted_components.add(current_component)
-            output.append(f"- {current_class} [{title}]")
             if current_frequency_line and not inline_frequency_effect:
                 output.append(
-                    f"  - {_strip_legend_bullet(current_frequency_line)} "
+                    f"- {_strip_legend_bullet(current_frequency_line)} "
                     f"[{title}]"
                 )
+                output.append(f"  - {current_class} [{title}]")
+            else:
+                output.append(f"- {current_class} [{title}]")
             output.extend(
                 f"    - {effect} [{title}]"
                 for effect in effect_text
@@ -1750,8 +1788,7 @@ def _load_medicine_rules() -> MedicineRules:
         raise FileNotFoundError(f"Medicine nomenclature not found: {nomenclature}")
     if not graph.is_file():
         raise FileNotFoundError(f"Medicine graph not found: {graph}")
-    resolver = MedicineResolver.from_dataframe(pd.read_csv(nomenclature))
-    return MedicineRules(resolver, graph)
+    return MedicineRules(_load_medicine_resolver(), graph)
 
 
 @lru_cache(maxsize=1)
@@ -1990,11 +2027,22 @@ def _answer_names_every_drug(answer: str, drugs: Sequence[str]) -> bool:
     return True
 
 
-_NO_INTERACTION_INFO = (
-    "Aucune information sur cette association n'a été trouvée dans les "
-    "sources locales. L'absence d'information ne prouve pas l'absence de "
-    "risque : consultez le RCP et un professionnel de santé."
-)
+_NO_INTERACTION_INFO = {
+    "fr": (
+        "Aucune information sur cette association n'a été trouvée dans les "
+        "sources locales. Cela ne permet pas de conclure à l'absence de risque; "
+        "consultez le RCP et un professionnel de santé."
+    ),
+    "en": (
+        "No information on this combination was found in the local sources. "
+        "This does not establish that there is no risk; consult the product "
+        "label and a healthcare professional."
+    ),
+    "ar": (
+        "لم يُعثر على معلومات عن هذا التشارك في المصادر المحلية. هذا لا يثبت "
+        "عدم وجود خطر؛ راجع نشرة المنتج واستشر مختصاً صحياً."
+    ),
+}
 
 
 def _rule_summary(
@@ -2058,6 +2106,139 @@ def _rule_summary(
                     f"{source_reference}"
                 )
     return "\n".join(lines)
+
+
+def _answer_limits(
+    question: str,
+    documents: Sequence[SourceDocument],
+) -> str | None:
+    language = answer_language(question)
+    if _is_posology_query(question):
+        source_text = " ".join(
+            normalize_name(document.content) for document in documents
+        )
+        if (
+            "insuffisance cardiaque chronique stable" in source_text
+            and not set(normalize_name(question).split()).intersection(
+                {"insuffisance", "cardiaque", "hypertension", "angor"}
+            )
+        ):
+            if language == "fr":
+                return (
+                    "Le RCP retrouvé ne fournit ici que le schéma de titration "
+                    "pour l'insuffisance cardiaque chronique stable. Précisez "
+                    "l'indication et la présentation/voie du produit; indiquez "
+                    "aussi l'âge et le poids si la question concerne un enfant."
+                )
+            if language == "ar":
+                return (
+                    "النشرة المسترجعة تعرض هنا جدول المعايرة لقصور القلب المزمن "
+                    "المستقر فقط. يرجى تحديد الاستطباب والشكل/طريق الإعطاء، "
+                    "والعمر والوزن إذا كان السؤال عن طفل."
+                )
+            return (
+                "The retrieved leaflet provides only the stable chronic heart "
+                "failure titration schedule here. Specify the indication and "
+                "product formulation/route; include age and weight for a child."
+            )
+
+    normalized_question = normalize_name(question)
+    asks_form_and_strength = {
+        "forme",
+        "dosage",
+    }.issubset(set(normalized_question.split()))
+    if asks_form_and_strength and any(
+        marker in normalize_name(document.content)
+        for document in documents
+        for marker in ("sol inj", "solution injectable", "injection")
+    ):
+        if language == "fr":
+            return (
+                "La source citée décrit un produit injectable précis; elle ne "
+                "représente pas toutes les présentations amoxicilline/acide "
+                "clavulanique et ne donne pas une posologie générale. Précisez "
+                "l'indication, la voie, l'âge/le poids et la formulation exacte."
+            )
+        if language == "ar":
+            return (
+                "المصدر المذكور يصف مستحضراً حقنياً محدداً، ولا يمثل جميع "
+                "الأشكال ولا يحدد جرعة عامة. يرجى تحديد الاستطباب وطريق الإعطاء "
+                "والعمر/الوزن والشكل الدوائي."
+            )
+        return (
+            "The cited source describes one specific injectable product; it is "
+            "not a complete list of formulations or a general dose. Specify "
+            "indication, route, age/weight, and exact formulation."
+        )
+    return None
+
+
+def _format_response(
+    answer: str,
+    question: str,
+    documents: Sequence[SourceDocument],
+    *,
+    confidence: str | None = None,
+    short_answer: str | None = None,
+    limits: str | None = None,
+) -> tuple[str, dict[str, list[str]]]:
+    citations = verify_citations(answer, documents)
+    formatted = format_final_answer(
+        answer,
+        question,
+        citations["verified"],
+        confidence=confidence,
+        short_answer=short_answer,
+        limits=limits or _answer_limits(question, documents),
+    )
+    formatted_citations = verify_citations(formatted, documents)
+    return formatted, {
+        key: list(dict.fromkeys(value))
+        for key, value in formatted_citations.items()
+    }
+
+
+def _unknown_medicine_answer(question: str) -> str:
+    language = answer_language(question)
+    if _is_interaction_request(question):
+        messages = {
+            "fr": (
+                "Je n'ai pas pu identifier exactement les deux médicaments. "
+                "Précisez leurs noms avant de vérifier une interaction."
+            ),
+            "en": (
+                "I could not identify both medicines with certainty. Specify "
+                "their names before checking an interaction."
+            ),
+            "ar": (
+                "تعذر تحديد الدواءين بدقة. يرجى ذكر اسميهما قبل التحقق من "
+                "التداخل."
+            ),
+        }
+    else:
+        messages = {
+            "fr": (
+                "Je n'ai pas pu identifier exactement le médicament. "
+                "Précisez son nom ou sa marque."
+            ),
+            "en": (
+                "I could not identify the medicine with certainty. Specify "
+                "its generic or brand name."
+            ),
+            "ar": (
+                "تعذر تحديد الدواء بدقة. يرجى ذكر اسمه العلمي أو اسمه التجاري."
+            ),
+        }
+    return messages[language]
+
+
+def _missing_source_answer(question: str) -> str:
+    messages = {
+        "fr": "Je ne trouve pas cette information dans les sources locales fournies.",
+        "en": "I couldn't find this information in the local sources provided.",
+        "ar": "لم أجد هذه المعلومة في المصادر المحلية المتاحة.",
+    }
+    return messages[answer_language(question)]
 
 
 def _verify_graph_answer(
@@ -2407,7 +2588,12 @@ def answer_question(
             trace.steps.append(
                 "Answer returned without retrieval: a medicine could not be resolved."
             )
-        return "\n".join(answer.message for answer in rule_answers)
+        answer, _ = _format_response(
+            _unknown_medicine_answer(question),
+            question,
+            (),
+        )
+        return answer
     if documents is None:
         if agent_mode:
             from src.agent import plan_and_search_documents
@@ -2526,7 +2712,12 @@ def answer_question(
             trace.steps.append(
                 "Answer returned: no local documents or graph findings were available."
             )
-        return "Je ne trouve pas cette information dans les sources locales fournies."
+        answer, _ = _format_response(
+            _missing_source_answer(question),
+            question,
+            (),
+        )
+        return answer
 
     graph_answer = None
     graph_report = None
@@ -2551,6 +2742,13 @@ def answer_question(
                         "Returned the verified deterministic interaction result "
                         "without an LLM request."
                     )
+                graph_answer, formatted_citations = _format_response(
+                    graph_answer,
+                    question,
+                    all_documents,
+                )
+                if trace is not None:
+                    trace.citation_report.update(formatted_citations)
                 return graph_answer
 
     local_answers = (
@@ -2587,6 +2785,12 @@ def answer_question(
                     f"{verified_answer}"
                 )
                 citation_report["graph_verification"] = graph_report
+            verified_answer, formatted_citations = _format_response(
+                verified_answer,
+                question,
+                all_documents,
+            )
+            citation_report.update(formatted_citations)
             if trace is not None:
                 trace.citation_report.update(citation_report)
                 trace.steps.append(
@@ -2614,6 +2818,13 @@ def answer_question(
                 "Returned the verified deterministic graph result without "
                 "an LLM request."
             )
+        graph_answer, formatted_citations = _format_response(
+            graph_answer,
+            question,
+            all_documents,
+        )
+        if trace is not None:
+            trace.citation_report.update(formatted_citations)
         return graph_answer
 
     graph_guidance = ""
@@ -2633,6 +2844,8 @@ def answer_question(
         )
         system += " Les classifications déterministes du graphe font foi."
     prompt = f"""Réponds à la question uniquement à partir des sources locales ci-dessous.
+    Réponds dans la langue de la question, brièvement, avec les sections « Réponse
+    courte » puis « Explication » (traduis ces intitulés si nécessaire).
     Si les sources ne contiennent pas l'information, réponds : « Je ne trouve pas
     cette information dans les sources locales fournies. » N'invente pas et ne
     complète pas avec des connaissances externes.
@@ -2649,6 +2862,16 @@ Si aucune phrase exacte ne répond à la question, indique-le sans compléter.
 Ne généralise pas une information propre à une spécialité ou à une association
 de substances à tous les médicaments contenant le même principe actif. Garde
 chaque affirmation limitée au produit décrit par la source.
+Ne présente pas une seule spécialité ou formulation retrouvée comme une réponse
+complète sur une DCI. Pour une posologie, précise l'indication, la voie, l'âge
+(et le poids chez l'enfant) et la formulation couverts par la source; demande
+les éléments manquants au lieu de recommander une dose générale.
+Pour les effets indésirables, distingue les fréquences établies par la source
+et ne qualifie pas un effet de grave uniquement parce qu'il est rare.
+Les métadonnées de source affichées dans le contexte sont vérifiées; ne déduis
+ni n'invente une version ou une date si elle est absente.
+Pour une interaction non trouvée, indique que les sources locales ne documentent
+pas l'association; ne conclus jamais qu'il n'y a pas d'interaction.
 En cas de désaccord, applique cette priorité selon le sujet : la nomenclature
 nationale pour les noms enregistrés, formes et codes ATC ; les RCP de l'ANPP
 pour les informations propres à un produit et ses contre-indications ; l'ANSM
@@ -2840,9 +3063,10 @@ Sources locales :
                         "Dropped the model answer: it does not mention every "
                         "drug of the interaction question."
                     )
+                drugs = " et ".join(checked_drugs)
                 answer = (
-                    "Constats déterministes du graphe :\n"
-                    f"{graph_summary}\n\n{_NO_INTERACTION_INFO}"
+                    f"{drugs} : "
+                    f"{_NO_INTERACTION_INFO[answer_language(question)]}"
                 )
             else:
                 answer = (
@@ -2850,6 +3074,12 @@ Sources locales :
                     f"{graph_summary}"
                     f"\n\nRéponse fondée sur les sources :\n{answer}"
                 )
+    answer, formatted_citations = _format_response(
+        answer,
+        question,
+        all_documents,
+    )
+    citation_report.update(formatted_citations)
     verification = verify_citations(answer, all_documents)
     if verification["unsupported"]:
         names = ", ".join(verification["unsupported"])

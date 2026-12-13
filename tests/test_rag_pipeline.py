@@ -343,6 +343,10 @@ class RAGPipelineTests(unittest.TestCase):
             answer,
         )
         self.assertNotIn("1000MG/125MG", answer)
+        self.assertIn("produit injectable précis", answer)
+        self.assertIn("ne représente pas toutes les présentations", answer)
+        self.assertIn("autorité: dzair-pharma", answer)
+        self.assertIn("2026", answer)
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertIn(
             "dzairPharma_AMOXICILLINE_ACIDE CLAVULANIQUE.txt",
@@ -368,6 +372,9 @@ class RAGPipelineTests(unittest.TestCase):
             )
 
             self.assertIn("PE — Précaution d'emploi", answer)
+            self.assertIn("Insuffisance rénale aiguë chez le patient à risque", answer)
+            self.assertIn("réduction de l'effet antihypertenseur", answer)
+            self.assertIn("au niveau des classes", answer)
             self.assertFalse(trace.citation_report["answer_blocked"])
             self.assertEqual(
                 trace.citation_report["final_answer_type"],
@@ -389,6 +396,12 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("1,25 mg une fois par jour", answer)
         self.assertIn("5 mg une fois par jour", answer)
         self.assertIn("10 mg une fois par jour", answer)
+        self.assertIn(
+            "ne fournit ici que le schéma de titration pour l'insuffisance "
+            "cardiaque chronique stable",
+            answer,
+        )
+        self.assertIn("présentation/voie", answer)
         self.assertIn("[anpp_cardensiel_bisoprolol_2-5mg.txt]", answer)
         self.assertFalse(trace.citation_report["answer_blocked"])
         self.assertIn(
@@ -437,10 +450,13 @@ class RAGPipelineTests(unittest.TestCase):
             trace=trace,
         )
 
-        self.assertEqual(
-            answer,
+        self.assertIn(
             f"La demi-vie d'élimination est de 4 à 7 heures. [{title}]",
+            answer,
         )
+        self.assertIn("Sources et autorité:", answer)
+        self.assertIn("Confiance:", answer)
+        self.assertIn("Limites:", answer)
         self.assertTrue(trace.citation_report["model_draft_blocked"])
         self.assertIn(
             "Returned exact relevant source excerpts after blocking "
@@ -476,10 +492,11 @@ class RAGPipelineTests(unittest.TestCase):
             trace=trace,
         )
 
-        self.assertEqual(
-            answer,
+        self.assertIn(
             f"La demi-vie d'élimination est de 4 à 7 heures. [{title}]",
+            answer,
         )
+        self.assertIn("Sources et autorité:", answer)
         self.assertEqual(trace.llm_usage, {"api_requests": 1})
         self.assertIn("HTTP 429", trace.llm_error)
         self.assertFalse(trace.citation_report["answer_blocked"])
@@ -552,6 +569,9 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertNotIn("0,7 mg/kg", answer)
         self.assertNotIn("Réponse fondée sur les sources", answer)
         self.assertIn("Aucune information sur cette association", answer)
+        self.assertEqual(answer.count("Aucune information sur cette association"), 1)
+        self.assertEqual(answer.count("absence de risque"), 1)
+        self.assertIn("Réponse courte", answer)
         self.assertTrue(trace.citation_report["off_topic_answer_dropped"])
 
     def test_answer_names_every_drug_accepts_both_and_rejects_one(self):
@@ -1100,25 +1120,33 @@ class RAGPipelineTests(unittest.TestCase):
         self.assertIn("LIÉS À LA PRÉSENCE DE PARACÉTAMOL", answer)
         self.assertIn("LIÉS À LA PRÉSENCE DE CHLORPHÉNAMINE", answer)
         self.assertIn(
-            "- Affections du système immunitaire [notice.txt]\n"
-            "  - Rare [notice.txt]\n"
+            "- Rare [notice.txt]\n"
+            "  - Affections du système immunitaire [notice.txt]\n"
             "    - Œdème de Quincke. [notice.txt]",
             answer,
         )
         self.assertIn(
-            "- Affections hématologiques et du système lymphatique [notice.txt]\n"
-            "  - Fréquence indéterminée [notice.txt]\n"
+            "- Fréquent [notice.txt]\n"
+            "  - Affections gastro-intestinales [notice.txt]",
+            answer,
+        )
+        self.assertIn(
+            "- Fréquence indéterminée [notice.txt]\n"
+            "  - Affections hématologiques et du système lymphatique "
+            "[notice.txt]\n"
             "    - Thrombopénies. [notice.txt]\n"
             "    - Leucopénie. [notice.txt]",
             answer,
         )
         self.assertIn(
-            "- Affections gastro-intestinales [notice.txt]\n"
-            "  - Fréquent [notice.txt]\n"
+            "- Fréquent [notice.txt]\n"
+            "  - Affections gastro-intestinales [notice.txt]\n"
             "    - Nausées. [notice.txt]",
             answer,
         )
-        self.assertIn("- Affections cardiaques [notice.txt]", answer)
+        self.assertIn(
+            "- Affections cardiaques [notice.txt]", answer
+        )
         self.assertIn("- Palpitations. [notice.txt]", answer)
         self.assertNotIn("Affections cardiaques — Rare:", answer)
         for frequency in (
@@ -1226,10 +1254,14 @@ class RAGPipelineTests(unittest.TestCase):
     ):
         answer = rag_pipeline.answer_question("Question sans sources locales")
 
-        self.assertEqual(
-            answer,
+        self.assertIn(
             "Je ne trouve pas cette information dans les sources locales fournies.",
+            answer,
         )
+        self.assertIn("Réponse courte:", answer)
+        self.assertIn("Sources et autorité:", answer)
+        self.assertIn("Confiance:", answer)
+        self.assertIn("Limites:", answer)
         ask.assert_not_called()
         retrieve_documents.assert_called_once()
 
@@ -1540,6 +1572,27 @@ class RAGPipelineTests(unittest.TestCase):
         )
         self.assertIsNotNone(answers)
         self.assertNotEqual(answers[0].status, "unknown_medicine")
+
+    def test_vitamin_c_aliases_resolve_in_two_medicine_questions(self):
+        resolver = rag_pipeline._load_medicine_resolver()
+        for alias in ("vitamine C", "vitamin C", "ascorbic acid"):
+            result = resolver.resolve(alias)
+            self.assertEqual(result.status, "matched")
+            self.assertEqual(result.record.dci, "acide ascorbique")
+
+        self.assertIn(
+            "acide ascorbique",
+            rag_pipeline._expand_retrieval_query(
+                "Do vitamin C and ramipril interact?"
+            ),
+        )
+        answers = rag_pipeline._infer_rule_answers(
+            "Do vitamin C and ramipril interact?"
+        )
+        self.assertEqual(len(answers), 1)
+        self.assertNotEqual(answers[0].status, "unknown_medicine")
+        self.assertIn("acide ascorbique", answers[0].drugs)
+        self.assertIn("ramipril", answers[0].drugs)
 
 
 class RAGMultiHopQuestionTests(unittest.TestCase):
