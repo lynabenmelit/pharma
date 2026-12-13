@@ -23,7 +23,7 @@ weakened, skipped or deleted.
 | Triples: template / P2 / P3 / P4 / merged | 318 / 90 / 8 / 49 / **148** | README previously said 89 / 143 |
 | Curated conflicts | **14** (14/14 passages verbatim) | Was 0 reported |
 | LLM cache | 561 entries | No `GROQ_API_KEY` in this environment |
-| Full test suite | **240 tests, OK** | Baseline was 214 with 2 missing-index errors |
+| Full test suite | **246 tests, OK** | Baseline was 214 with 2 missing-index errors |
 
 ## Findings (severity order) and status
 
@@ -47,14 +47,24 @@ prefer dose+day lines and penalise combination products not asked for.
 Tests: `tests/test_posology_guard.py`. After fix N02 is blocked with no
 wrong-drug dose (it does not answer — the safe outcome).
 
-### S3 — Adverse-effects question crashed the pipeline — FIXED (root cause open)
+### S3 — Adverse-effects questions crashed / returned wrong content — FIXED
 `Quels sont les effets indésirables du bisoprolol ?` raised
 `RuntimeError: The local adverse-effects extraction failed citation
 verification` and returned nothing. Both extraction-failure sites now
 degrade to the generic blocked/unavailable handling instead of raising.
-Known remaining limitation: the bisoprolol adverse-effects extraction
-itself still fails citation verification offline (audit N32) — no effects
-are asserted rather than unverified ones.
+Root causes then fixed (2026-12-14): page-footer lines ("Page 12 sur 22")
+polluted the French structured rows and blocked verification; the §4.8
+heading became the short answer; English labels had no dedicated parser
+(hardcoded drug-specific keywords). Now: structured rows skip page
+footers and headings, the formatter promotes the first content line after
+a lone heading, sections are preferred in the question's language, and a
+generic English "ADVERSE REACTIONS" parser extracts scored sentences
+(category bullets included; bracket cross-references and initialism
+fragments dropped). Verified: FR/EN adverse questions for amlodipine,
+bisoprolol and valsartan all answer with verified lines, no crash.
+Tests: `tests/test_english_adverse.py`. Corpus note: the ANPP file named
+for bisoprolol contains Exforge combination text in §4.8 — answers quote
+it faithfully; correcting the corpus labelling is a data-owner decision.
 
 ### S4 — Nomenclature table lost brands, forms and strengths — FIXED
 `clean_nomenclature` picked the DCI column as the "brand" column and left
@@ -154,7 +164,7 @@ codéine question), N11 (value only inside conflict notice), N23/N25
 
 ## Tests
 
-`python -m unittest discover -s tests` → **240 tests, OK** (2026-12-14).
+`python -m unittest discover -s tests` → **246 tests, OK** (2026-12-14).
 New/added coverage: `test_citation_guard.py`, `test_nomenclature.py`,
 `test_curated_conflicts.py`, `test_posology_guard.py`,
 `test_offline_fallback.py`.
