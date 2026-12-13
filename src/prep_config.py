@@ -9,6 +9,7 @@ TEXT = DATA / "text"                     # output of src/extract/extractor.py
 TEXT_CLEAN = DATA / "text_clean"         # output of src/extract/prepare.py
 PROVENANCE = DATA / "provenance.csv"
 NOMENCLATURE_XLSX = DATA / "medicaments_40.xlsx"
+NOMENCLATURE_OVERRIDES = DATA / "nomenclature_remarks_overrides.csv"
 
 CLEAN_DOCS_CSV = DATA / "clean_docs.csv"
 REJECTED_CSV = DATA / "rejected.csv"

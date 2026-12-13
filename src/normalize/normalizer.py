@@ -97,7 +97,8 @@ class MedicineResolver:
         if dci_column is None:
             raise ValueError("Nomenclature data must contain a DCI/substance column")
         atc_column = find("atc", "code_atc", "code_atc_indicatif")
-        brand_column = find("brand", "marque", "nom", "denomination", "name")
+        brand_column = find("brand", "marque", "nom_de_marque", "denomination", "name")
+        brands_column = find("brands", "marques")
         dose_column = find("dosage_mg", "dosage", "dose")
         form_column = find("form", "forme", "pharmaceutical_form")
 
@@ -109,13 +110,25 @@ class MedicineResolver:
             dosage = row[dose_column] if dose_column is not None else None
             if dosage is not None and pd.isna(dosage):
                 dosage = None
+            brands: list[str] = []
+            if brands_column is not None and not pd.isna(row[brands_column]):
+                brands = [
+                    brand.strip()
+                    for brand in str(row[brands_column]).split(",")
+                    if brand.strip() and not normalize_name(brand).startswith("dci")
+                ]
+            elif brand_column is not None and not pd.isna(row[brand_column]):
+                brand = str(row[brand_column]).strip()
+                if brand:
+                    brands = [brand]
             records.append(
                 MedicineRecord(
                     dci=str(dci),
                     atc="" if atc_column is None or pd.isna(row[atc_column]) else str(row[atc_column]),
-                    brand="" if brand_column is None or pd.isna(row[brand_column]) else str(row[brand_column]),
+                    brand=brands[0] if brands else "",
                     dosage_mg=float(dosage) if dosage is not None else None,
                     form="" if form_column is None or pd.isna(row[form_column]) else str(row[form_column]),
+                    extra_aliases=tuple(brands[1:]),
                 )
             )
         return cls(records, **kwargs)
