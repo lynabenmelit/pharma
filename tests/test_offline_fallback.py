@@ -62,6 +62,29 @@ class OfflineFallbackTests(unittest.TestCase):
         self.assertIn("[dailymed_valsartan.txt]", answer)
         self.assertNotIn("Groq est indisponible", answer)
 
+    def test_english_posology_from_dailymed_dosage_section(self):
+        from src.search.rag_pipeline import _form_posology_source_answer
+
+        doc = SourceDocument(
+            title="dailymed_amlodipine.txt",
+            content=(
+                "2 DOSAGE AND ADMINISTRATION\n"
+                "Adults\n"
+                "The usual initial antihypertensive oral dose of amlodipine is 5 mg once daily with a maximum dose of\n"
+                "10 mg once daily.\n"
+                "3 DOSAGE FORMS AND STRENGTHS\n"
+                "Tablets 2.5 mg.\n"
+            ),
+            source="",
+            drug_norm="amlodipine",
+        )
+        answer = _form_posology_source_answer(
+            "What is the maximum daily dose of amlodipine?", [doc]
+        )
+        self.assertIsNotNone(answer)
+        self.assertIn("maximum dose of 10 mg once daily", answer)
+        self.assertIn("[dailymed_amlodipine.txt]", answer)
+
     def test_relevant_excerpt_matches_plural_and_synonyms(self):
         doc = SourceDocument(
             title="dzairPharma_valsartan.txt",

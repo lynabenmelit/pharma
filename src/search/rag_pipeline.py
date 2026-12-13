@@ -891,6 +891,60 @@ def _form_atc_source_answer(
     return "\n".join(lines_out) if lines_out else None
 
 
+def _dosage_section_lines(document: SourceDocument) -> list[str] | None:
+    """Return a DailyMed-style dosage section ("DOSAGE AND ADMINISTRATION").
+
+    English labels have no §4.2 numbering: headings look like
+    "2 DOSAGE AND ADMINISTRATION" followed by wrapped prose until the next
+    numbered all-caps section heading.  Table-of-contents occurrences are
+    skipped by requiring a dose-like token shortly after the heading.
+    """
+    lines = read_document_evidence(document).splitlines()
+    dose_like = re.compile(r"\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ml)\b", re.I)
+
+    def is_dosage_heading(line: str) -> bool:
+        normalized = normalize_name(line)
+        return normalized.startswith(
+            "dosage and administration"
+        ) or bool(
+            re.match(r"^\d+\s+dosage and administration\b", normalized)
+        )
+
+    def is_next_section_heading(line: str) -> bool:
+        normalized = normalize_name(line)
+        return bool(
+            re.match(
+                r"^\d+\s+(dosage forms|contraindications|warnings|"
+                r"adverse reactions|description|clinical pharmacology|"
+                r"how supplied|patient counseling)\b",
+                normalized,
+            )
+        )
+
+    for index, line in enumerate(lines):
+        if not is_dosage_heading(line):
+            continue
+        window = lines[index:index + 25]
+        if not any(dose_like.search(candidate) for candidate in window):
+            continue
+        end = next(
+            (
+                candidate_index
+                for candidate_index in range(index + 1, len(lines))
+                if is_next_section_heading(lines[candidate_index])
+            ),
+            min(len(lines), index + 120),
+        )
+        collected = [
+            candidate.strip()
+            for candidate in lines[index + 1:end]
+            if candidate.strip()
+        ]
+        if collected:
+            return _join_wrapped_adverse_effect_lines(collected)
+    return None
+
+
 def _form_posology_source_answer(
     question: str,
     documents: Sequence[SourceDocument],
@@ -973,6 +1027,9 @@ def _form_posology_source_answer(
             ("4", "2"),
             {"posologie", "posology", "dosage"},
         )
+        if not section_lines:
+            # English/DailyMed labels: "DOSAGE AND ADMINISTRATION" section.
+            section_lines = _dosage_section_lines(document)
         if not section_lines:
             continue
         # Never answer a dose question from another medicine's document.
@@ -1958,6 +2015,17 @@ def _join_wrapped_adverse_effect_lines(lines: Sequence[str]) -> list[str]:
         "pour",
         "sous",
         "sur",
+        # English wrapped-line continuations ("maximum dose of / 10 mg ...")
+        "an",
+        "and",
+        "for",
+        "in",
+        "of",
+        "on",
+        "or",
+        "the",
+        "to",
+        "with",
     }
     for raw_line in lines:
         line = raw_line.strip()
