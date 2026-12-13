@@ -123,7 +123,7 @@ pharma/
 │   ├── text/                   # extracted text, mirroring data/raw/
 │   ├── text_clean/             # cleaned text used for chunking
 │   ├── processed/              # space for processed source artifacts
-│   ├── vector_db/              # checked-in semantic vector artifacts
+│   ├── vector_db/              # locally built semantic index (gitignored; rebuild, see below)
 │   ├── provenance.csv          # source registry and provenance metadata
 │   ├── clean_docs.csv          # accepted-document quality metadata
 │   ├── rejected.csv            # rejected documents and reasons
@@ -266,13 +266,12 @@ and dosage forms. Strength and form attributes are associated with active
 ingredients rather than individual brands because the nomenclature records
 them at ingredient level.
 
-The Week 3 P5 graph does not merge all 318 template triples. Its focused
-`triples_p2.csv` input contains 89 rows covering 10 active ingredients: 81 rows
-match the template exactly, and 8 additional `belongs_to` class links are
-sourced from ANSM. P5 then combines those 89 rows with 5 P3 interaction rows
-and 49 P4 contraindication rows, producing the 143-row merged graph. The 318
-and 89 counts describe different scopes, not 229 missing rows; see
-`reports/week3_graph_report.md`.
+The Week 3 P5 graph does not merge all 318 template triples. Verified row
+counts in this checkout (2026-12-14 audit): `triples_p2.csv` has 90 rows,
+`triples_p3.csv` has 8 rows, `triples_p4.csv` has 49 rows, and the merged
+`triples_merged.csv` has 148 rows. Earlier text stating 89 P2 rows and a
+143-row merged graph was stale; see `docs/audit.md`. The 318-row template
+and the focused slices describe different scopes, not missing rows.
 The 30-triple review CSV records 30 `yes` quote-support judgments and 29 `yes`,
 one `unclear` clinical-correctness judgment. Qualified reviewer credentials
 are not established by that CSV, so qualified clinical validation remains
@@ -646,7 +645,7 @@ contains multiple strengths or concentration units.
 | Collected/provenance entries | 132 rows | Entries recorded in `data/provenance.csv`; not a count of accepted cleaned files |
 | Accepted after cleaning | 127 rows | Entries in `data/clean_docs.csv` |
 | Rejected during cleaning | 2 rows | Entries and reasons in `data/rejected.csv` |
-| Retrieval passages | 3,982 | Non-empty records in `data/chunks.jsonl` |
+| Retrieval passages | 4,360 | Non-empty records in `data/chunks.jsonl` (verified 2026-12-14; earlier 3,982 figure was stale) |
 | Evaluation questions | 30 | Questions in `tests/test_questions.json` |
 | Historical comparison subset | 10 | 6 answer questions + 4 refusal/out-of-scope questions, 3 runs each |
 | Historical answer runs per mode | 18 | 6 answer questions × 3 runs; refusal runs are additional |
@@ -694,6 +693,14 @@ details in `reports/provenance_reconciliation.json`.
   immutable inputs. Cleaned outputs and graph CSV files must be regenerated
   through reviewed scripts and committed without force-pushing or rewriting
   shared history.
+- Real semantic disagreements (dose ceilings, ATC codes, indication scope)
+  are annotated in `data/conflicts_curated.csv` (14 conflicts, every quoted
+  passage verified verbatim against the local snapshot by
+  `src/reconcile/curated_conflicts.py`). The intended source is shown as
+  retained and the divergent source is flagged — never silently dropped —
+  both in the UI (`app/app.py`) and appended to pipeline answers. All 14 are
+  AI-annotated and still `pending_pharmacist_review`; see
+  `reports/source_conflicts_curated.json` and `docs/open_questions.md`.
 
 ### Source collection and terms
 
@@ -872,10 +879,13 @@ for interaction questions, to retain both medicine sources alongside ANSM
 evidence).
 
 The BM25 index is built in memory and cached for the process lifetime. Semantic
-retrieval uses the checked-in vector artifacts in `data/vector_db/`, built with
+retrieval uses the locally built vector artifacts in `data/vector_db/`
+(gitignored — **not** checked into git, so a fresh clone must rebuild them
+with `src/search/build_faiss_index.py`), built with
 `intfloat/multilingual-e5-small` (384-dimensional normalized vectors, with
-`query: ` and `passage: ` prefixes). The current chunk hash, metadata order,
-embeddings, and FAISS index all match the corpus. The earlier 3,598 figure was
+`query: ` and `passage: ` prefixes). In this checkout the chunk hash,
+metadata order, embeddings, and FAISS index match the corpus (4,360 chunks;
+see `data/vector_db/index_info.json`). The earlier 3,598 figure was
 stale report text, not 384 passages missing from the current index. Semantic
 retrieval supplements its vector results with BM25 candidates for named
 medicines not represented among those results, avoiding unrelated vector-only
