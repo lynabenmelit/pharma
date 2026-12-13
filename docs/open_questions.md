@@ -46,9 +46,10 @@ These items block or qualify claims in `docs/audit.md` and
 8. **Bisoprolol adverse-effects extraction (N32)** still fails citation
    verification (now graceful, no crash, no fabricated effects). Root
    cause in the §4.8 structured-row extraction needs investigation.
-9. **English questions (N31):** local posology extraction is based on
-   French §4.2 headings; English/DailyMed-structured documents are not
-   covered (values appear only via conflict notices).
+9. **English posology (N31) — CLOSED 2026-12-14:** DailyMed-style dosage
+   sections are now extracted offline; English max-dose questions answer
+   completely with conflicts flagged. Remaining: English adverse-effects
+   structured extraction is covered by the generic excerpt fallback only.
 10. **Combination-vs-single dose specificity (N06):** a paracetamol+codéine
     dose question can surface Panadol Extra (caffeine) lines. Decide how
     strictly product matching must be enforced in the §4.2 ranker.

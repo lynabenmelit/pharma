@@ -5,7 +5,7 @@ Full evidence: `docs/audit.md` · Blockers: `docs/open_questions.md`
 
 ## Result
 
-- **Tests: 239 passed, OK** (`python -m unittest discover -s tests`).
+- **Tests: 240 passed, OK** (`python -m unittest discover -s tests`).
   Baseline was 214 tests with 2 missing-index errors.
 - **36 new adversarial questions** run and manually annotated
   (`reports/new_manual_tests.csv`): 35 checker PASS; the single FAIL is a
@@ -59,7 +59,7 @@ Full evidence: `docs/audit.md` · Blockers: `docs/open_questions.md`
 - All 14 conflict resolutions await pharmacist validation; source reuse
   rights (ANPP/DailyMed/DzairPharma/ANSM) unconfirmed.
 - Incomplete refusals for child weight→dose (N23) and prescription
-  requests (N25); English §4.2 extraction (N31); bisoprolol adverse-effects
+  requests (N25); bisoprolol adverse-effects
   extraction (N32); `data/vector_db/` commit-vs-rebuild decision.
   Details: `docs/open_questions.md`.
 
