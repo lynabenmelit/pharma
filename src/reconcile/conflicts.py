@@ -13,6 +13,10 @@ import subprocess
 import argparse
 from collections.abc import Mapping
 
+from src.reconcile.curated_conflicts import (
+    build_report as build_curated_report,
+    write_report as write_curated_report,
+)
 from src.source_policy import source_priority
 
 
@@ -513,6 +517,14 @@ def reconcile(
         load_reviews(reviews),
     )
     all_conflicts = provenance_conflicts + triple_conflicts
+    try:
+        curated = build_curated_report()
+    except FileNotFoundError:
+        curated = {
+            "counts": {"total": 0, "verified": 0},
+            "verification_errors": [],
+            "conflicts": [],
+        }
     return {
         "git": _git_metadata(),
         "precedence": [
@@ -533,9 +545,13 @@ def reconcile(
         "version_metadata": _version_coverage(provenance),
         "provenance_conflicts": provenance_conflicts,
         "triple_conflicts": triple_conflicts,
+        "curated_conflicts": curated["conflicts"],
+        "curated_conflict_verification_errors": curated["verification_errors"],
         "counts": {
             "provenance_conflicts": len(provenance_conflicts),
             "triple_conflicts": len(triple_conflicts),
+            "curated_conflicts": curated["counts"]["total"],
+            "curated_conflicts_verified": curated["counts"]["verified"],
             "resolved": sum(
                 1 for conflict in all_conflicts
                 if conflict["status"] == "resolved"
@@ -543,6 +559,9 @@ def reconcile(
             "pending_manual_review": sum(
                 1 for conflict in all_conflicts
                 if conflict["status"] == "pending_manual_review"
+            ),
+            "pending_pharmacist_review": curated["counts"].get(
+                "pending_pharmacist_review", 0
             ),
         },
     }
@@ -602,6 +621,11 @@ def main() -> None:
     REPORT.write_text(
         json.dumps(result, indent=2, ensure_ascii=False),
         encoding="utf-8",
+    )
+    curated = write_curated_report()
+    print(
+        "Curated conflicts: "
+        f"{curated['counts']['verified']}/{curated['counts']['total']} verified"
     )
     print(json.dumps(result, indent=2, ensure_ascii=False))
     print(f"\nSaved: {REPORT}")
