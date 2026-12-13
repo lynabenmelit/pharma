@@ -32,6 +32,7 @@ from typing import Any, Iterable, Sequence
 
 from src.llm import ask
 from src.search.rag_pipeline import SourceDocument, retrieve_passages
+from src.verify.citations import enforce_answer_citations
 
 ROOT = Path(__file__).resolve().parents[1]
 PROVENANCE = ROOT / "data" / "provenance.csv"
@@ -104,6 +105,7 @@ class AgentResult:
     documents: list[SourceDocument] = field(default_factory=list)
     tool_calls: list[dict[str, Any]] = field(default_factory=list)
     stopped_reason: str = "final_answer"
+    citation_report: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -113,6 +115,7 @@ class AgentResult:
             "documents": [asdict(document) for document in self.documents],
             "tool_calls": self.tool_calls,
             "stopped_reason": self.stopped_reason,
+            "citation_report": self.citation_report,
         }
 
 
@@ -248,14 +251,21 @@ def _ask_for_action(
     last_error: Exception | None = None
     current_prompt = prompt
     for attempt in range(retries + 1):
+        request_prompt = f"{system}\n\n{current_prompt}"
         if usage is None:
-            raw = ask(current_prompt, system=system, temperature=0)
+            raw = ask(
+                request_prompt,
+                system="",
+                temperature=0.6,
+                response_format={"type": "json_object"},
+            )
         else:
             raw = ask(
-                current_prompt,
-                system=system,
-                temperature=0,
+                request_prompt,
+                system="",
+                temperature=0.6,
                 usage=usage,
+                response_format={"type": "json_object"},
             )
         last_raw = raw
         try:
@@ -418,13 +428,23 @@ def run_agent(
         decision = f"{tool}({json.dumps(arguments, ensure_ascii=False)})"
 
         if tool == "final_answer":
-            answer = arguments["answer"].strip()
+            answer, citation_report = enforce_answer_citations(
+                arguments["answer"].strip(),
+                documents,
+                allow_paraphrase=True,
+            )
             turns.append(
                 AgentTurn(
                     turn=turn_number,
                     llm_decision=decision,
-                    code_action="Stopped the loop: final answer accepted; no tool executed.",
-                    observation="Final answer returned to the caller.",
+                    code_action=(
+                        "Verified the final answer against retrieved source "
+                        "documents."
+                    ),
+                    observation=json.dumps(
+                        citation_report,
+                        ensure_ascii=False,
+                    ),
                 )
             )
             return AgentResult(
@@ -434,6 +454,7 @@ def run_agent(
                 documents=documents,
                 tool_calls=tool_calls,
                 stopped_reason="final_answer",
+                citation_report=citation_report,
             )
 
         try:
@@ -495,6 +516,16 @@ def format_trace(result: AgentResult) -> str:
         lines.append(f"  Observation: {turn.observation}")
         lines.append("")
     lines.append(f"Stopped: {result.stopped_reason}")
+    if result.citation_report:
+        status = (
+            "blocked"
+            if result.citation_report.get("answer_blocked")
+            else "passed"
+        )
+        lines.append(f"Citation verification: {status}")
+        verified = result.citation_report.get("verified", [])
+        if verified:
+            lines.append(f"Verified sources: {', '.join(verified)}")
     lines.append(f"Final answer: {result.answer}")
     return "\n".join(lines)
 

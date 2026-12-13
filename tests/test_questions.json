@@ -66,7 +66,7 @@
       "drugs": [
         "ciprofloxacine"
       ],
-      "expected_sources": ["ciprofloxacine"],
+      "expected_sources": ["anpp_ciprofloxacine.txt"],
       "expected_behavior": "answer",
       "expected_answer": "La ciprofloxacine est indiquée dans le traitement des infections bactériennes à germes sensibles (infections des voies urinaires, infections des voies respiratoires inférieures, infections de la peau et des tissus mous, infections ostéo-articulaires, infections gastro-intestinales et infections intra-abdominales).",
       "expected_values": [

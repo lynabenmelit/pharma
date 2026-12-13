@@ -120,6 +120,24 @@ class RAGPipelineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mode must be"):
             rag_pipeline.retrieve_documents("question", mode="unknown")
 
+    def test_explicit_anpp_request_does_not_return_dailymed_ciprofloxacin(self):
+        question = (
+            "According to the ANPP ciprofloxacin leaflet, what is the serum "
+            "elimination half-life in people with normal kidney function?"
+        )
+        for mode in ("bm25", "semantic", "hybrid"):
+            with self.subTest(mode=mode):
+                documents = rag_pipeline.retrieve_documents(
+                    question,
+                    mode=mode,
+                )
+
+                self.assertTrue(documents)
+                self.assertEqual(
+                    [document.title for document in documents],
+                    ["anpp_ciprofloxacine.txt"],
+                )
+
     @patch("src.search.rag_pipeline._source_urls", return_value={})
     @patch("src.search.rag_pipeline._retrieve_candidates")
     def test_retrieval_excludes_sources_for_other_named_medicines(

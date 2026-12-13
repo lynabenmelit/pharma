@@ -10,6 +10,133 @@ from src import llm
 
 
 class LLMRetryTests(unittest.TestCase):
+    def test_sends_json_mode_and_separates_cache_entries(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "choices": [{
+                "message": {"content": '{"tool":"final_answer"}'},
+                "finish_reason": "stop",
+            }]
+        }
+        response.headers = {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "llm_cache.json"
+            with (
+                patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+                patch.object(llm, "CACHE_FILE", cache_path),
+                patch("src.llm.requests.post", return_value=response) as post,
+            ):
+                llm.ask(
+                    "Respond with JSON",
+                    response_format={"type": "json_object"},
+                )
+                llm.ask("Respond with JSON")
+
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(
+            post.call_args_list[0].kwargs["json"]["response_format"],
+            {"type": "json_object"},
+        )
+        self.assertNotIn(
+            "response_format",
+            post.call_args_list[1].kwargs["json"],
+        )
+
+    def test_omits_empty_system_prompt_and_disables_reasoning_output(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "choices": [{
+                "message": {"content": "OK"},
+                "finish_reason": "stop",
+            }]
+        }
+        response.headers = {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "llm_cache.json"
+            with (
+                patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+                patch.object(llm, "CACHE_FILE", cache_path),
+                patch("src.llm.requests.post", return_value=response) as post,
+            ):
+                self.assertEqual(llm.ask("test prompt", system=""), "OK")
+
+        request = post.call_args.kwargs["json"]
+        self.assertEqual(
+            request["messages"],
+            [{"role": "user", "content": "test prompt"}],
+        )
+        self.assertFalse(request["include_reasoning"])
+
+    def test_retries_empty_completion_with_larger_token_limit(self):
+        empty_response = Mock()
+        empty_response.status_code = 200
+        empty_response.json.return_value = {
+            "choices": [{
+                "message": {"content": None},
+                "finish_reason": "length",
+            }]
+        }
+        empty_response.headers = {}
+        successful_response = Mock()
+        successful_response.status_code = 200
+        successful_response.json.return_value = {
+            "choices": [{
+                "message": {"content": "OK"},
+                "finish_reason": "stop",
+            }]
+        }
+        successful_response.headers = {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "llm_cache.json"
+            with (
+                patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+                patch.object(llm, "CACHE_FILE", cache_path),
+                patch(
+                    "src.llm.requests.post",
+                    side_effect=[empty_response, successful_response],
+                ) as post,
+            ):
+                self.assertEqual(llm.ask("test prompt"), "OK")
+
+        self.assertEqual(post.call_count, 2)
+        self.assertEqual(
+            [
+                call.kwargs["json"]["max_completion_tokens"]
+                for call in post.call_args_list
+            ],
+            list(llm.COMPLETION_TOKEN_LIMITS),
+        )
+
+    def test_persistent_empty_completion_reports_provider_finish_reason(self):
+        response = Mock()
+        response.status_code = 200
+        response.json.return_value = {
+            "choices": [{
+                "message": {"content": ""},
+                "finish_reason": "length",
+            }],
+            "usage": {"completion_tokens": 4096},
+        }
+        response.headers = {}
+
+        with tempfile.TemporaryDirectory() as directory:
+            cache_path = Path(directory) / "llm_cache.json"
+            with (
+                patch.dict(os.environ, {"GROQ_API_KEY": "test-key"}),
+                patch.object(llm, "CACHE_FILE", cache_path),
+                patch("src.llm.requests.post", return_value=response),
+            ):
+                with self.assertRaisesRegex(
+                    llm.LLMUnavailableError,
+                    "finish_reason='length'.*completion_tokens=4096",
+                ):
+                    llm.ask("test prompt")
+
     def test_includes_structured_evidence_in_prompt_and_cache_key(self):
         response = Mock()
         response.status_code = 200

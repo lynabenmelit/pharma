@@ -31,7 +31,7 @@ EN = {"the", "of", "and", "is", "for", "with", "in", "to", "patients", "use"}
 
 
 # ---------- cleaning ----------
-def clean_text(t: str) -> str:
+def clean_text(t: str, drop_repeated_lines: bool = True) -> str:
     t = unicodedata.normalize("NFC", t)
     for a, b in LIGATURES.items():
         t = t.replace(a, b)
@@ -39,11 +39,15 @@ def clean_text(t: str) -> str:
     t = re.sub(r"(\w)-\n(\w)", r"\1\2", t)                  # re-join hyphenated words
     t = re.sub(r"https?://\S+|www\.\S+", "", t)
     lines = [re.sub(r"[ \t]+", " ", l).strip() for l in t.split("\n")]
-    counts = {}
-    for l in lines:
-        if l and len(l) < 80:
-            counts[l] = counts.get(l, 0) + 1
-    lines = [l for l in lines if not (l and len(l) < 80 and counts[l] >= 3)]  # headers/footers
+    if drop_repeated_lines:
+        # Strip page headers/footers. Never applied to the ANSM interaction
+        # thesaurus, where short lines (partners, severity levels) legitimately
+        # repeat hundreds of times.
+        counts = {}
+        for l in lines:
+            if l and len(l) < 80:
+                counts[l] = counts.get(l, 0) + 1
+        lines = [l for l in lines if not (l and len(l) < 80 and counts[l] >= 3)]
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
@@ -115,7 +119,10 @@ def run(text_dir=config.TEXT, out_dir=config.TEXT_CLEAN, provenance=config.PROVE
         source = folder
         if source == "unknown":
             source = pick(m, "source").lower().replace("-", "") or source
-        text = clean_text(p.read_text(encoding="utf-8", errors="ignore"))
+        text = clean_text(
+            p.read_text(encoding="utf-8", errors="ignore"),
+            drop_repeated_lines=(folder != "ansm"),
+        )
 
         # missing values in metadata -> fill
         lang = pick(m, "lang") or detect_lang(text)
