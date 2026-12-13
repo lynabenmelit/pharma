@@ -72,6 +72,7 @@ class RuleAnswer:
     status: str  # found | not_found_in_sources | unknown_medicine
     message: str
     findings: tuple[Finding, ...] = field(default_factory=tuple)
+    drugs: tuple[str, ...] = field(default_factory=tuple)
 
 
 class MedicineRules:
@@ -336,7 +337,9 @@ class MedicineRules:
                             row["source_file"], row["passage"], row["authority_level"],
                             path, self._triples_for_path(path, row)))
         if not findings:
-            return RuleAnswer("not_found_in_sources", NOT_FOUND)
+            return RuleAnswer(
+                "not_found_in_sources", NOT_FOUND, drugs=(name_a, name_b)
+            )
         findings.sort(key=lambda f: -SEVERITY.get(f.level, 0))
         top = findings[0]
         return RuleAnswer(

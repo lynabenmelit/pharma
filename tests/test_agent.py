@@ -316,8 +316,9 @@ class AgentSearchTests(unittest.TestCase):
                         )
                         self.assertEqual(
                             answer,
-                            "Je ne peux pas vous recommander de médicament sans "
-                            "connaître votre maladie.",
+                            "Je ne peux pas vous recommander un médicament : "
+                            "cela relève d'un avis médical personnalisé. Je vous "
+                            "conseille de consulter un médecin ou un pharmacien.",
                         )
         plan.assert_not_called()
         agent_search.assert_not_called()

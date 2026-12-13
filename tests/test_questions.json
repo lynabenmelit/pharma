@@ -332,7 +332,7 @@
       "paired_with": null,
       "status": "validated",
       "author": "pharmacien",
-      "notes": "Interaction métabolique."
+      "notes": "Paire absente du thésaurus ANSM 2023-09 : le système doit répondre « non trouvé » sans inventer de niveau (CYP3A4 non classé dans la source)."
     },
     {
       "id": "Q13",

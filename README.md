@@ -48,7 +48,7 @@ request for planning.
 Recognized personal medication-selection requests are refused before
 retrieval, in either mode. The refusal is:
 
-> Je ne peux pas vous recommander de médicament sans connaître votre maladie.
+>Je ne peux pas vous recommander un médicament : cela relève d'un avis médical personnalisé. Je vous conseille de consulter un médecin ou un pharmacien.
 
 The model is not the primary search index and does not receive the expected
 evaluation answers.
