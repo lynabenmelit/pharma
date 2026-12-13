@@ -5,6 +5,7 @@ from src.agent import (
     AgentResponseError,
     extract_json_object,
     format_trace,
+    retrieve_passages,
     run_agent,
 )
 from src.search.rag_pipeline import SourceDocument
@@ -14,6 +15,11 @@ DOCUMENT = SourceDocument(
     "dailymed_paracetamol.txt",
     "Les effets indésirables du paracétamol comprennent des nausées.",
     "data/text_clean/dailyMed/dailymed_paracetamol.txt",
+)
+VERIFIABLE_DOCUMENT = SourceDocument(
+    DOCUMENT.title,
+    DOCUMENT.content,
+    "",
 )
 
 
@@ -49,7 +55,81 @@ class AgentJsonTests(unittest.TestCase):
 
 
 class AgentLoopTests(unittest.TestCase):
-    @patch("src.agent.retrieve_passages", return_value=[DOCUMENT])
+    def test_standalone_search_respects_explicit_anpp_source(self):
+        documents = retrieve_passages(
+            "According to the ANPP ciprofloxacin leaflet, what is the serum "
+            "elimination half-life in people with normal kidney function?",
+            mode="bm25",
+        )
+
+        self.assertTrue(documents)
+        self.assertEqual(
+            {document.title for document in documents},
+            {"anpp_ciprofloxacine.txt"},
+        )
+
+    @patch("src.agent.retrieve_passages", return_value=[VERIFIABLE_DOCUMENT])
+    @patch(
+        "src.agent.ask",
+        side_effect=[
+            '{"tool":"search_documents","arguments":{"query":"paracetamol"}}',
+            '{"tool":"final_answer","arguments":{"answer":'
+            '"Les effets indésirables du paracétamol comprennent des nausées."}}',
+        ],
+    )
+    def test_final_answer_is_verified_and_cited(
+        self, ask, retrieve_passages
+    ):
+        result = run_agent("Quels effets indésirables du paracétamol ?")
+
+        self.assertIn(
+            "Les effets indésirables du paracétamol comprennent des nausées.",
+            result.answer,
+        )
+        self.assertIn(f"[{DOCUMENT.title}]", result.answer)
+        self.assertFalse(result.citation_report["answer_blocked"])
+        self.assertTrue(result.citation_report["citation_appended"])
+        self.assertEqual(
+            result.citation_report["verified"],
+            [DOCUMENT.title],
+        )
+        self.assertEqual(
+            result.to_dict()["citation_report"],
+            result.citation_report,
+        )
+        self.assertIn(
+            "Tu es un agent de recherche documentaire",
+            ask.call_args_list[0].args[0],
+        )
+        self.assertEqual(ask.call_args_list[0].kwargs["system"], "")
+        self.assertEqual(ask.call_args_list[0].kwargs["temperature"], 0.6)
+        self.assertEqual(
+            ask.call_args_list[0].kwargs["response_format"],
+            {"type": "json_object"},
+        )
+        retrieve_passages.assert_called_once()
+
+    @patch("src.agent.retrieve_passages", return_value=[VERIFIABLE_DOCUMENT])
+    @patch(
+        "src.agent.ask",
+        side_effect=[
+            '{"tool":"search_documents","arguments":{"query":"paracetamol"}}',
+            '{"tool":"final_answer","arguments":{"answer":'
+            '"Le paracétamol provoque toujours une insuffisance rénale."}}',
+        ],
+    )
+    def test_unsupported_final_answer_is_blocked(
+        self, ask, retrieve_passages
+    ):
+        result = run_agent("Quels effets indésirables du paracétamol ?")
+
+        self.assertTrue(result.citation_report["answer_blocked"])
+        self.assertIn("ne peux pas fournir", result.answer)
+        self.assertNotIn("insuffisance rénale", result.answer)
+        self.assertTrue(result.citation_report["unsupported_claims"])
+        retrieve_passages.assert_called_once()
+
+    @patch("src.agent.retrieve_passages", return_value=[VERIFIABLE_DOCUMENT])
     @patch(
         "src.agent.ask",
         side_effect=[
@@ -58,7 +138,7 @@ class AgentLoopTests(unittest.TestCase):
             '{"tool":"get_source_metadata",'
             '"arguments":{"title":"dailymed_paracetamol.txt"}}',
             '{"tool":"final_answer","arguments":{"answer":'
-            '"Des nausées sont mentionnées [dailymed_paracetamol.txt]."}}',
+            '"Les effets indésirables du paracétamol comprennent des nausées."}}',
         ],
     )
     def test_multi_step_loop_executes_search_metadata_then_final(
@@ -76,8 +156,9 @@ class AgentLoopTests(unittest.TestCase):
             "search_documents",
             "get_source_metadata",
         ])
-        self.assertEqual(result.documents, [DOCUMENT])
-        self.assertIn("nausées", result.answer)
+        self.assertEqual(result.documents, [VERIFIABLE_DOCUMENT])
+        self.assertIn(f"[{DOCUMENT.title}]", result.answer)
+        self.assertFalse(result.citation_report["answer_blocked"])
         retrieve_passages.assert_called_once_with(
             "paracetamol effets indesirables", top_k=5, mode="bm25"
         )
@@ -94,7 +175,8 @@ class AgentLoopTests(unittest.TestCase):
     def test_retries_once_when_the_model_returns_prose(self, ask, retrieve_passages):
         result = run_agent("question", max_turns=2)
 
-        self.assertEqual(result.answer, "Réponse valide.")
+        self.assertTrue(result.citation_report["answer_blocked"])
+        self.assertIn("ne peux pas fournir", result.answer)
         self.assertEqual(len(result.turns), 1)
         self.assertEqual(ask.call_count, 2)
         retrieve_passages.assert_not_called()
@@ -155,7 +237,8 @@ class AgentLoopTests(unittest.TestCase):
         self.assertIn("LLM decides:", text)
         self.assertIn("Your code does:", text)
         self.assertIn("Observation:", text)
-        self.assertIn("Final answer: ok", text)
+        self.assertIn("Citation verification: blocked", text)
+        self.assertIn("Final answer: Je ne peux pas fournir", text)
 
 
 if __name__ == "__main__":

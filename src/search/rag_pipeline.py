@@ -26,6 +26,7 @@ from src.verify.citations import (
 ROOT = Path(__file__).resolve().parents[2]
 MAX_CONTEXT_CHARS = 12000
 MAX_CHUNKS_PER_SOURCE = 3
+SOURCE_CONSTRAINED_RETRIEVAL_TOP_K = 1000
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,77 @@ def _source_urls() -> dict[str, str]:
             }
     except (OSError, UnicodeError, KeyError) as error:
         raise RuntimeError(f"Could not read source metadata {provenance}") from error
+
+
+@lru_cache(maxsize=1)
+def _load_medicine_resolver() -> MedicineResolver:
+    import pandas as pd
+
+    nomenclature = ROOT / "data" / "medicaments_clean.csv"
+    if not nomenclature.is_file():
+        raise FileNotFoundError(f"Medicine nomenclature not found: {nomenclature}")
+    return MedicineResolver.from_dataframe(pd.read_csv(nomenclature))
+
+
+def _requested_authorities(question: str) -> set[str]:
+    tokens = set(re.findall(r"[a-z0-9]+", normalize_name(question)))
+    authorities: set[str] = set()
+    if "anpp" in tokens:
+        authorities.add("anpp")
+    if "ansm" in tokens:
+        authorities.add("ansm")
+    if "dailymed" in tokens or {"daily", "med"}.issubset(tokens):
+        authorities.add("dailymed")
+    if "bdpm" in tokens or {"base", "donnees", "publique"}.issubset(tokens):
+        authorities.add("bdpm")
+    if "dzairpharma" in tokens or {"dzair", "pharma"}.issubset(tokens):
+        authorities.add("dzairpharma")
+    if "nomenclature" in tokens:
+        authorities.add("nomenclature")
+    return authorities
+
+
+def _canonical_medicine_terms(question: str) -> list[str]:
+    raw_terms = set(normalize_name(question).split())
+    canonical_terms: list[str] = []
+    resolver = _load_medicine_resolver()
+    for token in raw_terms:
+        if len(token) < 6:
+            continue
+        match = resolver.resolve(token)
+        if match.status != "matched" or match.record is None:
+            continue
+        canonical = normalize_name(match.record.dci)
+        if canonical and canonical not in raw_terms and canonical not in canonical_terms:
+            canonical_terms.append(canonical)
+    return canonical_terms
+
+
+def _filter_candidates_by_authority(
+    candidates: list[dict[str, object]],
+    authorities: set[str],
+) -> list[dict[str, object]]:
+    source_folders = {
+        "anpp": {"anpp"},
+        "ansm": {"ansm"},
+        "dailymed": {"dailymed"},
+        "bdpm": {"basedonneespubliquemedicaments", "bdpm"},
+        "dzairpharma": {"dzairpharma"},
+        "nomenclature": {"nomenclature"},
+    }
+    allowed_folders = set().union(
+        *(source_folders[authority] for authority in authorities)
+    )
+    return [
+        candidate
+        for candidate in candidates
+        if re.sub(
+            r"[^a-z0-9]",
+            "",
+            Path(str(candidate.get("source", ""))).parent.name.casefold(),
+        )
+        in allowed_folders
+    ]
 
 
 def _retrieve_candidates(
@@ -310,6 +382,7 @@ def retrieve_documents(
     interaction_query = _is_interaction_request(question)
     if top_k is None:
         top_k = 5 if interaction_query else 4
+    requested_authorities = _requested_authorities(question)
     source_urls = _source_urls()
     adverse_effect_query = _is_adverse_effect_query(question)
     retrieval_question = (
@@ -319,16 +392,34 @@ def retrieve_documents(
             or interaction_query
             or _is_posology_query(question)
             or _is_contraindication_query(question)
+            or requested_authorities
         )
         else question
     )
+    if requested_authorities:
+        retrieval_question = " ".join(
+            (retrieval_question, *_canonical_medicine_terms(question))
+        )
+    candidate_top_k = (
+        SOURCE_CONSTRAINED_RETRIEVAL_TOP_K
+        if requested_authorities
+        else top_k
+    )
     candidates = _retrieve_candidates(
         retrieval_question,
-        top_k,
+        candidate_top_k,
         mode,
         bm25_weight,
     )
-    candidates = _filter_candidates_by_medicine(question, candidates)
+    if requested_authorities:
+        candidates = _filter_candidates_by_authority(
+            candidates,
+            requested_authorities,
+        )
+    candidates = _filter_candidates_by_medicine(
+        retrieval_question if requested_authorities else question,
+        candidates,
+    )
     if adverse_effect_query:
         candidates = _filter_candidates_by_product_name(question, candidates)
         candidates = _prioritize_adverse_effect_section(question, candidates)
@@ -578,14 +669,31 @@ def retrieve_passages(
 ) -> list[SourceDocument]:
     """Retrieve up to ``top_k`` passages, preferring exact medicine metadata."""
     source_urls = _source_urls()
+    requested_authorities = _requested_authorities(question)
     expanded_question = _expand_retrieval_query(question)
+    if requested_authorities:
+        expanded_question = " ".join(
+            (expanded_question, *_canonical_medicine_terms(question))
+        )
+    candidate_top_k = max(
+        top_k * 8,
+        SOURCE_CONSTRAINED_RETRIEVAL_TOP_K if requested_authorities else 0,
+    )
     candidates = _retrieve_candidates(
         expanded_question,
-        top_k * 8,
+        candidate_top_k,
         mode,
         bm25_weight,
     )
-    candidates = _filter_candidates_by_medicine(question, candidates)
+    if requested_authorities:
+        candidates = _filter_candidates_by_authority(
+            candidates,
+            requested_authorities,
+        )
+    candidates = _filter_candidates_by_medicine(
+        expanded_question if requested_authorities else question,
+        candidates,
+    )
     candidates = _filter_candidates_by_product_name(question, candidates)
     candidates = _prioritize_adverse_effect_section(question, candidates)
     return [

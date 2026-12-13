@@ -7,14 +7,14 @@
     "ocr_garbage": 0,
     "duplicate_of": 2
   },
-  "length_outliers_flagged": 5,
+  "length_outliers_flagged": 6,
   "docs_with_dose_outliers": 86,
   "docs_per_source": {
     "base-donnees_publique.medicaments": 3,
     "ansm": 2,
-    "dzairpharma": 53,
     "anpp": 18,
     "nomenclature": 12,
-    "dailymed": 39
+    "dailymed": 39,
+    "dzairpharma": 53
   }
 }
