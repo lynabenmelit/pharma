@@ -5,7 +5,7 @@ Full evidence: `docs/audit.md` · Blockers: `docs/open_questions.md`
 
 ## Result
 
-- **Tests: 236 passed, OK** (`python -m unittest discover -s tests`).
+- **Tests: 239 passed, OK** (`python -m unittest discover -s tests`).
   Baseline was 214 tests with 2 missing-index errors.
 - **36 new adversarial questions** run and manually annotated
   (`reports/new_manual_tests.csv`): 35 checker PASS; the single FAIL is a
