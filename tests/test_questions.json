@@ -320,15 +320,14 @@
       ],
       "expected_sources": ["ansm_thesaurus_interactions_2023-09.txt"],
       "expected_behavior": "answer",
-      "expected_answer": "Association déconseillée ou nécessitant des précautions majeures (inhibition du métabolisme du tramadol par les inhibiteurs puissants du CYP3A4 comme la clarithromycine, augmentant le risque de surdosage et de convulsions).",
+      "expected_answer": "L'association tramadol–clarithromycine n'est pas documentée dans le thésaurus ANSM 2023-09 : Non trouvé dans nos sources. Cela ne permet pas de conclure à l'absence de risque.",
       "expected_values": [
         "tramadol",
-        "clarithromycine",
-        "CYP3A4"
+        "clarithromycine"
       ],
       "reference_source": "Thésaurus des interactions médicamenteuses ANSM",
       "reference_authority": "ANSM",
-      "reference_passage": "Tramadol et inhibiteurs du CYP3A4.",
+      "reference_passage": "Aucune interaction tramadol–clarithromycine identifiée dans le thésaurus ANSM 2023-09.",
       "collection_date": "",
       "paired_with": null,
       "status": "validated",

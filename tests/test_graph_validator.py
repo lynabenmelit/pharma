@@ -123,7 +123,7 @@ class GraphTripleValidatorTests(unittest.TestCase):
         errors, row_count = validate_triples(triples_path, DEFAULT_VOCABULARY)
 
         self.assertEqual(errors, [])
-        self.assertEqual(row_count, 89)
+        self.assertEqual(row_count, 90)
 
     def test_p3_interaction_triples_match_the_vocabulary_and_sources(self):
         triples_path = ROOT / "data" / "graph" / "triples_p3.csv"
