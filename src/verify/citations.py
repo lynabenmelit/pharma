@@ -59,6 +59,98 @@ def _tokens(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", normalized, flags=re.UNICODE)
 
 
+NEGATIONS = {
+    "non", "ne", "pas", "sans", "jamais", "aucun", "aucune", "contre",
+    "not", "no", "never", "without", "déconseillé", "déconseillée",
+}
+
+
+def _norm_title(text: str) -> str:
+    """Make 'Doliprane\u202f2.4%.txt' equal to 'Doliprane 2.4%.txt'."""
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", str(text))).strip()
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", ".") for n in re.findall(r"\d+(?:[.,]\d+)?", text)}
+
+
+_UNIT = r"(mg|g|kg|µg|μg|mcg|ug|ml|l|ui|h|heures?|jours?|mois|ans)"
+_NUM_UNIT = re.compile(r"(\d+(?:[.,]\d+)?)\s*" + _UNIT + r"\b", re.IGNORECASE)
+
+
+def _flat(text: str) -> str:
+    return re.sub(r"[\u202f\u00a0\s]+", " ", text)
+
+
+def _number_unit_pairs(text: str) -> set[tuple[str, str]]:
+    return {
+        (n.replace(",", "."), u.lower().replace("μ", "µ"))
+        for n, u in _NUM_UNIT.findall(_flat(text))
+    }
+
+
+def _pairs_close(pairs: set, text: str, span: int = 70) -> bool:
+    """All number+unit pairs of a claim must sit within `span` characters of
+    each other in the source (stops '240 mg' + '5 ml' mixed from a dose table)."""
+    flat = _flat(text)
+    where: dict = {}
+    for m in _NUM_UNIT.finditer(flat):
+        key = (m.group(1).replace(",", "."), m.group(2).lower().replace("μ", "µ"))
+        where.setdefault(key, []).append(m.start())
+    if not all(k in where for k in pairs):
+        return False
+    keys = list(pairs)
+    return any(
+        all(any(abs(q - p0) <= span for q in where[k]) for k in keys[1:])
+        for p0 in where[keys[0]]
+    )
+
+
+def _loosely_supported(claim: str, evidence: str, min_overlap: float = 0.6) -> bool:
+    """Accept a cited paraphrase only if, around the source sentence that best
+    matches it: (1) negations agree, (2) every number appears, (3) every
+    number+unit pair (120 mg, 5 ml...) appears, (4) most content words appear."""
+    claim_tokens = _tokens(claim)
+    content = [t for t in claim_tokens if len(t) > 3 or t.isdigit()]
+    if len(content) < 3:
+        return False
+    sentences = [x for x in SOURCE_SENTENCE_BREAKS.split(evidence) if x.strip()]
+    if not sentences:
+        return False
+    cset = set(content)
+    claim_nums = _numbers(claim)
+    claim_pairs = _number_unit_pairs(claim)
+
+    def score(sentence: str) -> int:
+        return len(cset & set(_tokens(sentence)))
+
+    # anchors: source sentences that carry the claim's "120 mg"/"5 ml" pairs
+    anchors = [
+        i for i, x in enumerate(sentences)
+        if claim_pairs and claim_pairs & _number_unit_pairs(x)
+    ] or [
+        i for i, x in enumerate(sentences)
+        if claim_nums & _numbers(_flat(x))
+    ] or list(range(len(sentences)))
+    best = max(anchors, key=lambda i: score(sentences[i]))
+    if score(sentences[best]) == 0:
+        return False
+    if NEGATIONS.intersection(_tokens(sentences[best])) != NEGATIONS.intersection(
+        claim_tokens
+    ):
+        return False
+    # every number must exist in the cited document; every number+unit pair
+    # near the anchor; words may come from the anchor area or the doc header
+    if not claim_nums <= _numbers(_flat(evidence)):
+        return False
+    near = " ".join(sentences[max(0, best - 8): best + 9])
+    if claim_pairs and not _pairs_close(claim_pairs, near):
+        return False
+    context = near + " " + " ".join(sentences[:12])
+    words = set(_tokens(context))
+    return sum(1 for t in content if t in words) / len(content) >= min_overlap
+
+
 def _contains_exact_claim(claim: str, evidence: str) -> bool:
     claim_tokens = _tokens(claim)
     if not claim_tokens:
@@ -222,6 +314,7 @@ def _recover_quoted_source_sentences(
 def verify_claim_support(
     answer: str,
     documents: Iterable[object],
+    allow_paraphrase: bool = False,
 ) -> tuple[str, dict[str, object]]:
     """Keep only claims that exactly occur in their retrieved source text.
 
@@ -249,6 +342,10 @@ def verify_claim_support(
             square or full_width
             for square, full_width in CITATION_PATTERN.findall(line)
         )
+        _title_map = {_norm_title(t): t for t in document_titles}
+        explicit_citations = [
+            _title_map.get(_norm_title(c), c) for c in explicit_citations
+        ]
         without_citations = re.sub(
             r"\s+([.!?,;:])",
             r"\1",
@@ -281,6 +378,14 @@ def verify_claim_support(
                     evidence,
                 )
             ]
+            if allow_paraphrase and not matching_documents and explicit_citations:
+                matching_documents = [
+                    document
+                    for document, evidence in document_evidence
+                    if str(getattr(document, "title", "")).strip()
+                    in explicit_citations
+                    and _loosely_supported(sentence, evidence)
+                ]
             cited_matches = [
                 document
                 for document in matching_documents
@@ -344,6 +449,7 @@ def enforce_answer_citations(
     documents: Iterable[object],
     *,
     strict_ungrounded: bool = False,
+    allow_paraphrase: bool = False,
 ) -> tuple[str, dict[str, object]]:
     """Require verbatim source support and valid citations for every claim.
 
@@ -382,6 +488,14 @@ def enforce_answer_citations(
             if not recovered_report["unsupported_claims"]:
                 cleaned, report = recovered_cleaned, recovered_report
                 recovered_count = len(recovered_pairs)
+    if report["unsupported_claims"] and allow_paraphrase:
+        # last resort: cited paraphrase with same numbers and negations
+        para_cleaned, para_report = verify_claim_support(
+            answer, doc_list, allow_paraphrase=True
+        )
+        if not para_report["unsupported_claims"]:
+            cleaned, report = para_cleaned, para_report
+            report["paraphrase_accepted"] = True
     unsupported_claims = report["unsupported_claims"]
     if unsupported_claims:
         if strict_ungrounded:
