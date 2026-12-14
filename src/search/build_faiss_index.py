@@ -61,11 +61,10 @@ def load_chunks(path: Path) -> list[dict]:
 
 
 def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for block in iter(lambda: fh.read(1 << 20), b""):
-            h.update(block)
-    return h.hexdigest()
+    # LF-normalize before hashing: git autocrlf can rewrite the working
+    # copy to CRLF on checkout, which must not invalidate the index.
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def build_index(

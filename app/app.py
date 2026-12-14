@@ -244,7 +244,87 @@ def _render_source_conflicts(st, question: str) -> None:
             st.caption(f"Note : {conflict['notes']}")
 
 
+def _model_alone_citation_check(text: str) -> dict[str, object]:
+    """Check whether citations in a model-alone answer exist in the corpus."""
+    import re as _re
+
+    cited = sorted(set(_re.findall(r"\[([^\]\[]+\.txt)\]", text)))
+    corpus_names = {
+        path.name.casefold()
+        for path in (PROJECT_ROOT / "data" / "text_clean").rglob("*.txt")
+    }
+    existing = [name for name in cited if name.casefold() in corpus_names]
+    unknown = [name for name in cited if name.casefold() not in corpus_names]
+    return {"cited": cited, "existing": existing, "unknown": unknown}
+
+
+def _render_model_alone_comparison(st, question: str) -> None:
+    """Ask the LLM the same question with NO local sources, for contrast.
+
+    This is the presentation requirement “comparer avec le modèle seul”:
+    the model's unverified answer is shown next to the grounded system
+    answer, and any [file.txt] citations it invents are checked against
+    the local corpus file names.
+    """
+    from src.llm import MODEL, LLMUnavailableError, ask
+
+    st.subheader("Comparaison avec le modèle seul")
+    st.caption(
+        "Même question posée au seul modèle de langage, sans aucune source "
+        "locale. Cette réponse n'est PAS vérifiée : ne l'utilisez pas comme "
+        "source. Le système, lui, ne cite que des passages exacts."
+    )
+    if not st.button(
+        "Interroger le modèle seul (sans sources)",
+        key="model_alone_comparison",
+        use_container_width=True,
+    ):
+        return
+    usage: dict[str, int] = {}
+    try:
+        text = ask(
+            question,
+            system=(
+                "Tu es un assistant médical. Réponds brièvement à la question "
+                "avec tes connaissances générales. Ne cite aucune source que "
+                "tu n'as pas réellement consultée."
+            ),
+            usage=usage,
+        )
+    except LLMUnavailableError as error:
+        st.warning(
+            f"Modèle seul indisponible : {error}. "
+            "Sans clé API et sans réponse en cache pour cette question, "
+            "aucune comparaison n'est possible — le système local, lui, "
+            "a répondu ci-dessus à partir des sources."
+        )
+        return
+    st.text(text)
+    check = _model_alone_citation_check(text)
+    st.caption(f"Modèle : {MODEL} · usage LLM : {usage}")
+    if check["unknown"]:
+        st.warning(
+            f"{len(check['existing'])}/{len(check['cited'])} citation(s) "
+            "renvoient à des fichiers réellement présents dans le corpus "
+            f"local ; citations introuvables localement : "
+            + ", ".join(check["unknown"])
+            + " — elles ne peuvent pas être vérifiées."
+        )
+    elif check["cited"]:
+        st.caption(
+            f"{len(check['existing'])}/{len(check['cited'])} citation(s) "
+            "existent dans le corpus local (existence du fichier seulement "
+            "— le contenu cité n'a pas été vérifié ici)."
+        )
+    else:
+        st.caption(
+            "Aucune citation [fichier] dans la réponse du modèle seul : "
+            "rien à vérifier localement."
+        )
+
+
 def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> None:
+    """Compute the answer and store it in session state for re-display."""
     pipeline = load_pipeline()
     trace = pipeline.ExecutionTrace()
     answer = pipeline.answer_question(
@@ -253,6 +333,15 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         trace=trace,
         agent_mode=agent_mode,
     )
+    st.session_state["last_qa"] = {
+        "question": question,
+        "answer": answer,
+        "trace": trace,
+    }
+
+
+def _display_answer(st, question: str, answer: str, trace) -> None:
+    """Render a previously computed answer (survives button reruns)."""
     st.info(answer.replace("\n", "  \n"))
     _render_source_conflicts(st, question)
     if trace.llm_error:
@@ -350,6 +439,50 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
                     f"Passage exact ({len(document.content)} caractères)"
                 )
                 st.text(document.content)
+
+    _render_model_alone_comparison(st, question)
+
+
+def _render_new_questions_results(st) -> None:
+    """Show the audit's new adversarial questions and their outcomes."""
+    import pandas as pd
+
+    path = PROJECT_ROOT / "reports" / "new_manual_tests.csv"
+    st.markdown("**Questions neuves — audit adversarial (36 questions)**")
+    if not path.is_file():
+        st.caption(f"Résultats introuvables : {path}")
+        return
+    try:
+        frame = pd.read_csv(path, dtype=str).fillna("")
+    except Exception as error:  # keep the page usable if the CSV is broken
+        st.caption(f"Lecture impossible ({error}) : {path}")
+        return
+    passed = int((frame.get("checker_verdict", "") == "PASS").sum())
+    blocked = int((frame.get("answer_blocked", "") == "True").sum())
+    flagged = int((frame.get("conflict_ids", "").str.strip() != "").sum()) \
+        if "conflict_ids" in frame else 0
+    st.markdown(
+        f"**{passed}/{len(frame)} vérifications automatiques PASS · "
+        f"{blocked} réponses bloquées par le garde-fou citations · "
+        f"{flagged} questions avec désaccord de sources signalé**"
+    )
+    st.caption(
+        "Chiffres et limites détaillés dans docs/audit.md et "
+        "reports/final_summary.md : validation pharmacien des 14 conflits "
+        "en attente, synthèse libre via LLM seulement avec clé API, "
+        "249 tests automatisés au vert."
+    )
+    columns = [
+        column
+        for column in (
+            "id", "category", "question", "expected_behavior",
+            "checker_verdict", "answer_blocked", "conflict_ids",
+            "manual_notes",
+        )
+        if column in frame.columns
+    ]
+    if columns:
+        st.dataframe(frame[columns], use_container_width=True, hide_index=True)
 
 
 def _render_evaluation(st) -> None:
@@ -453,6 +586,7 @@ def _render_evaluation(st) -> None:
 
         results = st.session_state.get("dawacheck_eval_results")
         if not results:
+            _render_new_questions_results(st)
             return
         frame = pd.DataFrame(results)
         answered = int((frame["answer_chars"] > 0).sum())
@@ -493,6 +627,7 @@ def _render_evaluation(st) -> None:
             mime="text/csv",
             use_container_width=True,
         )
+        _render_new_questions_results(st)
 
 
 def main() -> None:
@@ -649,7 +784,23 @@ def main() -> None:
                 agent_mode=agent_mode,
             )
 
+    stored_qa = st.session_state.get("last_qa")
+    if stored_qa:
+        _display_answer(
+            st,
+            stored_qa["question"],
+            stored_qa["answer"],
+            stored_qa["trace"],
+        )
+
     _render_evaluation(st)
+
+    st.caption(
+        "Développement assisté par IA (vibe coding) déclaré : une partie du "
+        "code, des tests et de la documentation a été produite avec "
+        "l'aide d'un modèle de langage, puis vérifiée par les tests du "
+        "projet (249 tests) et par relecture des passages sources cités."
+    )
 
 
 if __name__ == "__main__":

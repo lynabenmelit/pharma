@@ -1,0 +1,4 @@
+# Machine-readable corpora/index inputs: keep LF endings stable so hashes
+# recorded at index-build time survive git checkouts (core.autocrlf).
+data/chunks.jsonl text eol=lf
+data/chunks_report.json text eol=lf
