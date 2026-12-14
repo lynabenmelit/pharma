@@ -795,13 +795,6 @@ def main() -> None:
 
     _render_evaluation(st)
 
-    st.caption(
-        "Développement assisté par IA (vibe coding) déclaré : une partie du "
-        "code, des tests et de la documentation a été produite avec "
-        "l'aide d'un modèle de langage, puis vérifiée par les tests du "
-        "projet (249 tests) et par relecture des passages sources cités."
-    )
-
 
 if __name__ == "__main__":
     main()
