@@ -22,205 +22,149 @@ def load_pipeline():
 
 
 def _apply_styles(st) -> None:
-    """Modern, simple light theme (presentation layer only)."""
     st.markdown(
         """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         :root {
-            --dc-ink: #12211c;
-            --dc-muted: #5f7268;
-            --dc-accent: #0e9f6e;
-            --dc-accent-dark: #0b7a55;
-            --dc-accent-soft: #e7f6ef;
-            --dc-paper: #f7faf8;
-            --dc-surface: #ffffff;
-            --dc-border: #dfe8e2;
-            --dc-shadow: 0 1px 3px rgba(18, 33, 28, 0.06), 0 10px 30px rgba(18, 33, 28, 0.06);
-        }
-        html, body, [data-testid="stAppViewContainer"], .stApp {
-            font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-            color: var(--dc-ink);
+            --dc-ink: #e8f0ed;
+            --dc-muted: #a8b8b2;
+            --dc-green: #77d7b5;
+            --dc-green-dark: #5fc7a3;
+            --dc-paper: #0d1516;
+            --dc-surface: #152122;
+            --dc-input: #101b1c;
+            --dc-border: #2b3b3a;
         }
         [data-testid="stAppViewContainer"] {
-            background: linear-gradient(180deg, #e9f4ee 0%, var(--dc-paper) 300px, var(--dc-paper) 100%);
+            background:
+                radial-gradient(ellipse at 12% 0%, #18312d 0, transparent 36rem),
+                var(--dc-paper);
             color: var(--dc-ink);
         }
-        [data-testid="stHeader"] { background: transparent; }
-        [data-testid="stFooter"] { display: none; }
+        [data-testid="stMain"],
+        [data-testid="stMarkdownContainer"],
+        [data-testid="stMarkdownContainer"] p,
+        [data-testid="stWidgetLabel"] p,
+        [data-testid="stText"],
+        label {
+            color: var(--dc-ink);
+        }
+        [data-testid="stHeader"] {
+            background: transparent;
+        }
         .block-container {
-            max-width: 1040px;
-            padding-top: 1.6rem;
+            max-width: 1080px;
+            padding-top: 2.5rem;
             padding-bottom: 4rem;
         }
         h1, h2, h3 {
             color: var(--dc-ink);
-            letter-spacing: -0.02em;
-            font-weight: 700;
-        }
-        [data-testid="stSubheader"] h2 {
-            font-size: 1.22rem;
-            font-weight: 650;
-            margin-bottom: 0.4rem;
+            letter-spacing: -0.035em;
         }
         [data-testid="stCaptionContainer"] p {
             color: var(--dc-muted);
-            font-size: 0.87rem;
-            line-height: 1.5;
         }
-        a { color: var(--dc-accent-dark); text-decoration: none; font-weight: 600; }
-        a:hover { text-decoration: underline; }
         [data-testid="stVerticalBlockBorderWrapper"] {
             background: var(--dc-surface);
-            border: 1px solid var(--dc-border);
-            border-radius: 18px;
-            box-shadow: var(--dc-shadow);
+            border-color: var(--dc-border);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16);
         }
         [data-testid="stTextInput"] input,
-        [data-testid="stTextArea"] textarea,
-        [data-testid="stNumberInput"] input {
+        [data-testid="stTextArea"] textarea {
             border: 1px solid var(--dc-border);
             border-radius: 12px;
-            background-color: var(--dc-surface);
+            background-color: var(--dc-input);
             color: var(--dc-ink);
-            caret-color: var(--dc-accent);
-            transition: border-color 140ms ease, box-shadow 140ms ease;
+            caret-color: var(--dc-green);
         }
         [data-testid="stTextInput"] input::placeholder,
-        [data-testid="stTextArea"] textarea::placeholder { color: #93a79c; opacity: 1; }
+        [data-testid="stTextArea"] textarea::placeholder {
+            color: #9aaba5;
+            opacity: 1;
+        }
         [data-testid="stSelectbox"] [data-baseweb="select"] > div {
-            border: 1px solid var(--dc-border);
+            border-color: var(--dc-border);
             border-radius: 12px;
-            background-color: var(--dc-surface);
+            background-color: var(--dc-input);
             color: var(--dc-ink);
         }
         [data-testid="stTextInput"] input:focus,
-        [data-testid="stTextArea"] textarea:focus,
-        [data-testid="stNumberInput"] input:focus {
-            border-color: var(--dc-accent);
-            box-shadow: 0 0 0 3px rgba(14, 159, 110, 0.18);
-            outline: none;
+        [data-testid="stTextArea"] textarea:focus {
+            border-color: var(--dc-green);
+            box-shadow: 0 0 0 1px var(--dc-green);
         }
-        .stButton > button {
-            min-height: 2.8rem;
-            border-radius: 12px;
-            font-weight: 600;
-            transition: transform 120ms ease, box-shadow 120ms ease, background 120ms ease;
-        }
-        [data-testid="stBaseButton-primary"],
-        .stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, var(--dc-accent), #0d9488);
-            border: none;
-            color: #ffffff;
-            box-shadow: 0 4px 14px rgba(14, 159, 110, 0.30);
-        }
-        [data-testid="stBaseButton-primary"]:hover,
-        .stButton > button[kind="primary"]:hover {
-            filter: brightness(1.06);
-            transform: translateY(-1px);
-            color: #ffffff;
-        }
-        [data-testid="stBaseButton-secondary"],
-        .stButton > button[kind="secondary"] {
-            background: var(--dc-surface);
-            border: 1px solid var(--dc-border);
-            color: var(--dc-ink);
-        }
-        [data-testid="stBaseButton-secondary"]:hover,
-        .stButton > button[kind="secondary"]:hover {
-            border-color: var(--dc-accent);
-            color: var(--dc-accent-dark);
-        }
+        .stButton > button,
         [data-testid="stFormSubmitButton"] > button {
             min-height: 2.8rem;
+            border: 1px solid var(--dc-green);
             border-radius: 12px;
-            font-weight: 600;
-            background: linear-gradient(135deg, var(--dc-accent), #0d9488);
-            border: none;
-            color: #ffffff;
-            box-shadow: 0 4px 14px rgba(14, 159, 110, 0.30);
+            background: var(--dc-green);
+            color: #10211d;
+            font-weight: 650;
+            transition: background 120ms ease, border-color 120ms ease;
         }
+        .stButton > button:hover,
         [data-testid="stFormSubmitButton"] > button:hover {
-            filter: brightness(1.06);
-            transform: translateY(-1px);
-            color: #ffffff;
+            border-color: var(--dc-green-dark);
+            background: var(--dc-green-dark);
+            color: #10211d;
         }
         [data-testid="stExpander"] {
-            border: 1px solid var(--dc-border);
+            border-color: var(--dc-border);
             border-radius: 14px;
             background: var(--dc-surface);
-            box-shadow: 0 1px 3px rgba(18, 33, 28, 0.05);
         }
-        [data-testid="stAlert"] { border-radius: 14px; }
-        [data-testid="stCode"] pre, pre {
-            border-radius: 10px;
-            font-size: 0.82rem;
-        }
-        ::-webkit-scrollbar { width: 10px; height: 10px; }
-        ::-webkit-scrollbar-thumb { background: #c4d4ca; border-radius: 8px; }
-        ::-webkit-scrollbar-track { background: transparent; }
         .dc-hero {
-            text-align: center;
-            margin: 0 0 1.6rem;
-            padding: 2.4rem 1.6rem 2rem;
+            display: flex;
+            align-items: flex-start;
+            gap: 1.1rem;
+            margin: 0 0 1.8rem;
+            padding: 1.6rem 1.8rem;
+            border: 1px solid var(--dc-border);
             border-radius: 24px;
-            background: linear-gradient(135deg, #0a3325 0%, #0e9f6e 135%);
-            box-shadow: 0 18px 40px rgba(10, 51, 37, 0.28);
+            background: linear-gradient(120deg, #18302c, #111b1c 78%);
         }
         .dc-mark {
             display: grid;
+            flex: 0 0 2.8rem;
+            width: 2.8rem;
+            height: 2.8rem;
             place-items: center;
-            width: 3rem;
-            height: 3rem;
-            margin: 0 auto 1rem;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.16);
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            color: #ffffff;
-            font-size: 1.7rem;
-            font-weight: 600;
+            border-radius: 14px;
+            background: var(--dc-green);
+            color: #10211d;
+            font-size: 1.6rem;
+            font-weight: 500;
         }
         .dc-eyebrow {
-            margin: 0 0 0.5rem;
-            color: #7ee2b8;
-            font-size: 0.74rem;
+            margin: 0 0 0.35rem;
+            color: var(--dc-green);
+            font-size: 0.76rem;
             font-weight: 700;
-            letter-spacing: 0.16em;
+            letter-spacing: 0.12em;
             text-transform: uppercase;
         }
         .dc-hero h1 {
             margin: 0;
-            color: #ffffff;
-            font-size: clamp(1.9rem, 4.5vw, 2.7rem);
-            font-weight: 800;
+            font-size: clamp(1.8rem, 4vw, 2.55rem);
             line-height: 1.12;
         }
-        .dc-hero p.dc-sub {
-            max-width: 38rem;
-            margin: 0.7rem auto 0;
-            color: rgba(255, 255, 255, 0.84);
-            font-size: 1.02rem;
-            line-height: 1.6;
-        }
-        .dc-pills {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 0.5rem;
-            margin-top: 1.2rem;
-        }
-        .dc-pill {
-            padding: 0.32rem 0.85rem;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.26);
-            color: #ffffff;
-            font-size: 0.78rem;
-            font-weight: 600;
+        .dc-hero p:last-child {
+            max-width: 42rem;
+            margin: 0.6rem 0 0;
+            color: var(--dc-muted);
+            line-height: 1.55;
         }
         @media (max-width: 640px) {
-            .block-container { padding: 1rem 0.9rem 2.5rem; }
-            .dc-hero { padding: 1.6rem 1rem 1.4rem; border-radius: 18px; }
+            .block-container {
+                padding: 1.2rem 1rem 2.5rem;
+            }
+            .dc-hero {
+                gap: 0.8rem;
+                padding: 1.2rem;
+                border-radius: 18px;
+            }
         }
         </style>
         """,
@@ -701,15 +645,11 @@ def main() -> None:
         """
         <section class="dc-hero">
             <div class="dc-mark" aria-hidden="true">+</div>
-            <p class="dc-eyebrow">DawaCheck · local medicine information</p>
-            <h1>Clear answers, grounded in sources.</h1>
-            <p class="dc-sub">Explore medicine information with the evidence and
-            reasoning shown alongside each answer.</p>
-            <div class="dc-pills">
-                <span class="dc-pill">Sources citées</span>
-                <span class="dc-pill">Trace complète</span>
-                <span class="dc-pill">Conflits signalés</span>
-                <span class="dc-pill">100&nbsp;% local</span>
+            <div>
+                <p class="dc-eyebrow">DawaCheck · local medicine information</p>
+                <h1>Clear answers, grounded in sources.</h1>
+                <p>Explore medicine information with the evidence and reasoning
+                shown alongside each answer.</p>
             </div>
         </section>
         """,
