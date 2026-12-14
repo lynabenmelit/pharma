@@ -21,80 +21,48 @@ def load_pipeline():
     return rag_pipeline
 
 
-def _apply_styles(st, dark: bool = False) -> None:
-    """Presentation theme matching the slide deck, in light or dark mode.
-
-    Palette taken from "DawaCheck blanc v2.pptx": paper #F7F8F5, ink
-    #10231F, accent #0F6E5C, mint #7FD6BE, borders #D5DED8; Inter for UI
-    text and Instrument Serif for headings, as in the slides.  Dark mode
-    keeps the same hues on the deep-green ink background.
-    """
-    if dark:
-        palette = {
-            "ink": "#EDF5F0",
-            "muted": "#9DB8AC",
-            "accent": "#2FBF9B",
-            "accent_dark": "#7FD6BE",
-            "paper": "#0B1A16",
-            "surface": "#14261F",
-            "input": "#0F2019",
-            "border": "#2A4239",
-            "shadow": "0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.35)",
-            "scrollbar": "#335144",
-        }
-    else:
-        palette = {
-            "ink": "#10231F",
-            "muted": "#3F524D",
-            "accent": "#0F6E5C",
-            "accent_dark": "#0F6E5C",
-            "paper": "#F7F8F5",
-            "surface": "#FFFFFF",
-            "input": "#FFFFFF",
-            "border": "#D5DED8",
-            "shadow": "0 1px 3px rgba(16, 35, 31, 0.06), 0 10px 30px rgba(16, 35, 31, 0.06)",
-            "scrollbar": "#B9CBC2",
-        }
-    css = """
+def _apply_styles(st) -> None:
+    """Modern, simple light theme (presentation layer only)."""
+    st.markdown(
+        """
         <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         :root {
-            --dc-ink: %(ink)s;
-            --dc-muted: %(muted)s;
-            --dc-accent: %(accent)s;
-            --dc-accent-dark: %(accent_dark)s;
-            --dc-paper: %(paper)s;
-            --dc-surface: %(surface)s;
-            --dc-input: %(input)s;
-            --dc-border: %(border)s;
-            --dc-shadow: %(shadow)s;
-            --dc-scrollbar: %(scrollbar)s;
-            --dc-brand-dark: #10231F;
-            --dc-brand-accent: #0F6E5C;
-            --dc-brand-mint: #7FD6BE;
+            --dc-ink: #12211c;
+            --dc-muted: #5f7268;
+            --dc-accent: #0e9f6e;
+            --dc-accent-dark: #0b7a55;
+            --dc-accent-soft: #e7f6ef;
+            --dc-paper: #f7faf8;
+            --dc-surface: #ffffff;
+            --dc-border: #dfe8e2;
+            --dc-shadow: 0 1px 3px rgba(18, 33, 28, 0.06), 0 10px 30px rgba(18, 33, 28, 0.06);
         }
         html, body, [data-testid="stAppViewContainer"], .stApp {
             font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
             color: var(--dc-ink);
         }
         [data-testid="stAppViewContainer"] {
-            background: var(--dc-paper);
+            background: linear-gradient(180deg, #e9f4ee 0%, var(--dc-paper) 300px, var(--dc-paper) 100%);
             color: var(--dc-ink);
         }
         [data-testid="stHeader"] { background: transparent; }
         [data-testid="stFooter"] { display: none; }
         .block-container {
             max-width: 1040px;
-            padding-top: 1.4rem;
+            padding-top: 1.6rem;
             padding-bottom: 4rem;
         }
-        h1, h2, h3, [data-testid="stSubheader"] h2 {
-            font-family: "Instrument Serif", Georgia, serif;
+        h1, h2, h3 {
             color: var(--dc-ink);
-            letter-spacing: 0.01em;
-            font-weight: 400;
+            letter-spacing: -0.02em;
+            font-weight: 700;
         }
-        [data-testid="stSubheader"] h2 { font-size: 1.45rem; }
+        [data-testid="stSubheader"] h2 {
+            font-size: 1.22rem;
+            font-weight: 650;
+            margin-bottom: 0.4rem;
+        }
         [data-testid="stCaptionContainer"] p {
             color: var(--dc-muted);
             font-size: 0.87rem;
@@ -113,24 +81,24 @@ def _apply_styles(st, dark: bool = False) -> None:
         [data-testid="stNumberInput"] input {
             border: 1px solid var(--dc-border);
             border-radius: 12px;
-            background-color: var(--dc-input);
+            background-color: var(--dc-surface);
             color: var(--dc-ink);
             caret-color: var(--dc-accent);
             transition: border-color 140ms ease, box-shadow 140ms ease;
         }
         [data-testid="stTextInput"] input::placeholder,
-        [data-testid="stTextArea"] textarea::placeholder { color: var(--dc-muted); opacity: 0.75; }
+        [data-testid="stTextArea"] textarea::placeholder { color: #93a79c; opacity: 1; }
         [data-testid="stSelectbox"] [data-baseweb="select"] > div {
             border: 1px solid var(--dc-border);
             border-radius: 12px;
-            background-color: var(--dc-input);
+            background-color: var(--dc-surface);
             color: var(--dc-ink);
         }
         [data-testid="stTextInput"] input:focus,
         [data-testid="stTextArea"] textarea:focus,
         [data-testid="stNumberInput"] input:focus {
             border-color: var(--dc-accent);
-            box-shadow: 0 0 0 3px rgba(15, 110, 92, 0.22);
+            box-shadow: 0 0 0 3px rgba(14, 159, 110, 0.18);
             outline: none;
         }
         .stButton > button {
@@ -141,14 +109,14 @@ def _apply_styles(st, dark: bool = False) -> None:
         }
         [data-testid="stBaseButton-primary"],
         .stButton > button[kind="primary"] {
-            background: linear-gradient(135deg, var(--dc-brand-accent), #0d9488);
+            background: linear-gradient(135deg, var(--dc-accent), #0d9488);
             border: none;
             color: #ffffff;
-            box-shadow: 0 4px 14px rgba(15, 110, 92, 0.32);
+            box-shadow: 0 4px 14px rgba(14, 159, 110, 0.30);
         }
         [data-testid="stBaseButton-primary"]:hover,
         .stButton > button[kind="primary"]:hover {
-            filter: brightness(1.07);
+            filter: brightness(1.06);
             transform: translateY(-1px);
             color: #ffffff;
         }
@@ -167,13 +135,13 @@ def _apply_styles(st, dark: bool = False) -> None:
             min-height: 2.8rem;
             border-radius: 12px;
             font-weight: 600;
-            background: linear-gradient(135deg, var(--dc-brand-accent), #0d9488);
+            background: linear-gradient(135deg, var(--dc-accent), #0d9488);
             border: none;
             color: #ffffff;
-            box-shadow: 0 4px 14px rgba(15, 110, 92, 0.32);
+            box-shadow: 0 4px 14px rgba(14, 159, 110, 0.30);
         }
         [data-testid="stFormSubmitButton"] > button:hover {
-            filter: brightness(1.07);
+            filter: brightness(1.06);
             transform: translateY(-1px);
             color: #ffffff;
         }
@@ -181,20 +149,23 @@ def _apply_styles(st, dark: bool = False) -> None:
             border: 1px solid var(--dc-border);
             border-radius: 14px;
             background: var(--dc-surface);
-            box-shadow: 0 1px 3px rgba(16, 35, 31, 0.05);
+            box-shadow: 0 1px 3px rgba(18, 33, 28, 0.05);
         }
         [data-testid="stAlert"] { border-radius: 14px; }
-        [data-testid="stCode"] pre, pre { border-radius: 10px; font-size: 0.82rem; }
+        [data-testid="stCode"] pre, pre {
+            border-radius: 10px;
+            font-size: 0.82rem;
+        }
         ::-webkit-scrollbar { width: 10px; height: 10px; }
-        ::-webkit-scrollbar-thumb { background: var(--dc-scrollbar); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: #c4d4ca; border-radius: 8px; }
         ::-webkit-scrollbar-track { background: transparent; }
         .dc-hero {
             text-align: center;
             margin: 0 0 1.6rem;
             padding: 2.4rem 1.6rem 2rem;
             border-radius: 24px;
-            background: linear-gradient(135deg, var(--dc-brand-dark) 0%%, var(--dc-brand-accent) 135%%);
-            box-shadow: 0 18px 40px rgba(16, 35, 31, 0.30);
+            background: linear-gradient(135deg, #0a3325 0%, #0e9f6e 135%);
+            box-shadow: 0 18px 40px rgba(10, 51, 37, 0.28);
         }
         .dc-mark {
             display: grid;
@@ -203,15 +174,15 @@ def _apply_styles(st, dark: bool = False) -> None:
             height: 3rem;
             margin: 0 auto 1rem;
             border-radius: 16px;
-            background: rgba(255, 255, 255, 0.14);
-            border: 1px solid rgba(255, 255, 255, 0.26);
-            color: var(--dc-brand-mint);
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
             font-size: 1.7rem;
             font-weight: 600;
         }
         .dc-eyebrow {
             margin: 0 0 0.5rem;
-            color: var(--dc-brand-mint);
+            color: #7ee2b8;
             font-size: 0.74rem;
             font-weight: 700;
             letter-spacing: 0.16em;
@@ -220,10 +191,9 @@ def _apply_styles(st, dark: bool = False) -> None:
         .dc-hero h1 {
             margin: 0;
             color: #ffffff;
-            font-family: "Instrument Serif", Georgia, serif;
-            font-size: clamp(2.1rem, 5vw, 3.1rem);
-            font-weight: 400;
-            line-height: 1.1;
+            font-size: clamp(1.9rem, 4.5vw, 2.7rem);
+            font-weight: 800;
+            line-height: 1.12;
         }
         .dc-hero p.dc-sub {
             max-width: 38rem;
@@ -253,8 +223,9 @@ def _apply_styles(st, dark: bool = False) -> None:
             .dc-hero { padding: 1.6rem 1rem 1.4rem; border-radius: 18px; }
         }
         </style>
-        """ % palette
-    st.markdown(css, unsafe_allow_html=True)
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def _render_source_conflicts(st, question: str) -> None:
@@ -725,16 +696,7 @@ def main() -> None:
         page_icon="💊",
         layout="wide",
     )
-    if "dc_dark_mode" not in st.session_state:
-        st.session_state["dc_dark_mode"] = False
-    _theme_spacer, theme_column = st.columns([6, 1])
-    with theme_column:
-        st.toggle(
-            "Mode sombre",
-            key="dc_dark_mode",
-            help="Basculer entre le thème clair de la présentation et le thème sombre",
-        )
-    _apply_styles(st, dark=bool(st.session_state["dc_dark_mode"]))
+    _apply_styles(st)
     st.markdown(
         """
         <section class="dc-hero">
