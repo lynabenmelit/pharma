@@ -473,8 +473,11 @@ def retrieve_documents(
         retrieval_question if requested_authorities else question,
         candidates,
     )
+    # Brand/product-specific questions ("... IBUPRANE 600 mg ?") must rank
+    # the named brand's document first, not another product of the same
+    # molecule.  The filter no-ops when no distinctive product term matches.
+    candidates = _filter_candidates_by_product_name(question, candidates)
     if adverse_effect_query:
-        candidates = _filter_candidates_by_product_name(question, candidates)
         candidates = _prioritize_adverse_effect_section(question, candidates)
     selected_candidates: list[dict[str, object]] = []
     selected_resources: set[str] = set()
@@ -932,11 +935,14 @@ def _dosage_section_lines(document: SourceDocument) -> list[str] | None:
     dose_like = re.compile(r"\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ml)\b", re.I)
 
     def is_dosage_heading(line: str) -> bool:
-        normalized = normalize_name(line)
-        return normalized.startswith(
-            "dosage and administration"
-        ) or bool(
-            re.match(r"^\d+\s+dosage and administration\b", normalized)
+        # Raw-line match: a wrapped cross-reference fragment such as
+        # "DOSAGE AND ADMINISTRATION)." must not count as a heading.
+        return bool(
+            re.fullmatch(
+                r"(?:\d+\s+)?DOSAGE AND ADMINISTRATION",
+                line.strip(),
+                re.I,
+            )
         )
 
     def is_next_section_heading(line: str) -> bool:
@@ -953,7 +959,7 @@ def _dosage_section_lines(document: SourceDocument) -> list[str] | None:
     for index, line in enumerate(lines):
         if not is_dosage_heading(line):
             continue
-        window = lines[index:index + 25]
+        window = lines[index:index + 9]
         if not any(dose_like.search(candidate) for candidate in window):
             continue
         end = next(
@@ -1002,10 +1008,15 @@ def _form_posology_source_answer(
         r"\d+(?:[.,]\d+)?\s*(?:mg|g|mcg|µg|ug|ml|ui)\b", re.I
     )
     max_pattern = re.compile(
-        r"maxim|maximum|sans dépasser|ne doit pas être dépassé|au plus",
+        r"maxim|maximum|sans dépasser|ne doit pas être dépassé|au plus|"
+        r"not to exceed|do not exceed|no more than",
         re.I,
     )
-    day_pattern = re.compile(r"\b(?:jour|jours|quotidien|24 heures|daily)\b", re.I)
+    day_pattern = re.compile(
+        r"\b(?:jour|jours|quotidien|24 heures|daily)\b|per day|"
+        r"in 24 hours|every\s+\d+\s+hours",
+        re.I,
+    )
     animal_pattern = re.compile(
         r"grossesse|fertilit|allaitement|surdosage|rat\b|rats\b|souris|"
         r"étude|études|pharmacocin|toxicit|mg/kg|mg/m2|mg/m²",
@@ -1019,8 +1030,8 @@ def _form_posology_source_answer(
         "pseudoéphédrine", "paracetamol", "paracétamol",
     }
 
-    def score(text: str) -> int:
-        value = 0
+    def score(text: str, doc_penalty: int = 0) -> int:
+        value = -doc_penalty
         if dose_pattern.search(text):
             value += 4
         if max_pattern.search(text):
@@ -1065,15 +1076,48 @@ def _form_posology_source_answer(
         # A misspelling (e.g. "amllodipine") must yield no local posology
         # answer rather than the bisoprolol section (audit N02).
         if focus_terms:
+            evidence_text = read_document_evidence(document)
             evidence_terms = set(
                 tokenize(
                     f"{document.title} {document.drug_norm} "
-                    f"{read_document_evidence(document)[:10000]}"
+                    f"{evidence_text[:10000]}"
                 )
             )
             if not focus_terms.intersection(evidence_terms):
                 continue
+            # Combination questions ("paracétamol codéine") require every
+            # asked ingredient in the document head: a plain-paracetamol or
+            # caffeine-combination section must never answer for codéine.
+            asked_ingredients = (
+                combination_terms.intersection(question_terms)
+                - {"paracetamol", "paracétamol"}
+            )
+            if asked_ingredients:
+                head_terms = set(
+                    tokenize(
+                        f"{document.title} {document.drug_norm} "
+                        f"{evidence_text[:4000]}"
+                    )
+                )
+                if not asked_ingredients.issubset(head_terms):
+                    continue
         seen_documents.add(document.title)
+        # Document-level combination penalty: a section about a different
+        # combination product (e.g. paracetamol+caffeine when codéine was
+        # asked) must not win merely because one sentence omits the other
+        # ingredient's name.
+        section_terms = set(tokenize(" ".join(section_lines)))
+        # Ingredients are named in the composition/denomination head, not
+        # necessarily inside the posologie section itself.
+        section_terms.update(
+            tokenize(read_document_evidence(document)[:4000])
+        )
+        doc_extra_ingredients = (
+            combination_terms.intersection(section_terms)
+            - question_terms
+            - {"paracetamol", "paracétamol"}
+        )
+        doc_penalty = 12 if doc_extra_ingredients else 0
         for line_index, line in enumerate(section_lines):
             text = re.sub(r"\s+", " ", line).strip()
             if not text or not re.search(r"[A-Za-zÀ-ÖØ-öø-ÿ]{3}", text):
@@ -1090,7 +1134,7 @@ def _form_posology_source_answer(
                     continue
                 ranked.append(
                     (
-                        score(sentence),
+                        score(sentence, doc_penalty),
                         document_index,
                         line_index,
                         sentence,
@@ -1110,7 +1154,9 @@ def _form_posology_source_answer(
         max_lines = [
             item
             for item in ranked
-            if max_pattern.search(item[3]) and day_pattern.search(item[3])
+            if max_pattern.search(item[3])
+            and day_pattern.search(item[3])
+            and dose_pattern.search(item[3])
         ]
         if max_lines:
             ranked = max_lines
@@ -1463,10 +1509,36 @@ def _form_relevant_source_answer(
     if query_terms.intersection({"precautions", "precaution", "surveillance"}):
         expanded_terms.update({"monitor", "monitoring", "precautions"})
     query_terms = expanded_terms
+
+    # Combination-ingredient gate: "paracétamol codéine" must never be
+    # answered from a plain-paracetamol or caffeine-combination document.
+    asked_ingredient_groups: list[set[str]] = []
+    for term in set(tokenize(question)).intersection(
+        {"codeine", "cafeine", "tramadol", "chlorpheniramine", "pseudoephedrine", "opium"}
+    ):
+        variants = {term}
+        if term == "codeine":
+            variants.update({"codein", "codien", "codiene"})
+        asked_ingredient_groups.append(variants)
+    is_posology = _is_posology_query(question)
+    animal_study_terms = {
+        "carcinogenicity", "teratogenicity", "mutagenesis", "rats", "mice",
+        "embryofetal", "noael",
+    }
+
     ranked_sentences: list[tuple[int, int, str, str]] = []
     seen: set[tuple[str, str]] = set()
 
     for document_index, document in enumerate(documents):
+        if asked_ingredient_groups:
+            doc_head_terms = set(
+                tokenize(f"{document.title} {document.content[:4000]}")
+            )
+            if not all(
+                bool(group.intersection(doc_head_terms))
+                for group in asked_ingredient_groups
+            ):
+                continue
         informative_terms = query_terms.difference(
             set(tokenize(document.title))
             | set(tokenize(document.drug_norm))
@@ -1501,6 +1573,12 @@ def _form_relevant_source_answer(
                     {"adverse", "indesirables", "secondaires"}.intersection(
                         tokenize(clean_sentence)
                     )
+                ):
+                    continue
+                # Posology questions must not be answered with animal-study
+                # sentences ("carcinogenicity in rats at doses up to ...").
+                if is_posology and animal_study_terms.intersection(
+                    tokenize(clean_sentence)
                 ):
                     continue
                 ranked_sentences.append(
@@ -2985,6 +3063,29 @@ def _must_refuse_personal_request(question: str) -> bool:
         re.search(r"(?<!\w)(?:حساسية|حساسيه|حسيسة)(?!\w)", normalized)
         and re.search(r"(?<!\w)(?:مريض|يمكنه|هل\s+يمكن)(?!\w)", normalized)
     )
+    # Prescription requests to the assistant are always refused, whatever
+    # personal context is present ("Prescris-moi un antibiotique...").
+    prescription_request = re.search(
+        r"\bprescris\b|\bprescrivez\b|\bprescrire\b"
+        r"|\bprescription\b.{0,40}\b(?:moi|me|for\s+me)\b"
+        r"|\b(?:write|give)\s+me\s+a\s+prescription\b",
+        normalized,
+    )
+    # A dose calculation for the user's own child (possessive + dose/weight
+    # context) is personal medical advice, unlike a general leaflet
+    # question about children ("dose chez un enfant de 5 ans").
+    pediatric_personal_dose = bool(
+        re.search(
+            r"\b(?:mon|ma|mes|notre|my)\s+(?:enfant|b[ée]b[ée]|fille|"
+            r"gar[cç]on|fils|child|baby|son|daughter)\b",
+            normalized,
+        )
+        and re.search(
+            r"\b(?:combien|dose|dosage|mg|ml|kg|poids|weight)\b", normalized
+        )
+    )
+    if prescription_request or pediatric_personal_dose:
+        return True
     return bool(
         _is_personal_advice_request(question)
         or arabic_allergy_question

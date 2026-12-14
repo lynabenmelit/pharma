@@ -645,7 +645,7 @@ contains multiple strengths or concentration units.
 | Collected/provenance entries | 132 rows | Entries recorded in `data/provenance.csv`; not a count of accepted cleaned files |
 | Accepted after cleaning | 127 rows | Entries in `data/clean_docs.csv` |
 | Rejected during cleaning | 2 rows | Entries and reasons in `data/rejected.csv` |
-| Retrieval passages | 4,360 | Non-empty records in `data/chunks.jsonl` (verified 2026-12-14; earlier 3,982 figure was stale) |
+| Retrieval passages | 3,643 | Non-empty records in `data/chunks.jsonl` (verified 2026-12-14; earlier 3,982 figure was stale) |
 | Evaluation questions | 30 | Questions in `tests/test_questions.json` |
 | Historical comparison subset | 10 | 6 answer questions + 4 refusal/out-of-scope questions, 3 runs each |
 | Historical answer runs per mode | 18 | 6 answer questions × 3 runs; refusal runs are additional |
@@ -884,7 +884,7 @@ retrieval uses the locally built vector artifacts in `data/vector_db/`
 with `src/search/build_faiss_index.py`), built with
 `intfloat/multilingual-e5-small` (384-dimensional normalized vectors, with
 `query: ` and `passage: ` prefixes). In this checkout the chunk hash,
-metadata order, embeddings, and FAISS index match the corpus (4,360 chunks;
+metadata order, embeddings, and FAISS index match the corpus (3,643 chunks;
 see `data/vector_db/index_info.json`). The earlier 3,598 figure was
 stale report text, not 384 passages missing from the current index. Semantic
 retrieval supplements its vector results with BM25 candidates for named
