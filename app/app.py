@@ -14,6 +14,7 @@ It never diagnoses, prescribes or gives personalised medical advice.
 from __future__ import annotations
 
 import csv
+import hashlib
 import html
 import inspect
 import io
@@ -22,6 +23,7 @@ import re
 import sys
 import time
 import unicodedata
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
@@ -177,7 +179,38 @@ def _chip(text: str, tone: str = "neutral") -> str:
     return f'<span class="dc-chip dc-{tone}">{_e(text)}</span>'
 
 
-def _format_answer_html(answer: str) -> str:
+def _fr_date(value: str) -> str:
+    """Show a stored date (MM/DD/YYYY or ISO) as DD/MM/YYYY; display only."""
+    for pattern in ("%m/%d/%Y", "%Y-%m-%d"):
+        try:
+            return datetime.strptime(value.strip(), pattern).strftime("%d/%m/%Y")
+        except ValueError:
+            continue
+    return value
+
+
+def _file_key(name: str) -> str:
+    return _norm_file(Path(str(name)).name)
+
+
+def _anchor(name: str) -> str:
+    return "src-" + hashlib.sha1(_file_key(name).encode("utf-8")).hexdigest()[:10]
+
+
+def _format_answer_html(answer: str, documents=()) -> str:
+    """Escape the answer; with documents, turn [file.txt] into numbered links."""
+    numbers: dict[str, int] = {}
+    for document in documents:
+        numbers.setdefault(_file_key(document.title), len(numbers) + 1)
+
+    def badge(match):
+        name = html.unescape(match.group(1))
+        number = numbers.get(_file_key(name))
+        if number is None:
+            return match.group(0)
+        return (f'<a class="dc-cite" href="#{_anchor(name)}" '
+                f'title="{_e(name)}">{number}</a>')
+
     labels = (
         "Réponse courte|Explication|Sources et autorité|Confiance|Limites|"
         "Short answer|Explanation|Sources and authority|Confidence|Limits"
@@ -189,8 +222,24 @@ def _format_answer_html(answer: str) -> str:
         escaped = re.sub(
             rf"^(\s*)({labels})\s*:", r"\1<strong>\2</strong> :", escaped
         )
+        escaped = re.sub(
+            r"((?:collecte|publication|collected|published)\s*:\s*)([0-9/-]{8,10})",
+            lambda m: m.group(1) + _fr_date(m.group(2)), escaped)
+        if documents:
+            escaped = re.sub(r"\[([^\]\[]+\.txt)\]", badge, escaped)
         lines.append(escaped)
     return "<br>".join(lines)
+
+
+def _answer_body_html(answer: str, documents) -> str:
+    """Short answer first and large; everything after it in quieter text."""
+    formatted = _format_answer_html(answer, documents)
+    parts = re.split(r"(?=<strong>(?:Explication|Explanation)</strong>)", formatted, maxsplit=1)
+    if len(parts) != 2:
+        return f'<div class="dc-answer">{formatted}</div>'
+    lead = "<br>".join(line for line in parts[0].split("<br>")
+                       if line.strip() and not line.startswith("Question"))
+    return f'<div class="dc-lead">{lead}</div><div class="dc-more">{parts[1]}</div>'
 
 
 # --------------------------------------------------------------------------
@@ -342,6 +391,15 @@ a{color:var(--dc-teal);}
   .dc-top .dc-title{font-size:1.9rem;}
 }
 /* modern finish */
+.block-container{padding-top:2.2rem;}
+.dc-top{padding:.8rem 1.1rem;margin-bottom:.5rem;}
+.dc-disclaimer{padding:.45rem .9rem;font-size:.84rem;margin-bottom:.4rem;}
+.dc-cite{display:inline-block;min-width:1.35rem;text-align:center;border-radius:999px;background:#0F6E5C;
+  color:#fff!important;font-size:.75rem;font-weight:700;text-decoration:none!important;margin:0 .1rem;padding:0 .3rem;}
+.dc-src{scroll-margin-top:5rem;}
+.dc-src:target{border-color:var(--dc-teal);box-shadow:0 0 0 3px rgba(42,165,141,.45);}
+.dc-lead{font-size:1.25rem;line-height:1.6;margin-bottom:.8rem;}
+.dc-more{font-size:.92rem;line-height:1.6;color:var(--dc-muted);border-top:1px solid var(--dc-line);padding-top:.7rem;}
 [data-testid="stAppViewContainer"]{background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(63,182,160,.14),transparent 70%),
   radial-gradient(45rem 25rem at 0% 0%,rgba(99,132,255,.09),transparent 70%);}
 .dc-top{border:1px solid var(--dc-line);border-radius:22px;padding:1.4rem 1.5rem;background:var(--dc-card);
@@ -496,7 +554,7 @@ def _unique_documents(documents) -> list:
     return unique
 
 
-def _source_card_html(document, rank_label: str = "") -> str:
+def _source_card_html(document, rank_label: str = "", anchor: str = "") -> str:
     meta = _source_meta(document)
     url = _safe_url(getattr(document, "official_url", "") or meta["url"])
     link = (f'<a href="{_e(url)}" target="_blank" rel="noopener noreferrer">'
@@ -505,16 +563,16 @@ def _source_card_html(document, rank_label: str = "") -> str:
     if meta["source"]:
         details.append(_e(meta["source"]))
     if meta["collected_on"]:
-        details.append(f"collecté le {_e(meta['collected_on'])}")
+        details.append(f"collecté le {_e(_fr_date(meta['collected_on']))}")
     if meta["published_on"]:
-        details.append(f"publié le {_e(meta['published_on'])}")
+        details.append(f"publié le {_e(_fr_date(meta['published_on']))}")
     if meta["version"]:
         details.append(f"version : {_e(meta['version'])}")
     if not details:
         details.append("métadonnées de provenance non trouvées dans data/provenance.csv")
     head_right = f"{_authority_meter(meta['rank'])}{_e(meta['label'])}"
     return (
-        '<div class="dc-src"><div class="dc-src-head">'
+        f'<div class="dc-src" id="{anchor}"><div class="dc-src-head">'
         f'<span class="dc-src-title">{_e(rank_label)}{_e(document.title)}</span>'
         f'<span class="dc-help" style="margin:0">{head_right}</span></div>'
         f'<div class="dc-src-meta">{" · ".join(details)}'
@@ -533,8 +591,9 @@ def _render_sources(st, trace) -> None:
     _html(st, '<p class="dc-help">Autorité : plus la jauge est remplie, plus la source '
               'est prioritaire (nomenclature nationale, ANPP, ANSM/BDPM, DailyMed, '
               'DzairPharma). Dépliez un passage pour lire le texte exact.</p>')
-    for document in documents:
-        _html(st, _source_card_html(document))
+    for number, document in enumerate(documents, start=1):
+        _html(st, _source_card_html(document, rank_label=f"{number}. ",
+                                    anchor=_anchor(document.title)))
 
 
 def _conflict_side(side_html_class: str, heading: str, conflict: dict, side: str) -> str:
@@ -716,6 +775,9 @@ def _render_answer(st, question: str, mode: str, agent_mode: bool = False) -> No
         "mode": mode,
         "agent_mode": agent_mode,
     }
+    history = [item for item in st.session_state.get("dawacheck_history", [])
+               if item["question"] != question]
+    st.session_state["dawacheck_history"] = [st.session_state["last_qa"], *history][:5]
 
 
 def _display_answer(st, question: str, answer: str, trace) -> None:
@@ -724,7 +786,7 @@ def _display_answer(st, question: str, answer: str, trace) -> None:
     _banner(st, tone, title, text)
     _html(st, f'<div class="dc-card"><div class="dc-help" style="margin-bottom:.3rem">'
               f'Question : {_e(question)}</div>'
-              f'<div class="dc-answer">{_format_answer_html(answer)}</div>'
+              f'{_answer_body_html(answer, _unique_documents(trace.retrieved_documents) if kind != "abstain" else [])}'
               f'{"" if kind == "abstain" else _verification_chips(trace)}</div>')
     if trace.llm_error:
         st.warning(
@@ -1107,9 +1169,6 @@ def _no_answer_yet(st) -> None:
 
 
 def _render_question_tab(st) -> None:
-    _html(st, '<div class="dc-h" style="margin-top:.2rem">Poser une question</div>')
-    _html(st, '<p class="dc-help">Recherche dans les sources locales. Pour toute décision '
-              'concernant un patient ou un traitement, demandez à un pharmacien ou à un médecin.</p>')
     form_kind = st.radio(
         "Type de requête",
         options=["Question libre", "Interaction entre deux médicaments"],
@@ -1121,6 +1180,7 @@ def _render_question_tab(st) -> None:
         with st.form("free_question_form"):
             question = st.text_area(
                 "Votre question",
+                key="question_text",
                 placeholder="Ex. : Quelle est la forme et le dosage du méloxicam ?",
                 height=100,
             )
@@ -1178,6 +1238,14 @@ def _render_question_tab(st) -> None:
                 with st.spinner("Recherche et vérification en cours…"):
                     _render_answer(st, question, interaction_mode)
 
+    history = st.session_state.get("dawacheck_history", [])
+    if len(history) > 1:
+        with st.expander("Questions récentes"):
+            for index, item in enumerate(history):
+                st.button(item["question"], key=f"history_{index}",
+                          on_click=lambda entry=item: st.session_state.update(last_qa=entry),
+                          **_stretch(st.button))
+
     stored = st.session_state.get("last_qa")
     if stored:
         _html(st, f'<div class="dc-chips">{_chip("Méthode : " + SEARCH_MODES.get(stored.get("mode", "bm25"), "BM25"))}'
@@ -1191,7 +1259,14 @@ def main() -> None:
 
     st.set_page_config(page_title="DawaCheck", page_icon="💊", layout="wide")
     dark = st.session_state.get("dark_mode", False)
-    _, toggle_column = st.columns([14, 1])
+    header_column, toggle_column = st.columns([14, 1], vertical_alignment="center")
+    with header_column:
+        _html(st, """
+<div class="dc-top"><div class="dc-brand"><div class="dc-logo" aria-hidden="true"><div class="dc-capsule"></div></div>
+<div><p class="dc-title">DawaCheck</p>
+<p class="dc-sub">Réponses sourcées sur les médicaments : chaque information renvoie au passage exact.</p></div></div>
+<span class="dc-badge-local">Local-first · recherche documentaire</span></div>
+""")
     with toggle_column:
         st.button(
             "",
@@ -1201,12 +1276,6 @@ def main() -> None:
             on_click=lambda: st.session_state.update(dark_mode=not dark),
         )
     _apply_styles(st, dark)
-    _html(st, """
-<div class="dc-top"><div class="dc-brand"><div class="dc-logo" aria-hidden="true"><div class="dc-capsule"></div></div>
-<div><p class="dc-title">DawaCheck</p>
-<p class="dc-sub">Réponses sourcées sur les médicaments : chaque information renvoie au passage exact.</p></div></div>
-<span class="dc-badge-local">Local-first · recherche documentaire</span></div>
-""")
     _html(st, f'<div class="dc-disclaimer"><b>Périmètre :</b> {_e(DISCLAIMER)}</div>')
 
     tab_qa, tab_trace, tab_compare, tab_eval, tab_dose = st.tabs([
@@ -1235,7 +1304,6 @@ def main() -> None:
     with tab_dose:
         _render_dose_tool(st)
 
-    _html(st, f'<div class="dc-foot">{_e(DISCLAIMER)}<br>{_e(AI_NOTE)}</div>')
 
 
 if __name__ == "__main__":
