@@ -196,7 +196,26 @@ def _format_answer_html(answer: str) -> str:
 # --------------------------------------------------------------------------
 # Styles (light, clinical teal — DawaCheck deck palette)
 # --------------------------------------------------------------------------
-def _apply_styles(st) -> None:
+_DARK_CSS = """
+<style>
+:root{--dc-ink:#ECEEF0;--dc-muted:#A4ACB4;--dc-teal:#6FBFAE;--dc-teal-dark:#9AD3C6;--dc-mint:#333A42;
+ --dc-mint-soft:#1F2328;--dc-paper:#121416;--dc-card:#1A1D21;--dc-line:#2F343B;--dc-slate:#C5CCD6;--dc-slate-bg:#22272E;
+ --dc-amber:#F0CD78;--dc-amber-bg:#2C2616;--dc-red:#F0A6A6;--dc-red-bg:#321D1F;}
+.stApp,[data-testid="stAppViewContainer"]{background:var(--dc-paper);}
+.dc-b-abstain p{color:var(--dc-slate);}
+input,textarea,[data-baseweb="input"],[data-baseweb="base-input"],[data-baseweb="textarea"],[data-baseweb="select"]>div,
+[data-baseweb="popover"] ul,[data-baseweb="popover"] li,[data-testid="stExpander"] summary{
+ background-color:var(--dc-card)!important;color:var(--dc-ink)!important;}
+textarea::placeholder,input::placeholder{color:var(--dc-muted)!important;}
+[data-testid="stWidgetLabel"] p,[data-testid="stAlert"] p,[data-testid="stCheckbox"] p,[data-testid="stRadio"] p{color:var(--dc-ink)!important;}
+.stButton>button,[data-testid="stFormSubmitButton"]>button,.stDownloadButton>button{background:#0F6E5C;border-color:#0F6E5C;}
+[data-baseweb="select"] div{background-color:var(--dc-card)!important;}
+[data-baseweb="select"] svg{fill:var(--dc-ink);}
+</style>
+"""
+
+
+def _apply_styles(st, dark: bool = False) -> None:
     st.markdown(
         """
 <style>
@@ -239,9 +258,9 @@ a{color:var(--dc-teal);}
 
 /* inputs & buttons */
 [data-testid="stTextInput"] input,[data-testid="stTextArea"] textarea,
-[data-testid="stNumberInput"] input{background:#fff;border:1px solid var(--dc-line);border-radius:.6rem;color:var(--dc-ink);}
+[data-testid="stNumberInput"] input{background:var(--dc-card);border:1px solid var(--dc-line);border-radius:.6rem;color:var(--dc-ink);}
 [data-testid="stTextInput"] input:focus,[data-testid="stTextArea"] textarea:focus{border-color:var(--dc-teal);box-shadow:0 0 0 1px var(--dc-teal);}
-[data-baseweb="select"]>div{background:#fff;border-color:var(--dc-line);border-radius:.6rem;}
+[data-baseweb="select"]>div{background:var(--dc-card);border-color:var(--dc-line);border-radius:.6rem;}
 .stButton>button,[data-testid="stFormSubmitButton"]>button,.stDownloadButton>button{
   min-height:2.7rem;border-radius:.6rem;border:1px solid var(--dc-teal);background:var(--dc-teal);color:#fff;font-weight:600;}
 .stButton>button:hover,[data-testid="stFormSubmitButton"]>button:hover,.stDownloadButton>button:hover{
@@ -270,7 +289,7 @@ a{color:var(--dc-teal);}
 
 /* chips */
 .dc-chips{display:flex;flex-wrap:wrap;gap:.4rem;margin:.35rem 0;}
-.dc-chip{display:inline-block;font-size:.8rem;padding:.18rem .6rem;border-radius:999px;border:1px solid var(--dc-line);background:#fff;color:var(--dc-muted);}
+.dc-chip{display:inline-block;font-size:.8rem;padding:.18rem .6rem;border-radius:999px;border:1px solid var(--dc-line);background:var(--dc-card);color:var(--dc-muted);}
 .dc-ok{background:var(--dc-mint-soft);border-color:var(--dc-mint);color:var(--dc-teal-dark);}
 .dc-warn{background:var(--dc-amber-bg);border-color:#EBD79B;color:var(--dc-amber);}
 .dc-bad{background:var(--dc-red-bg);border-color:#EBC0C0;color:var(--dc-red);}
@@ -322,11 +341,60 @@ a{color:var(--dc-teal);}
   .dc-vs{grid-template-columns:1fr;}
   .dc-top .dc-title{font-size:1.9rem;}
 }
+/* modern finish */
+[data-testid="stAppViewContainer"]{background-image:radial-gradient(60rem 30rem at 85% -10%,rgba(63,182,160,.14),transparent 70%),
+  radial-gradient(45rem 25rem at 0% 0%,rgba(99,132,255,.09),transparent 70%);}
+.dc-top{border:1px solid var(--dc-line);border-radius:22px;padding:1.4rem 1.5rem;background:var(--dc-card);
+  box-shadow:0 10px 30px rgba(16,35,31,.08);}
+.dc-logo{width:3.2rem;height:3.2rem;border-radius:1rem;background:linear-gradient(135deg,#0F6E5C,#2AA58D);
+  box-shadow:0 8px 20px rgba(42,165,141,.35);}
+.dc-disclaimer{border-left-width:1px;border-radius:14px;}
+[role="tablist"]{gap:.3rem;background:var(--dc-card);border:1px solid var(--dc-line)!important;border-radius:999px;
+  padding:.3rem;width:fit-content;max-width:100%;flex-wrap:wrap;}
+[role="tab"]{height:auto;border-radius:999px!important;padding:.45rem 1rem!important;border:0!important;}
+[role="tab"][aria-selected="true"]{background:#0F6E5C!important;}
+[role="tab"][aria-selected="true"] p{color:#fff!important;}
+[data-baseweb="tab-highlight"],[data-baseweb="tab-border"]{display:none;}
+[data-testid="stForm"],.dc-card,.dc-src,.dc-side,.dc-metric,[data-testid="stExpander"]{border-radius:20px;
+  box-shadow:0 10px 30px rgba(16,35,31,.07);}
+[data-testid="stTextArea"] textarea,[data-testid="stTextInput"] input{border-radius:14px;}
+[data-testid="stFormSubmitButton"]>button{border-radius:999px;border:0;
+  background-image:linear-gradient(90deg,#0F6E5C,#22977F)!important;}
+@media (max-width:720px){[role="tablist"]{border-radius:18px;}}
+
+/* animations (switched off below for reduced-motion users) */
+@keyframes dc-rise{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:none;}}
+@keyframes dc-spin{from{transform:rotate(-315deg) scale(.4);}to{transform:rotate(45deg) scale(1);}}
+@keyframes dc-bob{0%,100%{translate:0 0;}50%{translate:0 -3px;}}
+.dc-top,.dc-disclaimer{animation:dc-rise .5s ease-out both;}
+.dc-disclaimer{animation-delay:.1s;}
+.dc-capsule{animation:dc-spin .9s cubic-bezier(.2,.8,.3,1.2) both,dc-bob 3s ease-in-out 1s infinite;}
+.dc-banner,.dc-card,.dc-src,.dc-side,.dc-metric,[data-testid="stForm"]{animation:dc-rise .45s ease-out both;}
+.dc-steps li{animation:dc-rise .4s ease-out both;}
+.dc-steps li:nth-child(2){animation-delay:.08s;}
+.dc-steps li:nth-child(3){animation-delay:.16s;}
+.dc-steps li:nth-child(4){animation-delay:.24s;}
+.dc-steps li:nth-child(n+5){animation-delay:.32s;}
+.stButton>button,[data-testid="stFormSubmitButton"]>button,.dc-src,.dc-metric{transition:translate .2s,box-shadow .2s,border-color .2s,background-color .2s;}
+.stButton>button:hover,[data-testid="stFormSubmitButton"]>button:hover,.dc-src:hover,.dc-metric:hover{translate:0 -2px;box-shadow:0 6px 18px rgba(15,110,92,.22);}
+.stButton>button:active,[data-testid="stFormSubmitButton"]>button:active{translate:0 0;}
+.st-key-theme_button button span{transition:rotate .4s;}
+.st-key-theme_button button:hover span{rotate:40deg;}
+[data-testid="stAppViewContainer"]{transition:background-color .35s;}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+.dc-logo{background:#0F6E5C;}
+.st-key-theme_button{display:flex;align-items:flex-end;}
+.st-key-theme_button button{width:2.7rem;border-radius:50%!important;background:var(--dc-card)!important;
+  border:1px solid var(--dc-line)!important;color:var(--dc-ink)!important;}
+.st-key-theme_button button:hover{border-color:var(--dc-teal)!important;}
+.dc-capsule{width:.8rem;height:1.6rem;border-radius:999px;transform:rotate(45deg);
+  background:linear-gradient(#fff 50%,#7FD6BE 50%);}
 </style>
         """,
         unsafe_allow_html=True,
     )
+    if dark:
+        st.markdown(_DARK_CSS, unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------------
@@ -1122,9 +1190,19 @@ def main() -> None:
     import streamlit as st
 
     st.set_page_config(page_title="DawaCheck", page_icon="💊", layout="wide")
-    _apply_styles(st)
+    dark = st.session_state.get("dark_mode", False)
+    _, toggle_column = st.columns([14, 1])
+    with toggle_column:
+        st.button(
+            "",
+            icon=":material/light_mode:" if dark else ":material/dark_mode:",
+            help="Passer en mode clair" if dark else "Passer en mode sombre",
+            key="theme_button",
+            on_click=lambda: st.session_state.update(dark_mode=not dark),
+        )
+    _apply_styles(st, dark)
     _html(st, """
-<div class="dc-top"><div class="dc-brand"><div class="dc-logo" aria-hidden="true">+</div>
+<div class="dc-top"><div class="dc-brand"><div class="dc-logo" aria-hidden="true"><div class="dc-capsule"></div></div>
 <div><p class="dc-title">DawaCheck</p>
 <p class="dc-sub">Réponses sourcées sur les médicaments : chaque information renvoie au passage exact.</p></div></div>
 <span class="dc-badge-local">Local-first · recherche documentaire</span></div>
