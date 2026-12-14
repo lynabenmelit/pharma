@@ -92,28 +92,91 @@ def chunk_text(
     return chunks
 
 
+def _accepted_document_paths(
+    clean_docs_file: Path,
+) -> tuple[set[str], dict[str, dict[str, str]]]:
+    """Return accepted relative paths and metadata keyed by full path.
+
+    Only documents listed in ``clean_docs.csv`` may be indexed.  Matching
+    is by full repository-relative path, never by filename alone: a stray
+    duplicate at ``data/text_clean/<name>.txt`` previously inherited the
+    metadata (and drug label) of the accepted ``data/text_clean/anpp/<name>.txt``
+    and indexed the wrong product's text under the right drug's name.
+    """
+    accepted: set[str] = set()
+    metadata_by_path: dict[str, dict[str, str]] = {}
+    if not clean_docs_file.exists():
+        return accepted, metadata_by_path
+    with clean_docs_file.open(encoding="utf-8", newline="") as handle:
+        for row in csv.DictReader(handle):
+            file_value = str(row.get("file", "")).replace("\\", "/").strip()
+            if not file_value:
+                continue
+            keys = {file_value, f"data/text_clean/{file_value}"}
+            # Row paths may already be repository-relative.
+            if file_value.casefold().startswith("data/text_clean/"):
+                keys.add(file_value[len("data/text_clean/"):])
+            # Windows paths are case-insensitive ("dailyMed/" on disk vs
+            # "dailymed/" in clean_docs.csv): match case-insensitively.
+            keys = {key.casefold() for key in keys}
+            accepted.update(keys)
+            for key in keys:
+                metadata_by_path[key] = row
+    return accepted, metadata_by_path
+
+
 def load_document_metadata(path: Path) -> dict[str, str]:
     """Load metadata for a cleaned document from clean_docs.csv."""
-    if not CLEAN_DOCS_FILE.exists():
-        return {}
-
-    with CLEAN_DOCS_FILE.open(encoding="utf-8", newline="") as handle:
-        for row in csv.DictReader(handle):
-            file_name = Path(row.get("file", "").replace("\\", "/")).name
-            if file_name == path.name:
-                return row
+    _, metadata_by_path = _accepted_document_paths(CLEAN_DOCS_FILE)
+    candidates = _path_keys(path)
+    for key in candidates:
+        if key in metadata_by_path:
+            return metadata_by_path[key]
     return {}
+
+
+def _path_keys(path: Path) -> list[str]:
+    keys: list[str] = []
+    try:
+        keys.append(path.relative_to(ROOT).as_posix())
+    except ValueError:
+        pass
+    try:
+        keys.append(path.relative_to(TEXT_CLEAN_DIR).as_posix())
+    except ValueError:
+        pass
+    keys.append(path.as_posix())
+    return [key.casefold() for key in keys]
 
 
 def iter_chunks(
     text_dir: Path = TEXT_CLEAN_DIR,
     max_chars: int = MAX_CHUNK_CHARS,
     overlap_chars: int = OVERLAP_CHARS,
+    clean_docs_file: Path | None = None,
 ) -> Iterable[dict]:
-    """Yield chunks with their document metadata."""
+    """Yield chunks with their document metadata.
+
+    Only files accepted in ``clean_docs.csv`` are indexed (when that file
+    exists); stray duplicates elsewhere under ``text_clean/`` are excluded
+    instead of silently inheriting another document's metadata.
+    """
+    accepted, metadata_by_path = _accepted_document_paths(
+        clean_docs_file or CLEAN_DOCS_FILE
+    )
     for path in sorted(text_dir.rglob("*.txt")):
+        keys = _path_keys(path)
+        try:
+            keys.append(path.relative_to(text_dir).as_posix().casefold())
+        except ValueError:
+            pass
+        if accepted and not any(key in accepted for key in keys):
+            continue
         text = path.read_text(encoding="utf-8", errors="ignore")
-        metadata = load_document_metadata(path)
+        metadata = next(
+            (metadata_by_path[key] for key in keys if key in metadata_by_path),
+            {},
+        )
         chunks = chunk_text(text, max_chars=max_chars, overlap_chars=overlap_chars)
 
         for index, content in enumerate(chunks):
@@ -123,7 +186,11 @@ def iter_chunks(
             yield {
                 "chunk_id": chunk_id,
                 "document": path.name,
-                "document_path": str(path.relative_to(ROOT)).replace("\\", "/"),
+                "document_path": (
+                    str(path.relative_to(ROOT)).replace("\\", "/")
+                    if path.is_relative_to(ROOT)
+                    else path.as_posix()
+                ),
                 "source": metadata.get("source", path.parent.name),
                 "drug": metadata.get("drug", ""),
                 "drug_norm": metadata.get("drug_norm", ""),

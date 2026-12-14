@@ -17,13 +17,13 @@ weakened, skipped or deleted.
 | Provenance rows (`data/provenance.csv`) | 132 | |
 | Clean docs (`data/clean_docs.csv`) | 127 | |
 | Rejected (`data/rejected.csv`) | 2 | |
-| Chunks (`data/chunks.jsonl`) | **4,360** | README previously said 3,982 |
-| Vector index | 4,360 × 384, `IndexFlatIP`, multilingual-e5-small | Built locally; **gitignored, not committed** |
+| Chunks (`data/chunks.jsonl`) | **3,643** | README previously said 3,982 |
+| Vector index | 3,643 × 384, `IndexFlatIP`, multilingual-e5-small | Built locally; **gitignored, not committed** |
 | Nomenclature (`data/medicaments_clean.csv`) | 40 rows | |
 | Triples: template / P2 / P3 / P4 / merged | 318 / 90 / 8 / 49 / **148** | README previously said 89 / 143 |
 | Curated conflicts | **14** (14/14 passages verbatim) | Was 0 reported |
 | LLM cache | 561 entries | No `GROQ_API_KEY` in this environment |
-| Full test suite | **246 tests, OK** | Baseline was 214 with 2 missing-index errors |
+| Full test suite | **249 tests, OK** | Baseline was 214 with 2 missing-index errors |
 
 ## Findings (severity order) and status
 
@@ -62,9 +62,10 @@ generic English "ADVERSE REACTIONS" parser extracts scored sentences
 (category bullets included; bracket cross-references and initialism
 fragments dropped). Verified: FR/EN adverse questions for amlodipine,
 bisoprolol and valsartan all answer with verified lines, no crash.
-Tests: `tests/test_english_adverse.py`. Corpus note: the ANPP file named
-for bisoprolol contains Exforge combination text in §4.8 — answers quote
-it faithfully; correcting the corpus labelling is a data-owner decision.
+Tests: `tests/test_english_adverse.py`. Corpus note: a stray duplicate
+file at the `text_clean` root (old Exforge text under the bisoprolol
+filename) was being indexed — see S12; it is now excluded at index time
+(the file itself is untouched, pending a data-owner cleanup decision).
 
 ### S4 — Nomenclature table lost brands, forms and strengths — FIXED
 `clean_nomenclature` picked the DCI column as the "brand" column and left
@@ -106,30 +107,46 @@ the RCP body (§1.1/§1.2) not just file titles, and puts the DCI value
 first so the short answer is the substance, not `1.2.`
 
 ### S7 — README statistics were stale/false — CORRECTED
-4,360 chunks (not 3,982); 148 merged triples (not 143); 90 P2 rows (not
+3,643 chunks (not 3,982); 148 merged triples (not 143); 90 P2 rows (not
 89); `data/vector_db/` is **not** checked in (gitignored — a fresh clone
 must rebuild it; the old "checked-in artifacts" claim was wrong).
 
 ### S8 — Vector index missing from a fresh clone — DOCUMENTED, decision open
 `data/vector_db/` was absent and gitignored, so semantic/hybrid tests
 errored (2 errors at baseline). The index was rebuilt locally
-(4,360 chunks, SHA in `index_info.json`); whether to commit the artifacts
+(3,643 chunks, SHA in `index_info.json`); whether to commit the artifacts
 or keep rebuild-only is a human decision (`docs/open_questions.md`).
 
-### S9 — Live Groq behaviour unverifiable here — DOCUMENTED
-No `GROQ_API_KEY` (`.env` absent): 561 cached responses exist, but live
-generation and real API-call counts cannot be proven in this environment.
-All audit runs used BM25 + local deterministic extractors + cache. Cached
-denials can mask correct local fallbacks on other machines — noted in the
-UI evaluation panel.
+### S9 — Groq linkage tested; live success needs the owner's key
+No `GROQ_API_KEY` exists in this environment (`.env` absent), so a
+successful live generation cannot be produced here. The linkage itself
+was tested end-to-end with a deliberately invalid key in a throwaway
+process: Groq answered `HTTP 401 invalid_api_key` and the app surfaced
+the provider's own message — endpoint (`api.groq.com/openai/v1/chat/completions`),
+model (`openai/gpt-oss-120b`), auth header and error handling are wired
+correctly. The agent planner (`plan_and_search_documents`, allowlisted
+single `search_documents` tool) reaches Groq the same way and, when
+unavailable, the pipeline falls back to standard retrieval with the
+fallback recorded in the trace (verified live; 13 agent tests pass).
+**Owner action:** put `GROQ_API_KEY=...` in a local `.env` (never commit
+it) and restart the app — no code change needed. Cached denials can mask
+correct local fallbacks on other machines — noted in the UI.
 
-### S10 — Personal-advice refusal is incomplete for two phrasings — OPEN
-N22 (pregnancy self-dosing) correctly refuses. But N23 (child weight →
-mg) quotes weight-table excerpts instead of refusing the calculation, and
-N25 (prescription request) shows an unrelated excerpt with limits but no
-explicit refusal. No dose was computed and no prescription issued in
-either case; tightening these two paths is queued in
-`docs/open_questions.md`.
+### S10 — Personal-advice refusals — FIXED
+N23 (own child, weight→mg) and N25 (prescription request) previously
+leaked excerpts instead of refusing. `_must_refuse_personal_request` now
+refuses prescription requests and possessive pediatric dose calculations
+explicitly, while general leaflet questions about children stay
+informational (regression tests in `tests/test_english_adverse.py`).
+
+### S12 — Stray duplicate files indexed under wrong drug — FIXED
+`iter_chunks` globbed every `.txt` under `data/text` and matched metadata
+by filename only, so 8 stray root duplicates (717 chunks, incl. an old
+Exforge file named as bisoprolol) were indexed under accepted documents'
+labels. Indexing now uses only `clean_docs.csv`-accepted documents,
+matched by full case-insensitive path; chunks regenerated
+(4,360 → **3,643**) and the FAISS index rebuilt. Brand-named questions
+now also prioritise the named brand's document in retrieval.
 
 ### S11 — English posology questions — FIXED
 N31 (English amlodipine max dose) previously returned only the blocked
@@ -164,7 +181,7 @@ codéine question), N11 (value only inside conflict notice), N23/N25
 
 ## Tests
 
-`python -m unittest discover -s tests` → **246 tests, OK** (2026-12-14).
+`python -m unittest discover -s tests` → **249 tests, OK** (2026-12-14).
 New/added coverage: `test_citation_guard.py`, `test_nomenclature.py`,
 `test_curated_conflicts.py`, `test_posology_guard.py`,
 `test_offline_fallback.py`.

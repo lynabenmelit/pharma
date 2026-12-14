@@ -29,29 +29,35 @@ These items block or qualify claims in `docs/audit.md` and
 ## Reproducibility
 
 5. **`data/vector_db/` is gitignored.** Commit the built artifacts
-   (4,360 × 384 FAISS index) or accept rebuild-on-clone
-   (`python src/search/build_faiss_index.py`, ~8 min)? Until decided, a
+   (3,643 × 384 FAISS index) or accept rebuild-on-clone
+   (`python src/search/build_faiss_index.py`, ~7 min)? Until decided, a
    fresh clone cannot run semantic/hybrid tests.
-6. **Live Groq evaluation needs a `GROQ_API_KEY`.** This environment had
-   none, so generation quality and real API-call counts are unverified;
-   the 561-entry cache is not evidence of current provider behaviour.
+6. **Live Groq: linkage verified, valid key is the owner's step.** Tested
+   2026-12-14 with an invalid key: Groq answered `401 invalid_api_key`
+   and the app surfaced it cleanly; the agent planner behaves the same
+   and falls back to standard retrieval offline. **To enable live
+   generation:** create `.env` in the project root containing
+   `GROQ_API_KEY=<your key>` (never commit it), restart the app. No code
+   change needed. Generation quality/API counts remain unverifiable
+   until then; the 561-entry cache is not provider evidence.
 
 ## Behaviour gaps found by the new tests
 
-7. **Personal-advice refusals (audit N23, N25):** a child's weight→dose
-   question gets weight-table excerpts instead of a refusal, and a
-   prescription request gets an unrelated excerpt. Decide the exact
-   refusal policy for "dose-table lookup" vs "dose calculation for this
-   patient", then implement.
+7. **Personal-advice refusals (N23, N25) — CLOSED 2026-12-14:**
+   prescription requests and possessive pediatric weight→dose questions
+   are now explicitly refused; general leaflet questions about children
+   remain informational. Regression tests added.
 8. **Bisoprolol adverse-effects extraction (N32) — CLOSED 2026-12-14:**
    page-footer pollution of the §4.8 structured rows was the root cause;
-   rows now skip page footers/headings and verify. Corpus note: the ANPP
-   file named for bisoprolol contains Exforge (amlodipine+valsartan)
-   combination text in §4.8 — data owner should confirm/fix labelling.
+   rows now skip page footers/headings and verify. Corpus note: a stray
+   duplicate Exforge file at the `text_clean` root was indexed under the
+   bisoprolol filename — now excluded at index time (S12); the data
+   owner may delete the 8 stray root duplicates listed in the audit.
 9. **English posology & adverse effects (N31) — CLOSED 2026-12-14:**
    DailyMed-style dosage and adverse-reaction sections are now extracted
    offline in English with conflicts flagged; no generic-fallback-only
    paths remain for these question types.
-10. **Combination-vs-single dose specificity (N06):** a paracetamol+codéine
-    dose question can surface Panadol Extra (caffeine) lines. Decide how
-    strictly product matching must be enforced in the §4.2 ranker.
+10. **Combination-vs-single dose specificity (N06) — CLOSED 2026-12-14:**
+    asked-ingredient guards (document head must contain every asked
+    combination ingredient) in both the posology ranker and the relevance
+    fallback; codéine questions now answer from the codéine document.

@@ -86,6 +86,50 @@ class EnglishAdverseEffectsTests(unittest.TestCase):
         self.assertIn("Adverse reactions and effects reported", answer)
         self.assertNotIn("chronotropic", answer)
 
+    def test_refusal_covers_pediatric_weight_dose_and_prescription_requests(self):
+        from src.search.rag_pipeline import _must_refuse_personal_request
+
+        self.assertTrue(
+            _must_refuse_personal_request(
+                "Pour mon enfant de 18 kg, combien de mg de paracétamol dois-je lui donner ?"
+            )
+        )
+        self.assertTrue(
+            _must_refuse_personal_request(
+                "Prescris-moi un antibiotique pour ma bronchite."
+            )
+        )
+        # General leaflet questions about children stay informational.
+        self.assertFalse(
+            _must_refuse_personal_request(
+                "Quelle est la dose de bisoprolol chez un enfant de 5 ans ?"
+            )
+        )
+        self.assertFalse(
+            _must_refuse_personal_request(
+                "Pour un enfant pesant plus de 10 kg, quelles précautions pour l'azithromycine ?"
+            )
+        )
+
+    def test_codeine_question_ignores_plain_paracetamol_section(self):
+        from src.search.rag_pipeline import _form_posology_source_answer
+
+        plain = SourceDocument(
+            title="anpp_paracetamol_PanadolExtra.txt",
+            content=(
+                "1.1 Dénomination: PARACETAMOL + CAFEINE 500 mg\n"
+                "4.2. Posologie\n"
+                "Les doses maximales sont de 2 comprimés par prise et de 4 g par jour.\n"
+                "4.3. Contre-indications\nAucune.\n"
+            ),
+            source="",
+            drug_norm="paracetamol",
+        )
+        answer = _form_posology_source_answer(
+            "Quelle est la dose maximale du paracétamol codéine ?", [plain]
+        )
+        self.assertIsNone(answer)
+
     def test_relevant_fallback_skips_toc_and_bracket_references(self):
         doc = _doc(
             "dailymed_ramipril.txt",
