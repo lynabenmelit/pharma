@@ -377,6 +377,14 @@ def verify_claim_support(
                     if citation not in document_titles
                 )
             continue
+        # Section headings are not factual claims: they must never block an
+        # answer (DAWACHECK-FIX: skip_headings).
+        if re.fullmatch(
+            r"(?i)\W*(?:r[ée]ponse(?:\s+courte)?|explication|short\s+answer|"
+            r"explanation|answer|الإجابة|الاجابة|الشرح)\W*",
+            content,
+        ):
+            continue
 
         sentences = [
             sentence.strip()
@@ -465,6 +473,7 @@ def enforce_answer_citations(
     *,
     strict_ungrounded: bool = False,
     allow_paraphrase: bool = False,
+    allow_partial: bool = False,
 ) -> tuple[str, dict[str, object]]:
     """Require verbatim source support and valid citations for every claim.
 
@@ -511,7 +520,33 @@ def enforce_answer_citations(
         if not para_report["unsupported_claims"]:
             cleaned, report = para_cleaned, para_report
             report["paraphrase_accepted"] = True
+        elif (
+            allow_partial
+            and para_report["claims_supported"] > report["claims_supported"]
+        ):
+            # DAWACHECK-FIX: keep the paraphrased claims that did verify.
+            cleaned, report = para_cleaned, para_report
+            report["paraphrase_accepted"] = True
     unsupported_claims = report["unsupported_claims"]
+    if (
+        unsupported_claims
+        and allow_partial
+        and not strict_ungrounded
+        and report["claims_supported"] > 0
+    ):
+        # DAWACHECK-FIX: partial_answer_block. Keep the sentences that were
+        # verified and drop only the unverifiable ones, instead of replacing
+        # the whole answer by a refusal.
+        report["answer_blocked"] = False
+        report["partial_answer"] = True
+        report["dropped_claims"] = unsupported_claims
+        report["source_sentences_recovered"] = recovered_count
+        cleaned = (
+            f"{cleaned}\n\n"
+            "Certaines affirmations n'ont pas pu être vérifiées dans les "
+            "sources et ont été retirées de cette réponse."
+        )
+        return cleaned, report
     if unsupported_claims:
         if strict_ungrounded:
             raise ValueError("Unsupported claims were detected in the answer.")

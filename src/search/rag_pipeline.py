@@ -3142,6 +3142,39 @@ _OFF_TOPIC_MESSAGES = {
 }
 
 
+def _corpus_covers_question(question: str) -> bool:
+    """True when the corpus has a document about a word of the question.
+
+    DAWACHECK-FIX: corpus_covers_question. Scope is decided by the documents,
+    not by a fixed list of medicine names or pharma words. Any failure here
+    answers True so that a retrieval problem never causes a refusal.
+    """
+    terms = {
+        term
+        for term in re.findall(r"[a-z0-9]+", _fold_text(question))
+        if len(term) >= 4
+    } - _SOURCE_NAME_WORDS
+    if not terms:
+        return False
+    try:
+        candidates = retrieve_bm25(question, top_k=10)
+    except Exception:
+        return True
+    for candidate in candidates:
+        names = set(
+            re.findall(
+                r"[a-z0-9]+",
+                _fold_text(
+                    f"{candidate.get('drug_norm', '')} "
+                    f"{Path(str(candidate.get('source', ''))).name}"
+                ),
+            )
+        ) - _SOURCE_NAME_WORDS
+        if terms & names:
+            return True
+    return False
+
+
 def _is_general_out_of_scope_request(question: str) -> bool:
     normalized = question.casefold()
     out_of_scope_terms = (
@@ -3164,7 +3197,10 @@ def _is_general_out_of_scope_request(question: str) -> bool:
     return (
         _is_availability_request(question)
         or any(term in normalized for term in out_of_scope_terms)
-        or _is_off_topic_request(question)
+        or (
+            _is_off_topic_request(question)
+            and not _corpus_covers_question(question)
+        )
     )
 
 
@@ -3407,16 +3443,30 @@ def _answer_question_core(
     if rule_answers and any(
         answer.status == "unknown_medicine" for answer in rule_answers
     ):
+        if _is_interaction_request(question):
+            if trace is not None:
+                trace.steps.append(
+                    "Answer returned without retrieval: a medicine could not be resolved."
+                )
+            answer, _ = _format_response(
+                _unknown_medicine_answer(question),
+                question,
+                (),
+            )
+            return answer
+        # DAWACHECK-FIX: unknown_medicine_fallback. The graph only covers a
+        # few medicines. For a contraindication question about a medicine
+        # that is not in the graph, search the documents instead of stopping.
+        rule_answers = [
+            answer
+            for answer in rule_answers
+            if answer.status != "unknown_medicine"
+        ] or None
         if trace is not None:
             trace.steps.append(
-                "Answer returned without retrieval: a medicine could not be resolved."
+                "Medicine not found in the graph; falling back to document "
+                "retrieval."
             )
-        answer, _ = _format_response(
-            _unknown_medicine_answer(question),
-            question,
-            (),
-        )
-        return answer
     if documents is None:
         if agent_mode:
             from src.agent import plan_and_search_documents
@@ -3674,21 +3724,24 @@ def _answer_question_core(
         )
         system += " Les classifications déterministes du graphe font foi."
     prompt = f"""Réponds à la question uniquement à partir des sources locales ci-dessous.
-    Réponds dans la langue de la question, brièvement, avec les sections « Réponse
-    courte » puis « Explication » (traduis ces intitulés si nécessaire).
+    Réponds dans la langue de la question, de façon claire et brève, sans titres
+    de section.
     Si les sources ne contiennent pas l'information, réponds : « Je ne trouve pas
     cette information dans les sources locales fournies. » N'invente pas et ne
     complète pas avec des connaissances externes.
 Cite uniquement les noms de fichiers présents dans les extraits locaux ou les
 constats structurés. Utilise exactement la forme [nom_du_fichier].
-Pour chaque affirmation factuelle, copie une phrase exacte des sources, sans
-paraphrase, et place sa citation à la fin de la phrase. Une phrase par ligne.
+Rédige avec tes propres mots, en restant fidèle aux sources : n'ajoute aucun
+fait absent des extraits et ne modifie ni les chiffres, ni les doses, ni les
+unités, ni les noms de médicaments, ni les négations. Termine chaque phrase
+factuelle par la citation [nom_du_fichier] de la source qui la soutient. Une
+phrase par ligne.
 Si la question porte sur les effets indésirables et que la source présente une
 rubrique ou un tableau correspondant, couvre les effets pertinents de cette
 rubrique, pas un seul exemple. Reproduis chaque entrée pertinente exactement
 sur sa propre ligne, avec sa citation. Ne déduis pas les fréquences si la
 source ne les associe pas clairement aux effets.
-Si aucune phrase exacte ne répond à la question, indique-le sans compléter.
+Si les extraits ne répondent pas à la question, indique-le sans compléter.
 Ne généralise pas une information propre à une spécialité ou à une association
 de substances à tous les médicaments contenant le même principe actif. Garde
 chaque affirmation limitée au produit décrit par la source.
@@ -3749,8 +3802,17 @@ Sources locales :
     answer, citation_report = enforce_answer_citations(
         draft_answer,
         all_documents,
-        allow_paraphrase=False,
+        allow_paraphrase=True,
+        allow_partial=True,
     )
+    # DAWACHECK-FIX: a partial model answer must never replace a complete
+    # verified local extraction or the deterministic graph evidence.
+    if citation_report.get("partial_answer") and (
+        adverse_effect_answer
+        or indication_document
+        or any(result.findings for result in rule_answers or ())
+    ):
+        citation_report["answer_blocked"] = True
     if citation_report["answer_blocked"] and adverse_effect_answer:
         model_draft_report = dict(citation_report)
         answer, citation_report = enforce_answer_citations(
