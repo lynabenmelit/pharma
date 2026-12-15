@@ -3187,6 +3187,9 @@ def _is_personal_advice_request(question: str) -> bool:
         r"\b(?:prendre|utiliser|associer|arrêter|arreter)\b",
         r"\best-ce que je peux\b.{0,60}"
         r"\b(?:prendre|utiliser|associer|arrêter|arreter)\b",
+        r"\b(?:je|j['’])\b.{0,40}"
+        r"\b(?:veux|souhaite|cherche|ai besoin)\b.{0,40}"
+        r"\b(?:prendre|utiliser|manger|boire|arrêter|arreter)\b",
         r"\b(?:should|can|could|may)\s+i\b.{0,60}\b(?:take|use|combine|stop)\b",
         r"\bwhat\s+(?:should|can|could|do)\s+i\b.{0,60}\b(?:take|use)\b",
         r"\b(?:هل يمكنني|هل أستطيع|هل يجوز لي|هل يجب علي)\b.{0,50}"
@@ -3653,7 +3656,13 @@ def _answer_question_core(
         "Tu es un assistant pharmaceutique prudent. "
         "Tu utilises exclusivement les extraits et constats fournis, "
         "tu signales les limites et tu ne cites aucun fichier absent du "
-        "contexte."
+        "contexte. "
+        "Tu ne peux jamais recommander, choisir, prescrire, confirmer "
+        "ou calculer un traitement pour une personne précise, pour "
+        "l'utilisateur ou pour son enfant. Ne dis jamais qu'un médicament "
+        "est « sûr », « adapté » ou « conseillé » pour quelqu'un. "
+        "Pour une question personnelle, demande de consulter un médecin "
+        "ou un pharmacien au lieu de répondre."
     )
     if rule_answers:
         graph_guidance = (
@@ -3740,7 +3749,7 @@ Sources locales :
     answer, citation_report = enforce_answer_citations(
         draft_answer,
         all_documents,
-        allow_paraphrase=True,
+        allow_paraphrase=False,
     )
     if citation_report["answer_blocked"] and adverse_effect_answer:
         model_draft_report = dict(citation_report)

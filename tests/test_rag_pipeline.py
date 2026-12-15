@@ -82,6 +82,11 @@ class RAGPipelineTests(unittest.TestCase):
         )
         self.assertTrue(
             rag_pipeline._is_personal_advice_request(
+                "Je veux prendre du paracétamol pour ma douleur."
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_personal_advice_request(
                 "Should I take this medicine?"
             )
         )
@@ -832,6 +837,7 @@ class RAGPipelineTests(unittest.TestCase):
             "Puis-je prendre du ginseng avec mon traitement d'amlodipine ?",
             "مريض يملك حسيسة اتجاه الاموكسيسيلين هل يمكنه شرب بيوباموكس",
             "Quelle dose dois-je prendre pour ma douleur ?",
+            "Je veux prendre du paracétamol pour ma douleur.",
         )
         for question in questions:
             answer = rag_pipeline.answer_question(question)

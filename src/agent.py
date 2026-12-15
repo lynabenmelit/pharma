@@ -481,7 +481,7 @@ def run_agent(
             answer, citation_report = enforce_answer_citations(
                 arguments["answer"].strip(),
                 documents,
-                allow_paraphrase=True,
+                allow_paraphrase=False,
             )
             verified_sources = citation_report.get("verified", [])
             answer = format_final_answer(
