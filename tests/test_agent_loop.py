@@ -215,7 +215,7 @@ class AgentLoopTests(unittest.TestCase):
         self.assertEqual(result.stopped_reason, "max_turns")
         self.assertEqual(len(result.turns), 2)
         self.assertEqual(result.tool_calls[0]["tool"], "search_documents")
-        self.assertIn("within 2 turns", result.answer)
+        self.assertRegex(result.answer, r"within 2 turns|limite de 2 tours")
         self.assertEqual(len(result.documents), 1)
         self.assertEqual(ask.call_count, 2)
         retrieve_passages.assert_called()
@@ -259,7 +259,7 @@ class AgentLoopTests(unittest.TestCase):
         self.assertIn("Your code does:", text)
         self.assertIn("Observation:", text)
         self.assertIn("Citation verification: blocked", text)
-        self.assertIn("Final answer: Short answer:", text)
+        self.assertRegex(text, r"Final answer: (Short answer|Réponse courte):")
         self.assertIn("Je ne peux pas fournir", text)
 
 

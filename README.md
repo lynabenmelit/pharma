@@ -880,18 +880,13 @@ evidence).
 
 The BM25 index is built in memory and cached for the process lifetime. Semantic
 retrieval uses the locally built vector artifacts in `data/vector_db/`
-(gitignored — **not** checked into git, so a fresh clone must rebuild them
-with `src/search/build_faiss_index.py`), built with
+(gitignored) and checks their alignment with `data/chunks.jsonl` on startup and
+before each search. If the corpus changes or the artifacts are missing or
+damaged, the index is rebuilt automatically with
 `intfloat/multilingual-e5-small` (384-dimensional normalized vectors, with
-`query: ` and `passage: ` prefixes). In this checkout the chunk hash,
-metadata order, embeddings, and FAISS index match the corpus (3,643 chunks;
-see `data/vector_db/index_info.json`). The earlier 3,598 figure was
-stale report text, not 384 passages missing from the current index. Semantic
-retrieval supplements its vector results with BM25 candidates for named
-medicines not represented among those results, avoiding unrelated vector-only
-answers.
-retrieval-only evaluator verifies these invariants before scoring and requires
-no LLM/API calls. Rebuild only after changing `data/chunks.jsonl`:
+`query: ` and `passage: ` prefixes). A fresh clone therefore needs no manual
+index setup; the first semantic search builds it. Rebuilding manually remains
+available to warm the index before searching:
 
 ```powershell
 .\.venv\Scripts\python.exe src\search\build_faiss_index.py

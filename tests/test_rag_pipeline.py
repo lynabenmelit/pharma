@@ -82,6 +82,11 @@ class RAGPipelineTests(unittest.TestCase):
         )
         self.assertTrue(
             rag_pipeline._is_personal_advice_request(
+                "Je veux prendre du paracétamol pour ma douleur."
+            )
+        )
+        self.assertTrue(
+            rag_pipeline._is_personal_advice_request(
                 "Should I take this medicine?"
             )
         )
@@ -832,6 +837,7 @@ class RAGPipelineTests(unittest.TestCase):
             "Puis-je prendre du ginseng avec mon traitement d'amlodipine ?",
             "مريض يملك حسيسة اتجاه الاموكسيسيلين هل يمكنه شرب بيوباموكس",
             "Quelle dose dois-je prendre pour ma douleur ?",
+            "Je veux prendre du paracétamol pour ma douleur.",
         )
         for question in questions:
             answer = rag_pipeline.answer_question(question)
@@ -875,7 +881,7 @@ class RAGPipelineTests(unittest.TestCase):
         trace = rag_pipeline.ExecutionTrace()
 
         answer = rag_pipeline.answer_question(
-            "Question ordinaire",
+            "Question ordinaire sur un médicament",
             documents=[document],
             rule_answers=(),
             trace=trace,
@@ -918,7 +924,7 @@ class RAGPipelineTests(unittest.TestCase):
         trace = rag_pipeline.ExecutionTrace()
 
         rag_pipeline.answer_question(
-            "Question ordinaire",
+            "Question ordinaire sur un médicament",
             documents=[document],
             rule_answers=(),
             trace=trace,
@@ -965,7 +971,7 @@ class RAGPipelineTests(unittest.TestCase):
         trace = rag_pipeline.ExecutionTrace()
 
         rag_pipeline.answer_question(
-            "Question ordinaire",
+            "Question ordinaire sur un médicament",
             rule_answers=(),
             trace=trace,
             agent_mode=True,
@@ -1252,7 +1258,7 @@ class RAGPipelineTests(unittest.TestCase):
     def test_says_information_is_not_in_local_sources_when_none_are_retrieved(
         self, ask, retrieve_documents, infer
     ):
-        answer = rag_pipeline.answer_question("Question sans sources locales")
+        answer = rag_pipeline.answer_question("Question sans sources locales sur un médicament")
 
         self.assertIn(
             "Je ne trouve pas cette information dans les sources locales fournies.",
@@ -1320,7 +1326,7 @@ class RAGPipelineTests(unittest.TestCase):
         ]
 
         rag_pipeline.answer_question(
-            "Question de recherche",
+            "Question de recherche sur un médicament",
             documents,
             rule_answers=(),
         )
@@ -1392,7 +1398,7 @@ class RAGPipelineTests(unittest.TestCase):
         trace = rag_pipeline.ExecutionTrace()
 
         answer = rag_pipeline.answer_question(
-            "Question ordinaire",
+            "Question ordinaire sur un médicament",
             documents,
             trace=trace,
         )

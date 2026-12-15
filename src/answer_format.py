@@ -42,7 +42,17 @@ def answer_language(question: str) -> str:
         "pour", "quelle", "quelles", "quel", "quels", "sans", "sont",
         "trouve", "une",
     }
-    return "fr" if tokens.intersection(french) else "en"
+    if tokens.intersection(french):
+        return "fr"
+    english = {
+        "a", "an", "the", "what", "which", "who", "where", "when", "why",
+        "how", "is", "are", "can", "could", "do", "does", "should", "i",
+        "my", "me", "you", "of", "for", "with", "and", "or", "to", "in",
+        "on", "hello", "hi", "write", "tell", "give", "much", "many",
+        "take", "dose", "side",
+    }
+    # Projet francophone : on ne passe en anglais que sur des mots anglais clairs.
+    return "en" if tokens.intersection(english) else "fr"
 
 
 @lru_cache(maxsize=1)
